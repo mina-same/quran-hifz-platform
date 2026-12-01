@@ -26,7 +26,16 @@ export function useStats(gender?: GenderScope) {
 }
 
 export type DashboardAlerts = {
-  absent: { name: string; pct: number }[];
+  absent: {
+    name: string;
+    pct: number;
+    /** Added with the dashboard redesign; optional so an older server still works. */
+    id?: string;
+    absent?: number;
+    total?: number;
+    trackId?: string;
+    trackTitle?: string;
+  }[];
   nearCapacity: { title: string; pct: number }[];
   excellent: string[];
   reportMissing: string[];
@@ -41,7 +50,9 @@ export function useDashboardAlerts(gender?: GenderScope) {
   return useQuery({
     queryKey: ["stats-alerts", gender ?? "all", params.get("today")],
     queryFn: () =>
-      get<{ success: boolean; data: DashboardAlerts }>(`/stats/alerts?${params}`).then((r) => r.data),
+      get<{ success: boolean; data: DashboardAlerts }>(`/stats/alerts?${params}`).then(
+        (r) => r.data,
+      ),
   });
 }
 
@@ -54,6 +65,30 @@ export function useAttendanceTrend(gender?: GenderScope, days = 30) {
   return useQuery({
     queryKey: ["stats-attendance-trend", gender ?? "all", params.get("today"), days],
     queryFn: () =>
-      get<{ success: boolean; data: AttendanceDay[] }>(`/stats/attendance-trend?${params}`).then((r) => r.data),
+      get<{ success: boolean; data: AttendanceDay[] }>(`/stats/attendance-trend?${params}`).then(
+        (r) => r.data,
+      ),
+  });
+}
+
+export type MasjidAttendance = {
+  masjidId: string;
+  name: string;
+  present: number;
+  absent: number;
+  excused: number;
+  late: number;
+};
+
+/** Attendance counts per masjid over the last `days` days, sorted by masjid name. */
+export function useAttendanceByMasjid(gender?: GenderScope, days = 30) {
+  const params = new URLSearchParams({ today: todayKey(), days: String(days) });
+  if (gender && gender !== "all") params.set("gender", gender);
+  return useQuery({
+    queryKey: ["stats-attendance-by-masjid", gender ?? "all", params.get("today"), days],
+    queryFn: () =>
+      get<{ success: boolean; data: MasjidAttendance[] }>(
+        `/stats/attendance-by-masjid?${params}`,
+      ).then((r) => r.data),
   });
 }

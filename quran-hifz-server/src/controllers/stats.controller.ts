@@ -142,7 +142,18 @@ export async function getDashboardAlerts(req: Request, res: Response, next: Next
     const absent = att
       .filter((a) => a.total >= ALERT_MIN_SESSIONS && a.absent / a.total > ALERT_ABSENCE_RATE)
       .sort((a, b) => b.absent / b.total - a.absent / a.total)
-      .map((a) => ({ name: nameOf.get(String(a._id)) ?? '—', pct: Math.round((a.absent / a.total) * 100) }));
+      .map((a) => {
+        const trackId = String(students.find((s) => String(s._id) === String(a._id))?.track ?? '');
+        return {
+          id: String(a._id),
+          name: nameOf.get(String(a._id)) ?? '—',
+          pct: Math.round((a.absent / a.total) * 100),
+          absent: a.absent,
+          total: a.total,
+          trackId,
+          trackTitle: tracks.find((t) => String(t._id) === trackId)?.title ?? '',
+        };
+      });
 
     // 2. Halqas near capacity.
     const perTrack = new Map<string, number>();
@@ -228,6 +239,57 @@ export async function getAttendanceTrend(req: Request, res: Response, next: Next
       success: true,
       data: rows.map((r) => ({ date: r._id, pct: Math.round((r.present / r.total) * 100), total: r.total })),
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * GET /stats/attendance-by-masjid?gender=&days=30&today=YYYY-MM-DD
+ * Attendance counts per masjid over the last `days` days (same gender/supervisor
+ * scoping and archived-track exclusion as getAttendanceTrend), sorted by name.
+ */
+export async function getAttendanceByMasjid(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const genderParam = req.query.gender;
+    const gender: MasjidGender | undefined = supervisorGenderOf(req) ?? (
+      genderParam === 'male' || genderParam === 'female' ? genderParam : undefined
+    );
+    const days = Math.min(Math.max(Number(req.query.days) || 30, 1), 90);
+    const t = String(req.query.today ?? '');
+    const today = /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : new Date().toISOString().slice(0, 10);
+    const end = new Date(new Date(today).getTime() + 86_400_000);
+    const start = new Date(end.getTime() - days * 86_400_000);
+
+    const masajid = await Masjid.find(gender ? { gender } : {}).select('_id name').lean();
+    const tracks = await Track.find({ masjid: { $in: masajid.map((m) => m._id) }, deletedAt: null })
+      .select('_id masjid')
+      .lean();
+    const masjidOfTrack = new Map(tracks.map((x) => [String(x._id), String(x.masjid)]));
+
+    const rows = await Attendance.aggregate<{ _id: { track: Types.ObjectId; status: string }; n: number }>([
+      { $match: { track: { $in: tracks.map((x) => x._id) }, date: { $gte: start, $lt: end } } },
+      { $group: { _id: { track: '$track', status: '$status' }, n: { $sum: 1 } } },
+    ]);
+
+    const KEY: Record<string, 'present' | 'absent' | 'excused' | 'late'> = {
+      'حاضر': 'present', 'غائب': 'absent', 'مستأذن': 'excused', 'متأخر': 'late',
+    };
+    const byMasjid = new Map<string, { present: number; absent: number; excused: number; late: number }>();
+    for (const r of rows) {
+      const masjidId = masjidOfTrack.get(String(r._id.track));
+      const key = KEY[r._id.status];
+      if (!masjidId || !key) continue;
+      const acc = byMasjid.get(masjidId) ?? { present: 0, absent: 0, excused: 0, late: 0 };
+      acc[key] += r.n;
+      byMasjid.set(masjidId, acc);
+    }
+
+    const data = masajid
+      .filter((m) => byMasjid.has(String(m._id)))
+      .map((m) => ({ masjidId: String(m._id), name: m.name, ...byMasjid.get(String(m._id))! }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    res.json({ success: true, data });
   } catch (err) {
     next(err);
   }
