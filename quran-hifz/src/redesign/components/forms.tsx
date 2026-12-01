@@ -181,7 +181,7 @@ export function NdSurahPoint({ label, value, onChange }: { label: string; value:
   const surah = SURAHS.find((s) => s.number === value.surahNumber) ?? SURAHS[0];
   const ayahOptions = Array.from({ length: surah.ayahCount }, (_, i) => ({ value: String(i + 1), label: toAr(i + 1) }));
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <NdField label={`${label}: السورة`}>
         {(id) => (
           <NdSelect

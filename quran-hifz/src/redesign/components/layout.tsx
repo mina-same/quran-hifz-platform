@@ -66,7 +66,7 @@ export function NdSidebar({
   className?: string;
 }) {
   return (
-    <aside className={cn("relative flex flex-col bg-burgundy-950 text-gold-100", className)}>
+    <aside className={cn("relative flex flex-col bg-deeper text-gold-100 dark:border-s dark:border-border", className)}>
       <div className="border-b border-gold-400/15 px-5 pt-5 pb-4">
         <NdLogo tone="gold" height={42} />
         <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-gold-400/15 px-3 py-0.5 text-xs font-bold text-gold-300">
@@ -144,9 +144,9 @@ export function NdTopbar({ title, crumb, icon, actions }: { title: ReactNode; cr
 
 export function NdAppShell({ sidebar, topbar, children }: { sidebar: ReactNode; topbar: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid min-h-[640px] overflow-hidden rounded-3xl border border-border bg-background md:grid-cols-[260px_minmax(0,1fr)]">
-      <div className="hidden md:flex [&>aside]:flex-1">{sidebar}</div>
-      <div className="flex min-w-0 flex-col">
+    <div className="grid grid-cols-1 min-h-[640px] overflow-hidden rounded-3xl border border-border bg-background md:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)]">
+      <div className="hidden min-w-0 overflow-hidden md:flex [&>aside]:w-full [&>aside]:min-w-0 [&>aside]:flex-1">{sidebar}</div>
+      <div className="flex min-w-0 flex-col overflow-hidden">
         {topbar}
         <div className="flex flex-col gap-5 p-4 sm:p-6">{children}</div>
       </div>
@@ -167,7 +167,7 @@ const PORTAL_CARDS: { id: NdPortalKey; icon: string; title: string; desc: string
 
 export function NdPortalScreen({ onSelect }: { onSelect: (k: NdPortalKey) => void }) {
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-[radial-gradient(80%_60%_at_50%_0%,var(--color-burgundy-700),var(--color-burgundy-950)_70%)] px-5 pt-14 pb-10 text-center text-gold-100">
+    <div className="relative overflow-hidden rounded-3xl bg-[radial-gradient(80%_60%_at_50%_0%,var(--nd-deep-glow),var(--nd-deeper)_70%)] px-5 pt-14 pb-10 text-center text-gold-100">
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[url(/brand/pattern-horizontal.svg)] bg-[length:140px] opacity-[0.05]" />
       <div className="relative">
         <NdLogo tone="gold" height={76} className="mx-auto" />

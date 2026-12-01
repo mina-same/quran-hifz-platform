@@ -72,9 +72,9 @@ export function NdLeaderboard({
  * logo's arch carry a whole component. */
 export type NdHonorRow = { id: string; name: string; subtitle?: string; display: string };
 const PODIUM = [
-  { icon: "ti-crown", h: "h-28", step: "bg-gradient-to-b from-burgundy-600 to-burgundy-800 text-gold-300" },
-  { icon: "ti-medal", h: "h-20", step: "bg-gradient-to-b from-gold-200 to-gold-100 text-gold-700 dark:from-[#4a3626] dark:to-[#33261d] dark:text-gold-300" },
-  { icon: "ti-medal-2", h: "h-14", step: "bg-gradient-to-b from-gold-200 to-gold-100 text-gold-700 dark:from-[#4a3626] dark:to-[#33261d] dark:text-gold-300" },
+  { icon: "ti-crown", h: "h-28", step: "bg-gradient-to-b from-burgundy-600 to-burgundy-800 text-gold-300 dark:from-gold-400 dark:to-gold-600 dark:text-black" },
+  { icon: "ti-medal", h: "h-20", step: "bg-gradient-to-b from-gold-200 to-gold-100 text-gold-700 dark:from-[#3a3a3d] dark:to-[#2c2c2f] dark:text-gold-300" },
+  { icon: "ti-medal-2", h: "h-14", step: "bg-gradient-to-b from-gold-200 to-gold-100 text-gold-700 dark:from-[#3a3a3d] dark:to-[#2c2c2f] dark:text-gold-300" },
 ];
 
 export function NdHonorBoard({ rows, emptyText = "لا توجد بيانات كافية بعد" }: { rows: NdHonorRow[]; emptyText?: string }) {
@@ -92,7 +92,7 @@ export function NdHonorBoard({ rows, emptyText = "لا توجد بيانات ك�
             <Ti name={p.icon} className={cn("text-gold-500", rank === 0 ? "text-[28px]" : "text-[22px]")} />
             <NdAvatar
               name={row.name}
-              className={cn(rank === 0 ? "size-16 border-[3px] border-gold-400 [&>span]:bg-burgundy-700 [&>span]:text-gold-200" : "size-12")}
+              className={cn(rank === 0 ? "size-16 border-[3px] border-gold-400 [&>span]:bg-deep [&>span]:text-gold-200" : "size-12")}
             />
             <div className="mt-1.5 text-sm font-extrabold">{row.name}</div>
             {row.subtitle && <div className="text-xs text-muted-foreground">{row.subtitle}</div>}

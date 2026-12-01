@@ -174,7 +174,7 @@ export function NdBentoTile({
     <div
       className={cn(
         "relative flex flex-col gap-3 overflow-hidden rounded-2xl border p-5",
-        feature ? "border-transparent bg-burgundy-800 text-gold-50 dark:bg-burgundy-900" : "border-border bg-card",
+        feature ? "border-transparent bg-deep text-gold-50 dark:border-gold-400/25" : "border-border bg-card",
         span === "2" && "sm:col-span-2",
         span === "4" && "sm:col-span-2 lg:col-span-4",
         tall && "lg:row-span-2",
@@ -275,7 +275,7 @@ export function NdProgress({ pct, variant = "brand", className }: { pct: number;
 /* ── Ayah bar (replaces common/AyahBar.tsx) ───────────────── */
 export function NdAyahBar({ children = "﴿ وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ ﴾" }: { children?: ReactNode }) {
   return (
-    <div className="relative flex items-center gap-4 overflow-hidden rounded-2xl bg-burgundy-800 px-5 py-4 dark:bg-burgundy-900">
+    <div className="relative flex items-center gap-4 overflow-hidden rounded-2xl bg-deep px-5 py-4 dark:border dark:border-gold-400/20">
       <span className="h-px flex-1 bg-gradient-to-l from-gold-400/60 to-transparent" />
       <p className="text-center font-quran text-xl leading-loose text-gold-100 sm:text-[22px]">{children}</p>
       <span className="h-px flex-1 bg-gradient-to-r from-gold-400/60 to-transparent" />

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import {
+  NdAppPromo,
+  NdFaq,
+  NdNewsCards,
   NdCtaBanner,
   NdFeatureRow,
   NdLandingFooter,
@@ -51,13 +53,32 @@ const TESTIMONIALS = [
   { name: "عبدالله خالد", role: "طالب، مسار حفظ كامل", quote: "نقاط المكافآت حفّزتني يوماً بعد يوم. وصلت للجزء العشرين بفضل الله." },
 ];
 
+const IMG_A = "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=900&q=80&auto=format";
+const IMG_B = "https://images.unsplash.com/photo-1585036156171-384164a8c675?w=900&q=80&auto=format";
+const NEWS = [
+  { title: "انطلاق الدورة الصيفية المكثفة لحفظ القرآن الكريم", date: "١٥ ربيع الأول ١٤٤٨ هـ", tag: "إعلان", image: IMG_B, excerpt: "يسر الجمعية الإعلان عن بدء التسجيل في الدورة الصيفية المكثفة للطلاب والطالبات." },
+  { title: "الحفل الختامي لتكريم حفظة كتاب الله", date: "٢٠ صفر ١٤٤٨ هـ", tag: "فعالية", image: IMG_A, excerpt: "" },
+  { title: "تحديث جديد: تسجيل التسميع بالصوت من التطبيق", date: "٣ صفر ١٤٤٨ هـ", tag: "المنصة", image: IMG_B, excerpt: "" },
+];
+const FAQ = [
+  { q: "كيف أحصل على حساب في المنصة؟", a: "يُنشئ مشرف الحلقة أو إدارة الجمعية حساب الطالب وولي الأمر، وتصلكم بيانات الدخول برسالة نصية." },
+  { q: "هل يمكن لولي الأمر متابعة أكثر من ابن؟", a: "نعم، يظهر كل الأبناء في بوابة ولي الأمر ويمكن التبديل بينهم من أعلى الصفحة." },
+  { q: "نسيت كلمة المرور، ماذا أفعل؟", a: "اضغط «نسيت كلمة المرور؟» في صفحة الدخول وسيصلك رمز لإعادة تعيينها." },
+  { q: "هل المنصة مجانية؟", a: "نعم، المنصة مقدمة مجاناً لطلاب حلقات الجمعية وأولياء أمورهم ومعلميهم." },
+];
+const APP_POINTS = [
+  { icon: "ti-bell-ringing", text: "إشعار فوري عند الحضور والتقييم" },
+  { icon: "ti-microphone", text: "تسجيل التسميع بالصوت وإرساله للمعلم" },
+  { icon: "ti-chart-line", text: "تقدم الحفظ والنقاط في شاشة واحدة" },
+];
+
 export function LandingPreview() {
   const [dark, setDark] = useState(false);
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
     return () => document.documentElement.classList.remove("dark");
   }, [dark]);
-  const login = () => toast("هنا تُفتح صفحة تسجيل الدخول");
+  const login = () => { window.location.href = "/components/login"; };
   const more = () => document.getElementById("portals")?.scrollIntoView({ behavior: "smooth" });
 
   return (
@@ -109,11 +130,25 @@ export function LandingPreview() {
       </NdLandingSection>
 
       <NdLandingSection>
+        <NdAppPromo points={APP_POINTS} />
+      </NdLandingSection>
+
+      <NdLandingSection tint>
+        <NdSectionHead kicker="أخبار الجمعية" title="آخر الإعلانات والفعاليات" />
+        <NdNewsCards items={NEWS} />
+      </NdLandingSection>
+
+      <NdLandingSection>
         <NdSectionHead kicker="آراء المستخدمين" title="ماذا يقولون عن المنصة" />
         <NdTestimonials items={TESTIMONIALS} />
       </NdLandingSection>
 
-      <div className="mx-auto max-w-6xl px-5 pb-20 sm:px-8">
+      <NdLandingSection tint>
+        <NdSectionHead kicker="الأسئلة الشائعة" title="إجابات سريعة" />
+        <div className="mx-auto max-w-3xl"><NdFaq items={FAQ} /></div>
+      </NdLandingSection>
+
+      <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
         <NdCtaBanner onLogin={login} />
       </div>
       <NdLandingFooter />

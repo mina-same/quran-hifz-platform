@@ -17,15 +17,15 @@ const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefe
 export function NdLandingHeader({ onLogin, dark, onToggleTheme }: { onLogin: () => void; dark?: boolean; onToggleTheme?: () => void }) {
   return (
     <header className="absolute inset-x-0 top-0 z-10">
-      <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-        <NdLogo tone="gold" height={44} />
-        <div className="flex items-center gap-2">
+      <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-3 px-4 sm:px-8">
+        <NdLogo tone="gold" height={40} />
+        <div className="flex items-center gap-1 sm:gap-2">
           {onToggleTheme && (
             <button type="button" onClick={onToggleTheme} aria-label="تبديل المظهر" className="grid size-10 place-items-center rounded-xl text-lg text-gold-200 transition-colors hover:bg-white/10">
               <Ti name={dark ? "ti-sun" : "ti-moon"} />
             </button>
           )}
-          <NdButton variant="gold" icon="ti-login-2" onClick={onLogin}>تسجيل الدخول</NdButton>
+          <NdButton variant="gold" icon="ti-login-2" onClick={onLogin} aria-label="تسجيل الدخول" className="px-3.5 sm:px-5"><span className="hidden min-[400px]:inline">تسجيل الدخول</span></NdButton>
         </div>
       </div>
     </header>
@@ -47,9 +47,9 @@ export function NdLandingHero({ onLogin, onMore, video = "/10661535-hd_1920_1080
   });
 
   return (
-    <section className="relative isolate flex min-h-[640px] items-center overflow-hidden bg-burgundy-950 pt-24 pb-28 text-gold-50 sm:min-h-[720px]">
+    <section className="relative isolate flex min-h-[640px] items-center overflow-hidden bg-deeper pt-24 pb-28 text-gold-50 sm:min-h-[720px]">
       <video src={video} autoPlay={!reduced()} muted loop playsInline preload="metadata" aria-hidden className="absolute inset-0 -z-20 size-full object-cover opacity-40" />
-      <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgb(46_20_25/0.75),rgb(46_20_25/0.92)_70%,var(--color-burgundy-950))]" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--nd-deeper)_75%,transparent),color-mix(in_srgb,var(--nd-deeper)_92%,transparent)_70%,var(--nd-deeper))]" />
       <div aria-hidden className="absolute inset-0 -z-10 bg-[url(/brand/pattern-horizontal.svg)] bg-[length:160px] opacity-[0.06]" />
 
       <div className="mx-auto w-full max-w-6xl px-5 text-center sm:px-8">
@@ -167,7 +167,7 @@ export function NdFeatureRow({
           <img src={image} alt={imageAlt} loading="lazy" className="size-full object-cover" />
         </div>
         <div aria-hidden className="arch-mask absolute inset-0 -z-10 -translate-x-4 translate-y-4 border border-gold-400/60 bg-secondary" />
-        <span className="absolute bottom-6 -start-3 inline-flex items-center gap-2 rounded-2xl bg-burgundy-800 px-4 py-3 text-sm font-bold text-gold-100 shadow-lg sm:-start-6">
+        <span className="absolute bottom-6 -start-3 inline-flex items-center gap-2 rounded-2xl bg-deep px-4 py-3 dark:border dark:border-gold-400/30 text-sm font-bold text-gold-100 shadow-lg sm:-start-6">
           <Ti name={badge.icon} className="text-lg text-gold-400" />
           {badge.text}
         </span>
@@ -176,7 +176,7 @@ export function NdFeatureRow({
         <span className="text-sm font-bold text-gold-ink">{kicker}</span>
         <h3 className="text-3xl leading-snug font-extrabold sm:text-4xl">{title}</h3>
         <p className="max-w-[60ch] text-base leading-8 text-muted-foreground">{desc}</p>
-        <ul className="mt-2 grid gap-3 sm:grid-cols-2">
+        <ul className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
           {points.map((p) => (
             <li key={p} className="flex items-start gap-2.5 text-[15px]">
               <span className="mt-1 grid size-5 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
@@ -194,7 +194,7 @@ export function NdFeatureRow({
 /* ── Portal cards with feature lists ──────────────────────── */
 export function NdPortalFeatures({ items, onOpen }: { items: { icon: string; title: string; features: string[] }[]; onOpen: () => void }) {
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
       {items.map((p, i) => {
         const hero = i === 0;
         return (
@@ -205,7 +205,7 @@ export function NdPortalFeatures({ items, onOpen }: { items: { icon: string; tit
             className={cn(
               "arch-top group flex flex-col rounded-b-3xl border px-6 pt-12 pb-6 text-start transition-[transform,border-color,box-shadow] duration-500 ease-brand hover:-translate-y-1.5",
               hero
-                ? "border-transparent bg-burgundy-800 text-gold-50 shadow-[0_30px_60px_-30px_rgb(88_44_54/0.6)] dark:bg-burgundy-900"
+                ? "border-transparent bg-deep text-gold-50 shadow-[0_30px_60px_-30px_rgb(88_44_54/0.6)] dark:border-gold-400/40"
                 : "border-border bg-card hover:border-gold-400 hover:shadow-[0_30px_60px_-30px_rgb(88_44_54/0.35)]",
             )}
           >
@@ -235,7 +235,7 @@ export function NdPortalFeatures({ items, onOpen }: { items: { icon: string; tit
 /* ── Memorisation tracks ──────────────────────────────────── */
 export function NdTracks({ items }: { items: { name: string; desc: string; icon: string; juz: number }[] }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {items.map((m) => (
         <div key={m.name} className="relative overflow-hidden rounded-3xl border border-border bg-card p-6">
           <div className="flex items-center justify-between">
@@ -258,7 +258,7 @@ export function NdTracks({ items }: { items: { name: string; desc: string; icon:
 /* ── How it works (a real sequence, so it is numbered) ────── */
 export function NdSteps({ items }: { items: { title: string; desc: string; icon: string }[] }) {
   return (
-    <ol className="relative grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+    <ol className="relative grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
       <span aria-hidden className="absolute inset-x-[12%] top-7 hidden h-px bg-gradient-to-l from-gold-400/0 via-gold-400/70 to-gold-400/0 lg:block" />
       {items.map((h, i) => (
         <li key={h.title} className="relative flex flex-col items-center text-center">
@@ -277,13 +277,13 @@ export function NdSteps({ items }: { items: { title: string; desc: string; icon:
 /* ── Testimonials ─────────────────────────────────────────── */
 export function NdTestimonials({ items }: { items: { name: string; role: string; quote: string }[] }) {
   return (
-    <div className="grid gap-5 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
       {items.map((t, i) => (
         <figure key={t.name} className={cn("flex flex-col rounded-3xl border p-7", i === 1 ? "border-gold-400/60 bg-secondary" : "border-border bg-card")}>
           <span aria-hidden className="font-quran text-6xl leading-none text-gold-400">”</span>
           <blockquote className="mt-2 flex-1 text-[15px] leading-8">{t.quote}</blockquote>
           <figcaption className="mt-6 flex items-center gap-3 border-t border-border pt-5">
-            <span className="grid size-11 place-items-center rounded-full bg-burgundy-700 text-sm font-extrabold text-gold-200">{t.name.split(" ").slice(0, 2).map((w) => w[0]).join("")}</span>
+            <span className="grid size-11 place-items-center rounded-full bg-deep text-sm font-extrabold text-gold-200">{t.name.split(" ").slice(0, 2).map((w) => w[0]).join("")}</span>
             <span>
               <b className="block text-sm font-extrabold">{t.name}</b>
               <span className="text-xs text-muted-foreground">{t.role}</span>
@@ -298,7 +298,7 @@ export function NdTestimonials({ items }: { items: { name: string; role: string;
 /* ── Closing call to action ───────────────────────────────── */
 export function NdCtaBanner({ onLogin }: { onLogin: () => void }) {
   return (
-    <section className="relative isolate overflow-hidden rounded-[2rem] bg-burgundy-800 px-6 py-16 text-center text-gold-50 sm:px-12 dark:bg-burgundy-900">
+    <section className="relative isolate overflow-hidden rounded-[2rem] bg-deep px-6 py-16 text-center text-gold-50 sm:px-12 dark:border dark:border-gold-400/25">
       <div aria-hidden className="absolute inset-0 -z-10 bg-[url(/brand/pattern-horizontal.svg)] bg-[length:140px] opacity-[0.07]" />
       <img src="/brand/symbol-gold.png" alt="" aria-hidden className="absolute -bottom-16 -left-10 -z-10 h-72 w-auto opacity-10" />
       <p className="font-quran text-2xl text-gold-300">﴿ وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ ﴾</p>
@@ -330,5 +330,95 @@ export function NdLandingSection({ id, children, tint }: { id?: string; children
     <section id={id} className={cn("scroll-mt-20 py-20 sm:py-28", tint && "bg-surface-2")}>
       <div className="mx-auto max-w-6xl px-5 sm:px-8">{children}</div>
     </section>
+  );
+}
+
+/* ── Mobile app promo with a phone built in CSS (no screenshot needed) ── */
+export function NdAppPromo({ points }: { points: { icon: string; text: string }[] }) {
+  return (
+    <div className="grid grid-cols-1 items-center gap-12 overflow-hidden rounded-[2rem] border border-border bg-card p-6 sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:p-14">
+      <div className="flex flex-col gap-5">
+        <span className="text-sm font-bold text-gold-ink">تطبيق الجوال</span>
+        <h3 className="text-3xl leading-snug font-extrabold sm:text-4xl">الحلقة في جيبك</h3>
+        <p className="max-w-[52ch] text-base leading-8 text-muted-foreground">تطبيق المنصة على الجوال لولي الأمر والمعلم والطالب: إشعار فوري بالحضور والتقييم، وتسجيل التسميع بالصوت.</p>
+        <ul className="flex flex-col gap-3">
+          {points.map((p) => (
+            <li key={p.text} className="flex items-center gap-3 text-[15px]">
+              <span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-lg text-brand"><Ti name={p.icon} /></span>
+              {p.text}
+            </li>
+          ))}
+        </ul>
+        <div className="mt-2 flex flex-wrap gap-3">
+          <a href="#" className="inline-flex h-12 items-center gap-2.5 rounded-xl bg-foreground px-5 text-background transition-opacity hover:opacity-90">
+            <Ti name="ti-brand-apple" className="text-2xl" />
+            <span className="text-start leading-tight"><span className="block text-[10px] opacity-75">حمّل من</span><b className="text-sm">App Store</b></span>
+          </a>
+          <a href="#" className="inline-flex h-12 items-center gap-2.5 rounded-xl bg-foreground px-5 text-background transition-opacity hover:opacity-90">
+            <Ti name="ti-brand-google-play" className="text-2xl" />
+            <span className="text-start leading-tight"><span className="block text-[10px] opacity-75">احصل عليه من</span><b className="text-sm">Google Play</b></span>
+          </a>
+        </div>
+      </div>
+      {/* phone */}
+      <div className="relative mx-auto">
+        <div aria-hidden className="arch-top absolute -inset-x-10 top-8 -bottom-20 rounded-b-none bg-secondary" style={{ borderStartStartRadius: "50% 180px", borderStartEndRadius: "50% 180px" }} />
+        <div className="relative w-[250px] rounded-[2.5rem] border-[10px] border-neutral-900 bg-background shadow-2xl dark:border-neutral-700">
+          <div className="mx-auto mt-2 h-5 w-24 rounded-full bg-neutral-900 dark:bg-neutral-700" />
+          <div className="flex flex-col gap-3 p-4">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-muted-foreground">مساء الخير</span>
+              <Ti name="ti-bell" className="text-muted-foreground" />
+            </div>
+            <b className="text-sm">عبدالله الحميداني</b>
+            <div className="rounded-2xl bg-deep p-3 text-gold-50">
+              <span className="text-[10px] text-gold-300">المحفوظ</span>
+              <p className="text-2xl font-extrabold tabular-nums">٢٢ <span className="text-xs font-bold text-gold-300">جزءاً</span></p>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="mr-0 ml-auto h-full w-[73%] rounded-full bg-gold-400" /></div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl bg-surface-2 p-2.5"><span className="text-[10px] text-muted-foreground">الحضور</span><p className="text-base font-extrabold">٩٨٪</p></div>
+              <div className="rounded-xl bg-surface-2 p-2.5"><span className="text-[10px] text-muted-foreground">النقاط</span><p className="text-base font-extrabold text-gold-ink">١٢٤٠</p></div>
+            </div>
+            <div className="rounded-xl border border-border p-2.5">
+              <span className="text-[10px] text-muted-foreground">واجب اليوم</span>
+              <p className="text-xs font-bold">سورة الملك ١–١٥</p>
+            </div>
+            <div className="mt-1 flex justify-around border-t border-border pt-2.5 text-lg text-muted-foreground">
+              <Ti name="ti-home" className="text-brand" /><Ti name="ti-book" /><Ti name="ti-calendar" /><Ti name="ti-user" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Announcements / news cards ───────────────────────────── */
+export function NdNewsCards({ items }: { items: { title: string; date: string; tag: string; image: string; excerpt: string }[] }) {
+  const [first, ...rest] = items;
+  return (
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.3fr_1fr]">
+      <a href="#" className="group relative isolate flex min-h-80 flex-col justify-end overflow-hidden rounded-3xl p-6 text-gold-50">
+        <img src={first.image} alt="" loading="lazy" className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-700 ease-brand group-hover:scale-105" />
+        <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
+        <span className="mb-3 w-fit rounded-full bg-gold-400 px-3 py-0.5 text-xs font-bold text-black">{first.tag}</span>
+        <h3 className="text-2xl leading-snug font-extrabold">{first.title}</h3>
+        <p className="mt-2 max-w-[56ch] text-sm leading-7 text-white/80">{first.excerpt}</p>
+        <time className="mt-3 text-xs text-white/60">{first.date}</time>
+      </a>
+      <div className="flex flex-col gap-4">
+        {rest.map((n) => (
+          <a key={n.title} href="#" className="group flex gap-4 rounded-2xl border border-border bg-card p-3 transition-colors hover:border-gold-400">
+            <img src={n.image} alt="" loading="lazy" className="size-24 shrink-0 rounded-xl object-cover" />
+            <div className="flex min-w-0 flex-col justify-center gap-1">
+              <span className="text-xs font-bold text-gold-ink">{n.tag}</span>
+              <h3 className="text-[15px] leading-7 font-bold group-hover:text-brand">{n.title}</h3>
+              <time className="text-xs text-muted-foreground">{n.date}</time>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
   );
 }

@@ -56,7 +56,7 @@ export function NdDailyReportSheet({ report: r }: { report: NdReport }) {
   const pct = r.totalCount ? (r.presentCount / r.totalCount) * 100 : 0;
   return (
     <article dir="rtl" className="w-full max-w-xl overflow-hidden rounded-3xl border border-border bg-card">
-      <header className="bg-burgundy-800 bg-[radial-gradient(100%_120%_at_100%_0%,rgb(201_177_131/0.18),transparent_60%)] px-6 py-5 text-gold-100 dark:bg-burgundy-900">
+      <header className="bg-deep bg-[radial-gradient(100%_120%_at_100%_0%,rgb(201_177_131/0.18),transparent_60%)] px-6 py-5 text-gold-100 dark:border-b dark:border-gold-400/20">
         <h3 className="text-lg font-extrabold text-gold-50">التقرير اليومي لحلقة {r.trackTitle}</h3>
         <dl className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-gold-50/75">
           {r.masjidName && (

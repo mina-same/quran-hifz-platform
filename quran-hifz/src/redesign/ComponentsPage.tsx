@@ -44,6 +44,38 @@ import {
   NdTextarea,
   NdTopbar,
   Ti,
+  NdAreaTrend,
+  NdLineCompare,
+  NdBarRank,
+  NdStackedStatus,
+  NdSkillRadar,
+  NdGoalRing,
+  NdAttendanceCalendar,
+  NdSparkStat,
+  NdJuzGrid,
+  NdIconInput,
+  NdPasswordInput,
+  NdPhoneInput,
+  NdCombobox,
+  NdMultiSelect,
+  NdDatePicker,
+  NdOtp,
+  NdRadioCards,
+  NdSlider,
+  NdStepper,
+  NdTextareaCounter,
+  NdFileDrop,
+  NdActionsMenu,
+  NdUserMenu,
+  NdFilterMenu,
+  NdTimeline,
+  NdStudentCard,
+  NdNotifications,
+  NdWeekSchedule,
+  NdRewardCard,
+  NdProgressSteps,
+  NdFaq,
+  NdBreadcrumb,
   type NdColumn,
   type NdReport,
 } from "./components";
@@ -101,6 +133,61 @@ const REPORT: NdReport = {
   notes: "اختبار الجزء الثلاثين يوم الخميس بإذن الله.",
 };
 
+const WEEKS = ["الأسبوع ١", "الأسبوع ٢", "الأسبوع ٣", "الأسبوع ٤", "الأسبوع ٥", "الأسبوع ٦", "الأسبوع ٧", "الأسبوع ٨"];
+const ATTEND_TREND = WEEKS.map((w, i) => ({ week: w.replace("الأسبوع ", "أ"), rate: [86, 88, 84, 90, 91, 89, 93, 92][i] }));
+const SCORES = ["محرم", "صفر", "ربيع ١", "ربيع ٢", "جمادى ١", "جمادى ٢"].map((m, i) => ({
+  month: m,
+  omar: [78, 81, 84, 83, 87, 90][i],
+  abubakr: [72, 75, 74, 79, 81, 84][i],
+  othman: [65, 70, 73, 72, 76, 78][i],
+}));
+const PAGES = [
+  { halqa: "عمر", pages: 142 },
+  { halqa: "أبو بكر", pages: 118 },
+  { halqa: "عثمان", pages: 96 },
+  { halqa: "علي", pages: 88 },
+  { halqa: "النور", pages: 64 },
+];
+const DAILY = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"].map((d, i) => ({ day: d, present: [18, 19, 17, 20, 18][i], late: [2, 1, 2, 0, 1][i], absent: [1, 1, 2, 1, 2][i] }));
+const SKILLS = [
+  { skill: "الحفظ", value: 92 },
+  { skill: "التجويد", value: 78 },
+  { skill: "مخارج الحروف", value: 70 },
+  { skill: "التلاوة", value: 85 },
+  { skill: "المراجعة", value: 66 },
+];
+/* 18 weeks of sample attendance ending on a fixed "today" (fixed so SSR and client match). */
+const TODAY = "2026-12-01";
+const ATTENDANCE_DAYS = (() => {
+  const out: { date: string; present: number; total: number; off?: boolean }[] = [];
+  const end = Date.UTC(2026, 11, 1);
+  for (let i = 18 * 7; i >= 0; i--) {
+    const d = new Date(end - i * 86400000);
+    const wd = d.getUTCDay();
+    if (wd === 5) continue; // Friday: no halqa
+    const date = d.toISOString().slice(0, 10);
+    const seed = (i * 37 + wd * 11) % 100;
+    if (wd === 6 && i % 3 === 0) { out.push({ date, present: 0, total: 21, off: true }); continue; }
+    if (i > 40 && i < 47) { out.push({ date, present: 0, total: 21, off: true }); continue; } // mid-term break
+    const base = wd === 4 ? 15 : wd === 6 ? 16 : 18;
+    out.push({ date, present: Math.min(21, base + (seed % 5) - (seed > 88 ? 4 : 0)), total: 21 });
+  }
+  return out;
+})();
+const HALQAS = [
+  { value: "omar", label: "حلقة عمر بن الخطاب", hint: "٢١ طالباً" },
+  { value: "abubakr", label: "حلقة أبي بكر الصديق", hint: "١٨ طالباً" },
+  { value: "othman", label: "حلقة عثمان بن عفان", hint: "١٦ طالباً" },
+  { value: "ali", label: "حلقة علي بن أبي طالب", hint: "١٤ طالباً" },
+  { value: "noor", label: "حلقة النور (طالبات)", hint: "٢٢ طالبة" },
+];
+const TRACK_OPTS = [
+  { value: "full", label: "حفظ كامل", desc: "ختم القرآن كاملاً، ٣٠ جزءاً", icon: "ti-star" },
+  { value: "twenty", label: "عشرون جزءاً", desc: "من الجزء الأول حتى العشرين", icon: "ti-bookmark" },
+  { value: "ten", label: "عشرة أجزاء", desc: "للساعين إلى حفظ عشرة أجزاء", icon: "ti-book" },
+  { value: "five", label: "خمسة أجزاء", desc: "للمبتدئين وصغار السن", icon: "ti-seedling" },
+];
+
 /* ── Page chrome ─────────────────────────────────────────────── */
 const SECTIONS = [
   { id: "brand", label: "الهوية" },
@@ -110,7 +197,9 @@ const SECTIONS = [
   { id: "badges", label: "الشارات والتنبيهات" },
   { id: "cards", label: "البطاقات والأرقام" },
   { id: "ranking", label: "الترتيب ولوحة الشرف" },
-  { id: "charts", label: "الرسوم" },
+  { id: "charts", label: "الرسوم البيانية" },
+  { id: "inputs", label: "القوائم والحقول المتقدمة" },
+  { id: "widgets", label: "مكوّنات التطبيق" },
   { id: "forms", label: "النماذج" },
   { id: "tables", label: "الجداول" },
   { id: "dialogs", label: "النوافذ" },
@@ -164,6 +253,16 @@ export function ComponentsPage() {
   const [halqa, setHalqa] = useState("omar");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(3);
+  const [combo, setCombo] = useState("omar");
+  const [multi, setMulti] = useState(["omar", "noor"]);
+  const [date, setDate] = useState<Date | undefined>(new Date(2026, 11, 3));
+  const [otp, setOtp] = useState("2468");
+  const [trackOpt, setTrackOpt] = useState("full");
+  const [pagesGoal, setPagesGoal] = useState(4);
+  const [stepVal, setStepVal] = useState(2);
+  const [note, setNote] = useState("");
+  const [phone, setPhone] = useState("");
+  const [filters, setFilters] = useState(["watch"]);
 
   const columns: NdColumn<StudentRow>[] = useMemo(
     () => [
@@ -203,7 +302,11 @@ export function ComponentsPage() {
           <div className="flex items-center gap-2">
             <a href="/components/landing" className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary px-3 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary/90">
               <Ti name="ti-world" className="text-base" />
-              الصفحة التعريفية
+              <span className="hidden sm:inline">الصفحة التعريفية</span>
+            </a>
+            <a href="/components/login" className="inline-flex h-8 items-center gap-2 rounded-lg border border-input px-3 text-xs font-bold transition-colors hover:border-gold-400">
+              <Ti name="ti-login-2" className="text-base" />
+              <span className="hidden sm:inline">تسجيل الدخول</span>
             </a>
             <NdButton variant="outline" size="sm" icon={dark ? "ti-sun" : "ti-moon"} onClick={() => setDark((d) => !d)}>
               {dark ? "الوضع النهاري" : "الوضع الليلي"}
@@ -212,7 +315,7 @@ export function ComponentsPage() {
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-8 lg:grid-cols-[200px_minmax(0,1fr)]">
+      <div className="mx-auto grid grid-cols-1 max-w-7xl gap-10 px-4 sm:px-8 lg:grid-cols-[200px_minmax(0,1fr)]">
         {/* Index */}
         <nav aria-label="أقسام الدليل" className="hidden lg:block">
           <ul className="sticky top-24 flex flex-col gap-0.5 py-12 text-sm">
@@ -236,12 +339,18 @@ export function ComponentsPage() {
             </p>
           </div>
 
+          <nav aria-label="أقسام الدليل" className="sticky top-16 z-20 -mx-4 flex gap-2 overflow-x-auto border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:hidden">
+            {SECTIONS.map((sec) => (
+              <a key={sec.id} href={`#${sec.id}`} className="shrink-0 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-bold text-muted-foreground">{sec.label}</a>
+            ))}
+          </nav>
+
           <Section id="brand" title="الهوية" desc="الشعار الرسمي كما هو في الدليل دون أي تعديل، واللونان الرئيسيان مع تدرجاتهما، وخط المراعي بأوزانه الأربعة." replaces={["public/quran/logo.png", "quran.css :root"]}>
-            <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="grid place-items-center rounded-2xl border border-border bg-card p-6"><NdLogo height={64} /></div>
-                <div className="grid place-items-center rounded-2xl bg-burgundy-800 p-6"><NdLogo tone="gold" height={64} /></div>
-                <div className="col-span-2 grid place-items-center rounded-2xl border border-border bg-card p-6"><NdLogo variant="stacked" height={120} /></div>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.2fr_1fr]">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="grid place-items-center rounded-2xl border border-border bg-card p-6"><NdLogo height={56} /></div>
+                <div className="grid place-items-center rounded-2xl bg-deep p-6"><NdLogo tone="gold" height={56} /></div>
+                <div className="grid place-items-center sm:col-span-2 rounded-2xl border border-border bg-card p-6"><NdLogo variant="stacked" height={120} /></div>
               </div>
               <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5">
                 <div className="grid grid-cols-5 gap-2">
@@ -308,7 +417,7 @@ export function ComponentsPage() {
             >
               <NdAyahBar />
               <NdStatsRow items={STATS} />
-              <div className="grid gap-5 xl:grid-cols-[1.3fr_1fr]">
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.3fr_1fr]">
                 <NdCard title="الأعلى أداءً هذا الأسبوع" icon="ti-trophy" headerExtra={<NdBadge tone="gold" dot={false}>أسبوعي</NdBadge>}>
                   <NdLeaderboard rows={LEADERS.slice(0, 4)} />
                 </NdCard>
@@ -366,7 +475,7 @@ export function ComponentsPage() {
                   { value: "abubakr", label: "أبو بكر الصديق" },
                 ]}
               />
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <NdAlert tone="info" title="تذكير">اختبار الجزء الثلاثين يوم الخميس.</NdAlert>
                 <NdAlert tone="success" title="تم الحفظ">سُجّل حضور ١٨ طالباً لهذا اليوم.</NdAlert>
                 <NdAlert tone="warning" title="تنبيه">٣ طلاب لم يُقيَّموا بعد في حلقة اليوم.</NdAlert>
@@ -403,7 +512,7 @@ export function ComponentsPage() {
           <Separator />
 
           <Section id="ranking" title="الترتيب ولوحة الشرف" desc="منصة التتويج بدرجات على شكل محراب للمراكز الثلاثة الأولى، وقائمة الترتيب، وقائمة المتابعة للطلاب المتعثرين." replaces={["common/HonorBoard.tsx", "common/Leaderboard.tsx"]}>
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <NdCard title="لوحة الشرف" icon="ti-award">
                 <NdHonorBoard rows={LEADERS} />
               </NdCard>
@@ -421,14 +530,14 @@ export function ComponentsPage() {
           <Separator />
 
           <Section id="charts" title="الرسوم" desc="مبنية على مكوّن الرسوم في shadcn، بألوان الهوية والحالات." replaces={["common/Donut.tsx"]}>
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <NdCard title="حضور اليوم" icon="ti-chart-donut">
                 <NdDonut
                   centerNum="٨٦٪"
                   centerSub="نسبة الحضور"
                   data={[
-                    { name: "حاضر", value: 18, color: "var(--color-burgundy-700)" },
-                    { name: "معتذر", value: 1, color: "var(--color-gold-400)" },
+                    { name: "حاضر", value: 18, color: "var(--nd-series-1)" },
+                    { name: "معتذر", value: 1, color: "var(--nd-series-2)" },
                     { name: "غائب", value: 2, color: "var(--nd-danger)" },
                   ]}
                 />
@@ -438,12 +547,159 @@ export function ComponentsPage() {
                   centerNum={toAr(21)}
                   centerSub="طالباً"
                   data={[
-                    { name: "ممتاز", value: 9, color: "var(--color-burgundy-700)" },
-                    { name: "جيد جداً", value: 7, color: "var(--color-burgundy-400)" },
-                    { name: "جيد", value: 3, color: "var(--color-gold-400)" },
-                    { name: "يحتاج مراجعة", value: 2, color: "var(--color-gold-200)" },
+                    { name: "ممتاز", value: 9, color: "var(--nd-series-1)" },
+                    { name: "جيد جداً", value: 7, color: "var(--nd-series-3)" },
+                    { name: "جيد", value: 3, color: "var(--nd-series-2)" },
+                    { name: "يحتاج مراجعة", value: 2, color: "var(--nd-series-4)" },
                   ]}
                 />
+              </NdCard>
+            </div>
+          </Section>
+
+          <Section id="charts-more" title="رسوم المتابعة" desc="ألوان السلاسل مُتحقق منها لعمى الألوان في الوضعين. كل رسم فيه تلميح عند المرور، والوقت يسير من اليمين إلى اليسار." replaces={["pages/admin/AdminReports.tsx", "pages/admin/AdminKpis.tsx", "common/ReportsDashboard.tsx"]}>
+            <div className="flex flex-col gap-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <NdSparkStat label="نسبة الحضور" value="٩٢٪" delta="+٣٪ عن الشهر الماضي" up data={[84, 86, 85, 88, 87, 90, 92]} icon="ti-calendar-check" />
+                <NdSparkStat label="صفحات محفوظة هذا الأسبوع" value="٥٠٨" delta="+٤٢ صفحة" up data={[380, 410, 395, 450, 470, 466, 508]} icon="ti-book" />
+                <NdSparkStat label="واجبات متأخرة" value="١٤" delta="+٥ عن الأسبوع الماضي" up={false} data={[6, 8, 7, 9, 11, 9, 14]} icon="ti-clock-exclamation" />
+              </div>
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                <NdCard title="نسبة الحضور الأسبوعية" icon="ti-chart-area-line"><NdAreaTrend data={ATTEND_TREND} xKey="week" yKey="rate" label="نسبة الحضور" unit="٪" domain={[70, 100]} /></NdCard>
+                <NdCard title="متوسط التقييم لكل حلقة" icon="ti-chart-line">
+                  <NdLineCompare data={SCORES} xKey="month" unit="" domain={[60, 100]} series={[{ key: "omar", label: "عمر" }, { key: "abubakr", label: "أبو بكر" }, { key: "othman", label: "عثمان" }]} />
+                </NdCard>
+                <NdCard title="الصفحات المحفوظة هذا الشهر" icon="ti-chart-bar"><NdBarRank data={PAGES} xKey="halqa" yKey="pages" label="صفحة" highlight="عمر" /></NdCard>
+                <NdCard title="الحضور اليومي هذا الأسبوع" icon="ti-chart-histogram"><NdStackedStatus data={DAILY} xKey="day" /></NdCard>
+              </div>
+              <NdCard title="خريطة الحضور: حلقة عمر بن الخطاب" icon="ti-calendar-stats" headerExtra={<NdBadge tone="gold" dot={false}>آخر ١٨ أسبوعاً</NdBadge>}>
+                <NdAttendanceCalendar days={ATTENDANCE_DAYS} today={TODAY} />
+              </NdCard>
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                <NdCard title="مهارات الطالب" icon="ti-chart-radar"><NdSkillRadar data={SKILLS} /></NdCard>
+                <NdCard title="هدف الشهر" icon="ti-target-arrow">
+                  <div className="flex flex-col items-center gap-3 py-2">
+                    <NdGoalRing value={16} target={20} label="صفحة" sub="صفحة من هدف ٢٠" />
+                    <p className="text-center text-sm text-muted-foreground">باقي ٤ صفحات لبلوغ هدف الشهر</p>
+                  </div>
+                </NdCard>
+              </div>
+              <NdCard title="أجزاء القرآن: عبدالله الحميداني" icon="ti-book-2">
+                <NdJuzGrid done={[30, 29, 28, 27, 26, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]} review={[3, 27]} current={18} />
+              </NdCard>
+            </div>
+          </Section>
+
+          <Separator />
+
+          <Section id="inputs" title="القوائم والحقول المتقدمة" desc="قوائم منسدلة قابلة للبحث، اختيار متعدد، تاريخ بالعربية، رمز تحقق، ورفع ملفات. كلها من مكوّنات shadcn وتعمل باللمس." replaces={["common/ContextPicker.tsx", "common/OpenWardPicker.tsx", "common/TableTools.tsx", "common/StudentPointsModal.tsx"]}>
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <NdCard title="القوائم المنسدلة" icon="ti-selector">
+                <div className="flex flex-col gap-4">
+                  <NdField label="الحلقة (بحث)">{(id) => <NdCombobox id={id} options={HALQAS} value={combo} onChange={setCombo} searchPlaceholder="ابحث باسم الحلقة" />}</NdField>
+                  <NdField label="حلقات التقرير" hint="اختر حلقة أو أكثر">{(id) => <NdMultiSelect id={id} options={HALQAS} value={multi} onChange={setMulti} />}</NdField>
+                  <NdField label="تاريخ الاختبار">{(id) => <NdDatePicker id={id} value={date} onChange={setDate} />}</NdField>
+                  <div className="flex flex-wrap items-center gap-3 border-t border-dashed border-input pt-4">
+                    <NdFilterMenu options={[{ value: "active", label: "منتظم" }, { value: "watch", label: "يحتاج متابعة" }, { value: "paused", label: "موقوف" }]} value={filters} onChange={setFilters} label="الحالة" />
+                    <NdActionsMenu
+                      items={[
+                        { label: "عرض الملف", icon: "ti-user", onSelect: () => toast("عرض الملف") },
+                        { label: "تعديل البيانات", icon: "ti-edit", onSelect: () => toast("تعديل البيانات") },
+                        { label: "مراسلة ولي الأمر", icon: "ti-message", onSelect: () => toast("مراسلة ولي الأمر") },
+                        "separator",
+                        { label: "إيقاف الطالب", icon: "ti-player-pause", onSelect: () => toast("أُوقف الطالب"), danger: true },
+                      ]}
+                    />
+                    <NdUserMenu name="أحمد الشهري" role="معلم" onSelect={(k) => (k === "theme" ? setDark((d) => !d) : toast(k))} />
+                  </div>
+                </div>
+              </NdCard>
+              <NdCard title="حقول الإدخال" icon="ti-forms">
+                <div className="flex flex-col gap-4">
+                  <NdField label="البحث برقم الهوية">{(id) => <NdIconInput id={id} icon="ti-id" inputMode="numeric" placeholder="١٠xxxxxxxx" />}</NdField>
+                  <NdField label="رسوم الدورة">{(id) => <NdIconInput id={id} icon="ti-cash" inputMode="decimal" placeholder="٠" addon="ريال" />}</NdField>
+                  <NdField label="جوال ولي الأمر">{(id) => <NdPhoneInput id={id} value={phone} onChange={setPhone} />}</NdField>
+                  <NdField label="كلمة المرور الجديدة" hint="٨ أحرف على الأقل">{(id) => <NdPasswordInput id={id} placeholder="••••••••" />}</NdField>
+                  <NdField label="ملاحظة لولي الأمر">{(id) => <NdTextareaCounter id={id} value={note} onChange={setNote} max={160} placeholder="تظهر الملاحظة في تقرير اليوم" />}</NdField>
+                </div>
+              </NdCard>
+              <NdCard title="الاختيار والقيم" icon="ti-adjustments">
+                <div className="flex flex-col gap-6">
+                  <NdRadioCards options={TRACK_OPTS} value={trackOpt} onChange={setTrackOpt} />
+                  <NdSlider label="الحفظ اليومي" value={pagesGoal} onChange={setPagesGoal} min={1} max={10} unit=" صفحات" />
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-sm font-bold">نقاط إضافية للطالب</span>
+                    <NdStepper label="نقاط إضافية" value={stepVal} onChange={setStepVal} max={10} />
+                  </div>
+                </div>
+              </NdCard>
+              <NdCard title="رمز التحقق ورفع الملفات" icon="ti-shield-lock">
+                <div className="flex flex-col gap-6">
+                  <div className="flex flex-col gap-2">
+                    <span className="text-sm font-bold">رمز التحقق</span>
+                    <NdOtp value={otp} onChange={setOtp} />
+                  </div>
+                  <NdFileDrop />
+                </div>
+              </NdCard>
+            </div>
+          </Section>
+
+          <Separator />
+
+          <Section id="widgets" title="مكوّنات التطبيق" desc="عناصر جاهزة لشاشات الطالب وولي الأمر والمعلم: بطاقة الطالب، السجل الزمني، الإشعارات، جدول الأسبوع، ومتجر النقاط." replaces={["pages/parent/ParentTimeline.tsx", "pages/student/StudentSchedule.tsx", "pages/student/StudentStore.tsx", "pages/teacher/TeacherStudents.tsx"]}>
+            <div className="flex flex-col gap-5">
+              <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
+                <NdBreadcrumb items={[{ label: "بوابة المعلم", href: "#" }, { label: "الخطط القرآنية", href: "#" }, { label: "خطة جديدة" }]} />
+                <NdProgressSteps steps={["بيانات الخطة", "الطلاب", "الجدول", "المراجعة"]} current={2} />
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <NdStudentCard name="عبدالله الحميداني" halqa="عمر بن الخطاب" track="حفظ كامل" juz={22} attendance={98} points={1240} status={{ tone: "success", text: "منتظم" }} onOpen={() => toast("ملف الطالب")} />
+                <NdStudentCard name="خالد المطيري" halqa="عثمان بن عفان" track="عشرة أجزاء" juz={4} attendance={61} points={180} status={{ tone: "warning", text: "يحتاج متابعة" }} onOpen={() => toast("ملف الطالب")} />
+                <NdStudentCard name="يوسف القحطاني" halqa="أبي بكر الصديق" track="عشرون جزءاً" juz={9} attendance={94} points={760} status={{ tone: "success", text: "منتظم" }} onOpen={() => toast("ملف الطالب")} />
+              </div>
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+                <NdCard title="سجل عبدالله" icon="ti-timeline">
+                  <NdTimeline
+                    items={[
+                      { id: "1", icon: "ti-microphone", tone: "success", title: "سمّع سورة الملك ١–١٥", meta: "اليوم ٥:١٠ م", body: "الدرجة ٩ من ١٠. أحسنت، راجع مخارج الحروف في الآية ٨." },
+                      { id: "2", icon: "ti-calendar-check", tone: "brand", title: "حضر حلقة عمر بن الخطاب", meta: "اليوم ٤:٣٠ م" },
+                      { id: "3", icon: "ti-star", tone: "gold", title: "حصل على ٥٠ نقطة", meta: "أمس", body: "مكافأة إتمام الجزء الثاني والعشرين." },
+                      { id: "4", icon: "ti-alert-triangle", tone: "warning", title: "واجب المراجعة متأخر", meta: "قبل يومين" },
+                    ]}
+                  />
+                </NdCard>
+                <NdCard title="الإشعارات" icon="ti-bell">
+                  <NdNotifications
+                    onReadAll={() => toast("عُلّمت كمقروءة")}
+                    items={[
+                      { id: "a", icon: "ti-message", tone: "info", title: "رسالة جديدة من الشيخ أحمد الشهري", time: "قبل ٥ دقائق", unread: true },
+                      { id: "b", icon: "ti-file-check", tone: "success", title: "صدر التقرير اليومي لحلقة عمر بن الخطاب", time: "قبل ساعة", unread: true },
+                      { id: "c", icon: "ti-calendar-event", tone: "gold", title: "اختبار الجزء الثلاثين يوم الخميس", time: "أمس" },
+                    ]}
+                  />
+                </NdCard>
+              </div>
+              <NdCard title="جدول الأسبوع" icon="ti-calendar-week">
+                <NdWeekSchedule
+                  today="الثلاثاء"
+                  sessions={[
+                    { day: "الأحد", time: "٤:٣٠ م", title: "حفظ: سورة الملك", place: "جامع العماير", kind: "hifz" },
+                    { day: "الاثنين", time: "٤:٣٠ م", title: "مراجعة الجزء ٢٩", place: "جامع العماير", kind: "review" },
+                    { day: "الثلاثاء", time: "٤:٣٠ م", title: "حفظ: سورة القلم", place: "جامع العماير", kind: "hifz" },
+                    { day: "الأربعاء", time: "٤:٣٠ م", title: "مراجعة الجزء ٣٠", place: "جامع العماير", kind: "review" },
+                    { day: "الخميس", time: "٥:٠٠ م", title: "اختبار الجزء ٣٠", place: "قاعة الجمعية", kind: "test" },
+                  ]}
+                />
+              </NdCard>
+              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <NdRewardCard title="مصحف التجويد الملون" cost={800} balance={1240} icon="ti-book" stock={6} onRedeem={() => toast.success("تم الاستبدال")} />
+                <NdRewardCard title="قسيمة مكتبة" cost={1500} balance={1240} icon="ti-ticket" onRedeem={() => {}} />
+                <NdRewardCard title="رحلة الحلقة" cost={1000} balance={1240} icon="ti-bus" stock={0} onRedeem={() => {}} />
+                <NdRewardCard title="شهادة تميز" cost={300} balance={1240} icon="ti-certificate" stock={20} onRedeem={() => toast.success("تم الاستبدال")} />
+              </div>
+              <NdCard title="أسئلة شائعة" icon="ti-help-circle">
+                <NdFaq items={[{ q: "كيف أغيّر حلقة الطالب؟", a: "من ملف الطالب اختر «تعديل البيانات» ثم الحلقة الجديدة." }, { q: "متى يصدر التقرير اليومي؟", a: "بعد أن يسجل المعلم الحضور والتقييم، ويمكن إرساله لأولياء الأمور مباشرة." }]} />
               </NdCard>
             </div>
           </Section>
@@ -451,11 +707,11 @@ export function ComponentsPage() {
           <Separator />
 
           <Section id="forms" title="النماذج" desc="حقول shadcn بمحاذاة اليمين. الجوال والبريد باتجاه LTR. حقل الدرجة يقبل الأرقام العربية والكسور كما في المنصة الحالية." replaces={[".form-input", ".form-group", "common/ScoreInput.tsx", "common/DaysOfWeekPicker.tsx", "common/SurahRangePicker.tsx", "common/FormSection.tsx"]}>
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <NdCard title="بيانات الطالب" icon="ti-user-plus">
                 <div className="flex flex-col gap-4">
                   <NdField label="اسم الطالب">{(id) => <NdInput id={id} placeholder="الاسم الرباعي" />}</NdField>
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <NdField label="جوال ولي الأمر" hint="يبدأ بـ ٠٥">{(id) => <NdInput id={id} ltr inputMode="tel" placeholder="05xxxxxxxx" />}</NdField>
                     <NdField label="البريد الإلكتروني" error="صيغة البريد غير صحيحة">
                       {(id) => <NdInput id={id} ltr type="email" defaultValue="parent@" aria-invalid />}
@@ -557,7 +813,7 @@ export function ComponentsPage() {
           <Separator />
 
           <Section id="states" title="الحالات الفارغة والتحميل" desc="الحالة الفارغة تقول للمستخدم ما الخطوة التالية، والتحميل يحاكي شكل المحتوى القادم." replaces={["common/Skeleton.tsx", ".lb-empty", ".donut-empty", ".honor-empty"]}>
-            <div className="grid gap-5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               <NdCard title="واجبات الحلقة" icon="ti-list-check">
                 <NdEmpty icon="ti-clipboard-list" action={<NdButton size="sm" icon="ti-plus">إضافة واجب</NdButton>}>
                   لا توجد واجبات لهذا الأسبوع

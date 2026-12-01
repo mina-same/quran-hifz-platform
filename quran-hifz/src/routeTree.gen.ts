@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ComponentsRouteImport } from './routes/components'
 import { Route as ComponentsLandingRouteImport } from './routes/components_.landing'
+import { Route as ComponentsLoginRouteImport } from './routes/components_.login'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,49 @@ const ComponentsLandingRoute = ComponentsLandingRouteImport.update({
   path: '/components/landing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ComponentsLoginRoute = ComponentsLoginRouteImport.update({
+  id: '/components_/login',
+  path: '/components/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/components': typeof ComponentsRoute
   '/components/landing': typeof ComponentsLandingRoute
+  '/components/login': typeof ComponentsLoginRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/components': typeof ComponentsRoute
   '/components/landing': typeof ComponentsLandingRoute
+  '/components/login': typeof ComponentsLoginRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/components': typeof ComponentsRoute
   '/components_/landing': typeof ComponentsLandingRoute
+  '/components_/login': typeof ComponentsLoginRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/components' | '/components/landing'
+  fullPaths: '/' | '/components' | '/components/landing' | '/components/login'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/components' | '/components/landing'
-  id: '__root__' | '/' | '/components' | '/components_/landing'
+  to: '/' | '/components' | '/components/landing' | '/components/login'
+  id:
+    | '__root__'
+    | '/'
+    | '/components'
+    | '/components_/landing'
+    | '/components_/login'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ComponentsRoute: typeof ComponentsRoute
   ComponentsLandingRoute: typeof ComponentsLandingRoute
+  ComponentsLoginRoute: typeof ComponentsLoginRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +97,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ComponentsLandingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/components_/login': {
+      id: '/components_/login'
+      path: '/components/login'
+      fullPath: '/components/login'
+      preLoaderRoute: typeof ComponentsLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +111,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ComponentsRoute: ComponentsRoute,
   ComponentsLandingRoute: ComponentsLandingRoute,
+  ComponentsLoginRoute: ComponentsLoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
