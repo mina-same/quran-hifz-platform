@@ -78,7 +78,7 @@ export function NdSidebar({
         </span>
       </div>
       {topSlot && <div className="border-b border-gold-400/15 px-4 py-3">{topSlot}</div>}
-      <nav className="flex-1 overflow-y-auto px-3 pt-1 pb-4" aria-label="القائمة الرئيسية">
+      <nav className="flex-1 overflow-y-auto px-3 pt-1 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="القائمة الرئيسية">
         {nav.map((g) => (
           <div key={g.group}>
             <div className="mt-4 px-3 pb-1.5 text-[11px] font-bold text-gold-300/55">{g.group}</div>
