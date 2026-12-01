@@ -1,9 +1,8 @@
 import { usePortal } from "../../context/PortalContext";
+import { NdBadge, NdBentoTile, NdProgress } from "@/redesign/components";
 import { useTopbar } from "../../context/useTopbar";
 import { Card } from "../../components/common/Card";
 import { Badge, type BadgeTone } from "../../components/common/Badge";
-import { ProgressBar } from "../../components/common/ProgressBar";
-import { HalqaRow } from "../../components/common/HalqaRow";
 import { SkeletonTable } from "../../components/common/Skeleton";
 import { useHifz } from "../../api/hifz";
 import { useStudent } from "../../api/students";
@@ -70,29 +69,22 @@ export function StudentHifz() {
   });
 
   return (
-    <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 18 }}>
-      <Card icon="ti-target" title="هدفي السنوي">
-        <div style={{ textAlign: "center", padding: "12px 0" }}>
-          <div style={{ fontSize: 48, fontWeight: 700, color: "var(--green)" }}>
-            {toAr(pages)}
-          </div>
-          <div style={{ fontSize: 13, color: "var(--text2)" }}>
-            صفحة من أصل {toAr(student?.totalPages || 604)}
-          </div>
-          <div style={{ margin: "14px 0 8px" }}>
-            <ProgressBar pct={student?.progressPct ?? 0} />
-          </div>
-          <Badge tone="green">{pct(student?.progressPct ?? 0)} منجز</Badge>
+    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <NdBentoTile feature label="هدفي السنوي" icon="ti-target" badge={<NdBadge tone="gold" dot={false}>{pct(student?.progressPct ?? 0)} منجز</NdBadge>}>
+        <div className="flex flex-col gap-4">
+          <p className="text-5xl font-extrabold text-gold-50 tabular-nums">
+            {toAr(pages)} <span className="text-base font-bold text-gold-300">صفحة من {toAr(student?.totalPages || 604)}</span>
+          </p>
+          <NdProgress pct={student?.progressPct ?? 0} variant="gold" className="bg-white/15" />
+          <dl className="grid grid-cols-1 gap-2 rounded-xl bg-white/[0.06] p-3 text-sm">
+            <div className="flex justify-between gap-3"><dt className="text-gold-50/60">المسار</dt><dd className="font-bold text-gold-50">{student?.path ?? "—"}</dd></div>
+            <div className="flex justify-between gap-3"><dt className="text-gold-50/60">الصفحات المتبقية</dt><dd className="font-bold text-gold-50 tabular-nums">{toAr(remaining)} صفحة</dd></div>
+            {student?.lastMemorization && (
+              <div className="flex justify-between gap-3"><dt className="text-gold-50/60">آخر حفظ</dt><dd className="font-bold text-gold-50">{student.lastMemorization}</dd></div>
+            )}
+          </dl>
         </div>
-        <hr className="divider" />
-        <div style={{ fontSize: 12 }}>
-          <HalqaRow label="المسار" value={student?.path ?? "—"} />
-          <HalqaRow label="الصفحات المتبقية" value={`${toAr(remaining)} صفحة`} />
-          {student?.lastMemorization && (
-            <HalqaRow label="آخر حفظ" value={student.lastMemorization} />
-          )}
-        </div>
-      </Card>
+      </NdBentoTile>
       <Card icon="ti-list" title="تفاصيل الحفظ">
         <TableToolbar
           t={t}
