@@ -20,7 +20,7 @@ const kpiSchema = z.object({
 });
 
 /**
- * GET /kpis?gender=&today=YYYY-MM-DD — this month's performance indicators,
+ * GET /kpis?gender=&from=YYYY-MM-DD&today=YYYY-MM-DD — from→today (default: this month's) performance indicators,
  * computed from real records (lib/kpis.ts) for the caller's scope: a
  * supervisor's own section, else the optional gender filter, else everything.
  * Archived halqas are left out. (The stored KPI rows were hand-typed seed data.)
@@ -33,7 +33,9 @@ export async function getKPIs(req: Request, res: Response, next: NextFunction): 
     );
     const t = String(req.query.today ?? '');
     const today = /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : new Date().toISOString().slice(0, 10);
-    const monthStart = `${today.slice(0, 7)}-01`;
+    // Optional start date (YYYY-MM-DD, not after `today`); defaults to the month's first day.
+    const f = String(req.query.from ?? '');
+    const monthStart = /^\d{4}-\d{2}-\d{2}$/.test(f) && f <= today ? f : `${today.slice(0, 7)}-01`;
     const from = new Date(monthStart);
     const to = new Date(new Date(today).getTime() + 86_400_000);
 

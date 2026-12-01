@@ -18,10 +18,12 @@ const timeOf = (iso: string) =>
  */
 export function AdminGradeChanges() {
   const today = todayKey();
+  const [period, setPeriod] = useState<"all" | "today" | "range">("all");
   const [from, setFrom] = useState(shiftDay(today, -6));
   const [to, setTo] = useState(today);
   const [track, setTrack] = useState("");
-  const { data: rows = [], isLoading, isError, error } = useGradeChanges({ from, to, track });
+  const dates = period === "all" ? {} : period === "today" ? { from: today, to: today } : { from, to };
+  const { data: rows = [], isLoading, isError, error } = useGradeChanges({ ...dates, track });
   const { data: tracks = [] } = useTracks("active");
   useTopbar("ti-history", "سجل تعديل الدرجات");
 
@@ -33,8 +35,15 @@ export function AdminGradeChanges() {
         <i className="ti ti-info-circle text-gold-ink" /> الدرجات والحضور التي عُدِّلت بعد إرسال التقرير اليومي للحلقة.
       </p>
       <div className="card flex flex-wrap items-center gap-x-4 gap-y-2.5">
-        <label className="inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground max-sm:w-full">من <input className="form-input min-w-0 flex-1 sm:w-40! sm:flex-none" type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
-        <label className="inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground max-sm:w-full">إلى <input className="form-input min-w-0 flex-1 sm:w-40! sm:flex-none" type="date" value={to} min={from} max={today} onChange={(e) => e.target.value && setTo(e.target.value)} /></label>
+        {([["all", "الكل"], ["today", "اليوم"], ["range", "فترة محددة"]] as const).map(([p, label]) => (
+          <button key={p} type="button" className={`topbar-btn ${period === p ? "btn-primary" : "btn-ghost"}`} onClick={() => setPeriod(p)}>
+            {label}
+          </button>
+        ))}
+        {period === "range" && <>
+          <label className="inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground max-sm:w-full">من <input className="form-input min-w-0 flex-1 sm:w-40! sm:flex-none" type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
+          <label className="inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground max-sm:w-full">إلى <input className="form-input min-w-0 flex-1 sm:w-40! sm:flex-none" type="date" value={to} min={from} max={today} onChange={(e) => e.target.value && setTo(e.target.value)} /></label>
+        </>}
         <select className="form-input sm:w-auto! sm:min-w-60" value={track} onChange={(e) => setTrack(e.target.value)} aria-label="الحلقة">
           <option value="">كل الحلقات</option>
           {sortedTracks.map((t) => <option key={t._id} value={t._id}>{t.title}</option>)}

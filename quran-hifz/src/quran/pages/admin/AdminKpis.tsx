@@ -1,9 +1,10 @@
+import { useRef, useState } from "react";
 import { useTopbar } from "../../context/useTopbar";
 import { usePortal } from "../../context/PortalContext";
 import { Badge } from "../../components/common/Badge";
 import { ProgressBar } from "../../components/common/ProgressBar";
 import { useKpis, KPI_STATUS } from "../../api/kpis";
-import { downloadCsv } from "../../../lib/csv";
+import { todayKey } from "../../lib/dailyReport";
 import { toAr } from "../../../lib/format";
 import { cn } from "@/lib/utils";
 import { NdAlert, NdSkeleton } from "@/redesign/components";
@@ -23,21 +24,37 @@ const KPI_TEXT: Record<string, string> = {
  */
 export function AdminKpis() {
   const { genderScope } = usePortal();
-  const { data: kpis = [], isLoading, error } = useKpis(genderScope);
+  const today = todayKey();
+  const [from, setFrom] = useState(`${today.slice(0, 7)}-01`);
+  const [to, setTo] = useState(today);
+  const { data: kpis = [], isLoading, error } = useKpis(genderScope, { from, to });
+  const reportRef = useRef<HTMLDivElement>(null);
+  const [exporting, setExporting] = useState(false);
 
-  function exportCsv() {
-    downloadCsv(
-      "تقرير مؤشرات الأداء.csv",
-      ["المؤشر", "الفعلي", "المستهدف", "الحالة", "طريقة الحساب"],
-      kpis.map((k) => [k.indicator, k.actual, k.target, KPI_STATUS[k.status].label, k.hint]),
-    );
+  /** Saves the period line + KPI cards as one A4 PDF (same libs as the other reports). */
+  async function exportPdf() {
+    if (!reportRef.current) return;
+    setExporting(true);
+    try {
+      const [{ toJpeg }, { jsPDF }] = await Promise.all([import("html-to-image"), import("jspdf")]);
+      const el = reportRef.current;
+      const img = await toJpeg(el, { pixelRatio: 2, quality: 0.9, backgroundColor: "#ffffff", cacheBust: true });
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const margin = 10;
+      const w = pdf.internal.pageSize.getWidth() - margin * 2;
+      const h = Math.min((el.offsetHeight / el.offsetWidth) * w, pdf.internal.pageSize.getHeight() - margin * 2);
+      pdf.addImage(img, "JPEG", margin, margin, w, h);
+      pdf.save(`تقرير مؤشرات الأداء ${from} - ${to}.pdf`);
+    } finally {
+      setExporting(false);
+    }
   }
 
   useTopbar(
     "ti-target",
-    "مؤشرات الأداء — هذا الشهر",
-    <button className="topbar-btn btn-ghost" onClick={exportCsv} disabled={kpis.length === 0}>
-      <i className="ti ti-download" /> تصدير
+    "مؤشرات الأداء",
+    <button className="topbar-btn btn-ghost" onClick={exportPdf} disabled={kpis.length === 0 || exporting}>
+      <i className="ti ti-file-type-pdf" /> {exporting ? "جارٍ التصدير…" : "تصدير PDF"}
     </button>,
   );
 
@@ -49,12 +66,18 @@ export function AdminKpis() {
 
   return (
     <>
+      <div className="card flex flex-wrap items-center gap-x-4 gap-y-2.5">
+        <label className="inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground max-sm:w-full">من <input className="form-input min-w-0 flex-1 sm:w-40! sm:flex-none" type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
+        <label className="inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground max-sm:w-full">إلى <input className="form-input min-w-0 flex-1 sm:w-40! sm:flex-none" type="date" value={to} min={from} max={today} onChange={(e) => e.target.value && setTo(e.target.value)} /></label>
+      </div>
+      <div ref={reportRef} className="flex flex-col gap-5 bg-background">
+      <h3 className="text-base font-extrabold">مؤشرات الأداء من {from} إلى {to}</h3>
       {!isLoading && !error && kpis.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-bold text-muted-foreground">
           <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-success" /> محقق {toAr(counts.achieved)}</span>
           <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-gold-400" /> قريب من الهدف {toAr(counts.near)}</span>
           <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-danger" /> دون الهدف {toAr(counts.below)}</span>
-          <span className="text-xs font-medium sm:ms-auto">تُحسب تلقائياً من الحضور والتقييمات والتقارير منذ بداية الشهر</span>
+          <span className="text-xs font-medium sm:ms-auto">تُحسب تلقائياً من الحضور والتقييمات والتقارير في الفترة المختارة</span>
         </div>
       )}
 
@@ -93,6 +116,7 @@ export function AdminKpis() {
                 </section>
               );
             })}
+      </div>
       </div>
     </>
   );
