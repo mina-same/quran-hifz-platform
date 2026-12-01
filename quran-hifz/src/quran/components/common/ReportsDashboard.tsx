@@ -26,7 +26,7 @@ import { downloadPagesPdf } from "../../lib/pdfPages";
 import { useTableControls } from "../../lib/useTableControls";
 import { Pagination } from "./Pagination";
 import { SortTh, TableToolbar } from "./TableTools";
-import { NdEmpty } from "@/redesign/components";
+import { NdCombobox, NdEmpty } from "@/redesign/components";
 
 /* ── helpers ──────────────────────────────────────────────────────────── */
 
@@ -586,14 +586,18 @@ export function ReportsDashboard({
       {scopeGroups.length > 0 && (
         <div className="rs-toolbar">
           <label className="rs-label" htmlFor="report-scope"><i className="ti ti-filter" /> نطاق التقرير</label>
-          <select id="report-scope" className="form-input rs-select" value={scope} onChange={(e) => setScope(e.target.value)}>
-            <option value="">{scopeAllLabel}</option>
-            {scopeGroups.map((g) => (
-              <optgroup key={g.label} label={g.label}>
-                {g.tracks.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </optgroup>
-            ))}
-          </select>
+          {/* NdCombobox has no option groups — the old <optgroup> (masjid) is flattened into «masjid — track». */}
+          <NdCombobox
+            id="report-scope"
+            className="rs-select"
+            value={scope}
+            onChange={(v) => setScope(v)}
+            placeholder={scopeAllLabel}
+            options={[
+              { value: "", label: scopeAllLabel },
+              ...scopeGroups.flatMap((g) => g.tracks.map((t) => ({ value: t.value, label: `${g.label} — ${t.label}` }))),
+            ]}
+          />
           {scope && (
             <button type="button" className="topbar-btn btn-ghost rs-clear" onClick={() => setScope("")}>
               <i className="ti ti-x" /> عرض كل الطلاب

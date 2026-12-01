@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTopbar } from "../../context/useTopbar";
+import { NdSelect } from "@/redesign/components";
 import { Card } from "../../components/common/Card";
 import { Badge } from "../../components/common/Badge";
 import { SkeletonTable } from "../../components/common/Skeleton";
@@ -326,11 +327,16 @@ export function AdminTeachers() {
                 <input className="form-input" placeholder="مثال: 4.5/5" dir="ltr" value={form.rating} onChange={(e) => setField("rating", e.target.value)} />
               </div>
               <div className="form-group">
-                <label className="form-label">الحالة</label>
-                <select className="form-input" value={form.status} onChange={(e) => setField("status", e.target.value as "active" | "inactive")}>
-                  <option value="active">نشط</option>
-                  <option value="inactive">غير نشط</option>
-                </select>
+                <label className="form-label" htmlFor="teacher-status">الحالة</label>
+                <NdSelect
+                  id="teacher-status"
+                  value={form.status}
+                  onChange={(v) => setField("status", v as "active" | "inactive")}
+                  options={[
+                    { value: "active", label: "نشط" },
+                    { value: "inactive", label: "غير نشط" },
+                  ]}
+                />
               </div>
 
               {modal.mode === "add" && (

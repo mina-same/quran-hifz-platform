@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useTopbar } from "../../context/useTopbar";
+import { NdCombobox } from "@/redesign/components";
 import { Card } from "../../components/common/Card";
 import { Alert } from "../../components/common/Alert";
 import { useCreateStudent } from "../../api/students";
@@ -49,10 +50,12 @@ export function AdminRegister() {
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
-  } = useForm<FormData>({ resolver: zodResolver(schema) });
+    // track: "" mirrors the old native select, whose first option («اختر المسار») submitted "".
+  } = useForm<FormData>({ resolver: zodResolver(schema), defaultValues: { track: "" } });
 
   async function onSubmit(data: FormData) {
     const body: Record<string, unknown> = {
@@ -118,13 +121,20 @@ export function AdminRegister() {
           <hr className="divider" />
 
           <div className="form-group">
-            <label className="form-label">المسار <span>*</span></label>
-            <select className="form-input" {...register("track")}>
-              <option value="">اختر المسار</option>
-              {tracks.map((t) => (
-                <option key={t._id} value={t._id}>{t.title}</option>
-              ))}
-            </select>
+            <label className="form-label" htmlFor="register-track">المسار <span>*</span></label>
+            <Controller
+              control={control}
+              name="track"
+              render={({ field }) => (
+                <NdCombobox
+                  id="register-track"
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                  placeholder="اختر المسار"
+                  options={[{ value: "", label: "اختر المسار" }, ...tracks.map((t) => ({ value: t._id, label: t.title }))]}
+                />
+              )}
+            />
             <FieldError msg={errors.track?.message} />
           </div>
 

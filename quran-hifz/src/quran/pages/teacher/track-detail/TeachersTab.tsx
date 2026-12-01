@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 import { type Track, type useAddTeacherToTrack } from "../../../api/tracks";
 import { type Teacher } from "../../../api/teachers";
-import { NdAvatar, NdCard } from "@/redesign/components";
+import { NdAvatar, NdCard, NdCombobox } from "@/redesign/components";
 import { getTeacherName, getTeacherId } from "./helpers";
 
 /* ─── "teachers" tab of TeacherTrackDetail (presentational) ─── */
@@ -59,18 +59,15 @@ export function TeachersTab({
               إضافة معلم إلى هذا المسار
             </p>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <select
-                className="form-input h-11 min-w-0 flex-1 text-sm"
-                value={addTeacherId}
-                onChange={(e) => setAddTeacherId(e.target.value)}
-              >
-                <option value="">— اختر معلماً —</option>
-                {availableTeachers.map((t) => (
-                  <option key={t._id} value={t._id}>
-                    {t.name}
-                  </option>
-                ))}
-              </select>
+              <div className="min-w-0 flex-1">
+                <NdCombobox
+                  aria-label="المعلم"
+                  value={addTeacherId}
+                  onChange={(v) => setAddTeacherId(v)}
+                  placeholder="— اختر معلماً —"
+                  options={[{ value: "", label: "— اختر معلماً —" }, ...availableTeachers.map((t) => ({ value: t._id, label: t.name }))]}
+                />
+              </div>
               <button
                 className="topbar-btn btn-primary h-11 justify-center whitespace-nowrap px-5 text-sm"
                 disabled={!addTeacherId || addTeacherToTrack.isPending}

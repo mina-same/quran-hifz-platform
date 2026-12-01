@@ -66,12 +66,11 @@ import {
 } from "../../lib/quranRange";
 import { toAr, pct, AR_LOCALE } from "../../../lib/format";
 import { DailyReportPrompt } from "../../components/common/DailyReportPrompt";
+import { NdCombobox } from "@/redesign/components";
 
 function surahName(n: number) {
   return SURAHS.find((s) => s.number === n)?.name ?? "";
 }
-
-const compactInputStyle = { fontSize: 12, padding: "6px 8px" };
 
 /** Compact surah+ayah picker for the "actual completion" input — duplicated
  * from TeacherTrackDetail.tsx's copy (per-file convention in this codebase).
@@ -124,32 +123,26 @@ function CompactSurahAyah({
   }
   return (
     <div style={{ display: "flex", gap: 5 }}>
-      <select
-        className="form-input"
-        style={{ ...compactInputStyle, flex: "1 1 auto", minWidth: 90 }}
-        value={value.surahNumber}
-        disabled={disabled}
-        onChange={(e) => setSurah(Number(e.target.value))}
-      >
-        {surahs.map((s) => (
-          <option key={s.number} value={s.number}>
-            {s.number}. {s.name}
-          </option>
-        ))}
-      </select>
-      <select
-        className="form-input"
-        style={{ ...compactInputStyle, width: 62, flexShrink: 0 }}
-        value={value.ayah}
-        disabled={disabled}
-        onChange={(e) => setAyah(Number(e.target.value))}
-      >
-        {ayahs.map((n) => (
-          <option key={n} value={n}>
-            {n}
-          </option>
-        ))}
-      </select>
+      <div style={{ flex: "1 1 auto", minWidth: 90 }}>
+        <NdCombobox
+          aria-label="السورة"
+          className="px-2 text-xs"
+          value={String(value.surahNumber)}
+          disabled={disabled}
+          onChange={(v) => setSurah(Number(v))}
+          options={surahs.map((s) => ({ value: String(s.number), label: `${s.number}. ${s.name}` }))}
+        />
+      </div>
+      <div style={{ width: 72, flexShrink: 0 }}>
+        <NdCombobox
+          aria-label="الآية"
+          className="px-2 text-xs"
+          value={String(value.ayah)}
+          disabled={disabled}
+          onChange={(v) => setAyah(Number(v))}
+          options={ayahs.map((n) => ({ value: String(n), label: String(n) }))}
+        />
+      </div>
     </div>
   );
 }

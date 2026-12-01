@@ -9,7 +9,7 @@ import { Alert } from "../../components/common/Alert";
 import { Badge } from "../../components/common/Badge";
 import { ContextPicker, trackToContext, type TeachingContext } from "../../components/common/ContextPicker";
 import { SkeletonCard, SkeletonList } from "../../components/common/Skeleton";
-import { NdAvatar, NdButton, NdEmpty, Ti } from "@/redesign/components";
+import { NdAvatar, NdButton, NdCombobox, NdEmpty, NdSelect, Ti } from "@/redesign/components";
 
 const STUDENTS = ["عبدالله الحميداني", "يوسف الزهراني", "أحمد الشهري", "فارس العسيري", "سالم الدوسري"];
 
@@ -41,10 +41,13 @@ function IndividualHomeworkCard() {
         <div className="mb-4 rounded-xl border border-border bg-surface-2 p-4">
           <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
             <div className="form-group">
-              <label className="form-label">الطالب</label>
-              <select className="form-input" value={form.student} onChange={(e) => setForm((f) => ({ ...f, student: e.target.value }))}>
-                {STUDENTS.map((s) => <option key={s}>{s}</option>)}
-              </select>
+              <label className="form-label" htmlFor="indiv-hw-student">الطالب</label>
+              <NdCombobox
+                id="indiv-hw-student"
+                value={form.student}
+                onChange={(v) => setForm((f) => ({ ...f, student: v }))}
+                options={STUDENTS.map((s) => ({ value: s, label: s }))}
+              />
             </div>
             <div className="form-group">
               <label className="form-label">الموعد</label>
@@ -175,10 +178,13 @@ export function TeacherGroupHomework() {
             <textarea className="form-input" rows={2} placeholder="تفاصيل ما يجب على الطلاب فعله..." value={form.desc} onChange={(e) => setForm((f) => ({ ...f, desc: e.target.value }))} />
           </div>
           <div className="form-group mb-4">
-            <label className="form-label">موعد التسليم</label>
-            <select className="form-input" value={form.dueDay} onChange={(e) => setForm((f) => ({ ...f, dueDay: e.target.value }))}>
-              {DAYS.map((d) => <option key={d}>{d}</option>)}
-            </select>
+            <label className="form-label" htmlFor="group-hw-due">موعد التسليم</label>
+            <NdSelect
+              id="group-hw-due"
+              value={form.dueDay}
+              onChange={(v) => setForm((f) => ({ ...f, dueDay: v }))}
+              options={DAYS.map((d) => ({ value: d, label: d }))}
+            />
           </div>
           <div className="flex flex-wrap gap-2.5">
             <NdButton icon="ti-check" onClick={handleAdd} disabled={createHW.isPending}>

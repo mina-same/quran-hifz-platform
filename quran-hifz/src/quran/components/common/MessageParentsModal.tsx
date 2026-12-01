@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Modal } from "./Modal";
+import { NdCombobox } from "@/redesign/components";
 import { useSendToParents } from "../../api/messages";
 import { toAr } from "../../../lib/format";
 
@@ -79,19 +80,13 @@ export function MessageParentsModal({
           </label>
         </div>
         {target === "one" && (
-          <select
-            className="form-input"
+          <NdCombobox
             value={studentId}
-            onChange={(e) => setStudentId(e.target.value)}
+            onChange={(v) => setStudentId(v)}
             aria-label="الطالب"
-          >
-            <option value="">— اختر الطالب —</option>
-            {students.map((s) => (
-              <option key={s._id} value={s._id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+            placeholder="— اختر الطالب —"
+            options={[{ value: "", label: "— اختر الطالب —" }, ...students.map((s) => ({ value: s._id, label: s.name }))]}
+          />
         )}
         <textarea
           className="form-input mp-body"

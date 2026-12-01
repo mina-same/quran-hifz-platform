@@ -24,6 +24,7 @@ import { Pagination } from "../../components/common/Pagination";
 import { SortTh } from "../../components/common/TableTools";
 import { useTableControls } from "../../lib/useTableControls";
 import { countRangeAyahs, pageRangeOfAyahRange, computeMultiScheduleBreakdown, computeOpenScheduleDates, surahName, WEEK_DAYS, validateSegmentDays} from "../../lib/quranRange";
+import { NdCombobox } from "@/redesign/components";
 
 function fmtDate(d: string) {
   return new Date(d).toLocaleDateString(AR_LOCALE, { year: "numeric", month: "short", day: "numeric" });
@@ -575,12 +576,14 @@ export function TeacherPlanForm() {
 
         {form.targetType === "track" && (
           <div className="form-group">
-            <label className="form-label">المسار <span>*</span></label>
-            <select
-              className="form-input"
+            <label className="form-label" htmlFor="plan-track">المسار <span>*</span></label>
+            <NdCombobox
+              id="plan-track"
               value={form.track}
-              onChange={(e) => {
-                const trackId = e.target.value;
+              placeholder="— اختر مساراً —"
+              options={[{ value: "", label: "— اختر مساراً —" }, ...tracks.map((t) => ({ value: t._id, label: t.title }))]}
+              onChange={(v) => {
+                const trackId = v;
                 // A track picked from the admin portal seeds the teacher
                 // picker below when the track has exactly one teacher —
                 // a teacher user already has their own fixed `teacherId`.
@@ -588,24 +591,27 @@ export function TeacherPlanForm() {
                 const soleTeacher = picked?.teachers.length === 1 ? getId(picked.teachers[0]) : "";
                 setForm((p) => ({ ...p, track: trackId, teacher: teacherId ? p.teacher : (soleTeacher || p.teacher) }));
               }}
-            >
-              <option value="">— اختر مساراً —</option>
-              {tracks.map((t) => <option key={t._id} value={t._id}>{t.title}</option>)}
-            </select>
+            />
           </div>
         )}
         {!teacherId && (
           <div className="form-group">
-            <label className="form-label">المعلم <span>*</span></label>
-            <select className="form-input" value={form.teacher} onChange={(e) => sf("teacher", e.target.value)}>
-              <option value="">— اختر معلماً —</option>
-              {(() => {
-                const picked = form.targetType === "track" ? tracks.find((t) => t._id === form.track) : undefined;
-                const trackTeachers = picked?.teachers.map((tc) => (typeof tc === "object" ? tc : allTeachers.find((at) => at._id === tc))).filter((tc): tc is { _id: string; name: string } => !!tc);
-                const options = trackTeachers && trackTeachers.length > 0 ? trackTeachers : allTeachers;
-                return options.map((t) => <option key={t._id} value={t._id}>{t.name}</option>);
-              })()}
-            </select>
+            <label className="form-label" htmlFor="plan-teacher">المعلم <span>*</span></label>
+            <NdCombobox
+              id="plan-teacher"
+              value={form.teacher}
+              onChange={(v) => sf("teacher", v)}
+              placeholder="— اختر معلماً —"
+              options={[
+                { value: "", label: "— اختر معلماً —" },
+                ...(() => {
+                  const picked = form.targetType === "track" ? tracks.find((t) => t._id === form.track) : undefined;
+                  const trackTeachers = picked?.teachers.map((tc) => (typeof tc === "object" ? tc : allTeachers.find((at) => at._id === tc))).filter((tc): tc is { _id: string; name: string } => !!tc);
+                  const options = trackTeachers && trackTeachers.length > 0 ? trackTeachers : allTeachers;
+                  return options.map((t) => ({ value: t._id, label: t.name }));
+                })(),
+              ]}
+            />
           </div>
         )}
         {form.targetType === "students" && (

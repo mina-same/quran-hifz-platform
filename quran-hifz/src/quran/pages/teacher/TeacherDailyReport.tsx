@@ -4,7 +4,7 @@ import { useTopbar } from "../../context/useTopbar";
 import { useTracks } from "../../api/tracks";
 import { DailyReportComposer } from "../../components/common/DailyReportComposer";
 import { Alert } from "../../components/common/Alert";
-import { NdButton } from "@/redesign/components";
+import { NdButton, NdCombobox } from "@/redesign/components";
 import { shiftDay, todayKey } from "../../lib/dailyReport";
 
 /** «التقرير اليومي» — pick a halqa + day, then edit and send its report. */
@@ -31,9 +31,13 @@ export function TeacherDailyReport() {
       <div className="flex flex-wrap items-end gap-4 rounded-2xl border border-border bg-card p-5">
         <label className="flex w-full min-w-0 flex-col gap-1.5 text-[12.5px] font-bold text-muted-foreground sm:w-auto">
           <span>الحلقة</span>
-          <select className="form-input w-full sm:min-w-[220px]" value={trackId} onChange={(e) => setTrackId(e.target.value)}>
-            {tracks.map((t) => <option key={t._id} value={t._id}>{t.title}</option>)}
-          </select>
+          <NdCombobox
+            aria-label="الحلقة"
+            className="text-foreground sm:min-w-[220px]"
+            value={trackId}
+            onChange={(v) => setTrackId(v)}
+            options={tracks.map((t) => ({ value: t._id, label: t.title }))}
+          />
         </label>
         <label className="flex w-full min-w-0 flex-col gap-1.5 text-[12.5px] font-bold text-muted-foreground sm:w-auto">
           <span>التاريخ</span>

@@ -11,7 +11,10 @@ import { AR_LOCALE } from "@/lib/format";
 import { Pagination } from "../../components/common/Pagination";
 import { SortTh, TableToolbar, TableFilter } from "../../components/common/TableTools";
 import { useTableControls } from "../../lib/useTableControls";
-import { NdEmpty } from "@/redesign/components";
+import { NdEmpty, NdSelect } from "@/redesign/components";
+
+/** Radix Select can't hold "" — stands in for the «اختر التقييم» (no rating) option. */
+const RATING_NONE = "__none";
 
 function getName(v: unknown): string {
   if (v && typeof v === "object" && "name" in v) return (v as { name: string }).name;
@@ -104,20 +107,22 @@ export function TeacherHomework() {
                         <Badge tone={STATUS_TONE[hw.status] ?? "gray"}>{hw.status}</Badge>
                       </td>
                       <td>
-                        <select
-                          className="form-input h-8 w-auto min-w-[120px] px-2 py-1 text-xs"
-                          value={hw.rating ?? ""}
-                          onChange={(e) => {
-                            if (!e.target.value) return;
-                            gradeHW.mutate({ id: hw._id, rating: e.target.value, status: "مراجع" }, { onError: (err) => toast.error((err as Error).message) });
+                        <NdSelect
+                          aria-label="التقييم"
+                          className="w-auto min-w-[120px] px-2 text-xs"
+                          value={hw.rating || RATING_NONE}
+                          onChange={(v) => {
+                            if (v === RATING_NONE) return;
+                            gradeHW.mutate({ id: hw._id, rating: v, status: "مراجع" }, { onError: (err) => toast.error((err as Error).message) });
                           }}
-                        >
-                          <option value="">اختر التقييم</option>
-                          <option value="ممتاز">ممتاز</option>
-                          <option value="جيد جداً">جيد جداً</option>
-                          <option value="جيد">جيد</option>
-                          <option value="مقبول">مقبول</option>
-                        </select>
+                          options={[
+                            { value: RATING_NONE, label: "اختر التقييم" },
+                            { value: "ممتاز", label: "ممتاز" },
+                            { value: "جيد جداً", label: "جيد جداً" },
+                            { value: "جيد", label: "جيد" },
+                            { value: "مقبول", label: "مقبول" },
+                          ]}
+                        />
                       </td>
                     </tr>
                   ))}

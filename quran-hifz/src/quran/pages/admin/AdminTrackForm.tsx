@@ -13,7 +13,7 @@ import { Card } from "../../components/common/Card";
 import { FormSection } from "../../components/common/FormSection";
 import { TrackStudentsPanel } from "../../components/common/TrackStudentsPanel";
 import { cn } from "@/lib/utils";
-import { NdAlert, NdAvatar, NdEmpty } from "@/redesign/components";
+import { NdAlert, NdAvatar, NdCombobox, NdEmpty, NdSelect } from "@/redesign/components";
 
 function getTeacherId(v: TrackTeacher | string)   { return typeof v === "object" ? v._id  : v; }
 function avatarInitials(name: string) {
@@ -36,6 +36,8 @@ const EMPTY: FormFields = {
   teachers: [], maxStudents: "30",
   status: "upcoming", notes: "",
 };
+/** Radix Select can't hold "" — NdSelect gets this sentinel, mapped back to "" on change. */
+const NONE = "__none";
 const TYPE_OPTS = ["حفظ","مراجعة","حفظ و مراجعة","ختمة","دورة مكثفة"];
 
 function fieldsFromTrack(t: Track): FormFields {
@@ -191,26 +193,36 @@ export function AdminTrackForm() {
               <input className="form-input" placeholder="مثال: دورة المراجعة الصيفية ١٤٤٧" value={form.title} onChange={(e) => sf("title", e.target.value)} />
             </div>
             <div className="form-group">
-              <label className="form-label">النوع <span>*</span></label>
-              <select className="form-input" value={form.type} onChange={(e) => sf("type", e.target.value)}>
-                <option value="">— اختر —</option>
-                {TYPE_OPTS.map((o) => <option key={o} value={o}>{o}</option>)}
-              </select>
+              <label className="form-label" htmlFor="track-type">النوع <span>*</span></label>
+              <NdSelect
+                id="track-type"
+                value={form.type || NONE}
+                onChange={(v) => sf("type", v === NONE ? "" : v)}
+                options={[{ value: NONE, label: "— اختر —" }, ...TYPE_OPTS.map((o) => ({ value: o, label: o }))]}
+              />
             </div>
             <div className="form-group">
-              <label className="form-label">الحالة</label>
-              <select className="form-input" value={form.status} onChange={(e) => sf("status", e.target.value as Track["status"])}>
-                <option value="upcoming">قادم</option>
-                <option value="active">نشط</option>
-                <option value="ended">منتهي</option>
-              </select>
+              <label className="form-label" htmlFor="track-status">الحالة</label>
+              <NdSelect
+                id="track-status"
+                value={form.status}
+                onChange={(v) => sf("status", v as Track["status"])}
+                options={[
+                  { value: "upcoming", label: "قادم" },
+                  { value: "active", label: "نشط" },
+                  { value: "ended", label: "منتهي" },
+                ]}
+              />
             </div>
             <div className="form-group">
-              <label className="form-label">المسجد <span>*</span></label>
-              <select className="form-input" value={form.masjid} onChange={(e) => sf("masjid", e.target.value)}>
-                <option value="">— اختر مسجداً —</option>
-                {masajid.map((m) => <option key={m._id} value={m._id}>{m.name}</option>)}
-              </select>
+              <label className="form-label" htmlFor="track-masjid">المسجد <span>*</span></label>
+              <NdCombobox
+                id="track-masjid"
+                value={form.masjid}
+                onChange={(v) => sf("masjid", v)}
+                placeholder="— اختر مسجداً —"
+                options={[{ value: "", label: "— اختر مسجداً —" }, ...masajid.map((m) => ({ value: m._id, label: m.name }))]}
+              />
             </div>
             <div className="form-group">
               <label className="form-label">الحد الأقصى للطلاب</label>

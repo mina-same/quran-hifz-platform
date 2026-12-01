@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTopbar } from "../../context/useTopbar";
+import { NdSelect } from "@/redesign/components";
 import { Card } from "../../components/common/Card";
 import { Badge } from "../../components/common/Badge";
 import { SkeletonTable } from "../../components/common/Skeleton";
@@ -187,15 +188,16 @@ export function AdminSupervisors() {
             <input className="form-input" type="password" placeholder="6 أحرف على الأقل" dir="ltr" value={addForm.password} onChange={(e) => setAddField("password", e.target.value)} />
           </div>
           <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-            <label className="form-label">النطاق <span>*</span></label>
-            <select
-              className="form-input"
+            <label className="form-label" htmlFor="supervisor-gender">النطاق <span>*</span></label>
+            <NdSelect
+              id="supervisor-gender"
               value={addForm.gender}
-              onChange={(e) => setAddField("gender", e.target.value as AddForm["gender"])}
-            >
-              <option value="male">بنين</option>
-              <option value="female">بنات</option>
-            </select>
+              onChange={(v) => setAddField("gender", v as AddForm["gender"])}
+              options={[
+                { value: "male", label: "بنين" },
+                { value: "female", label: "بنات" },
+              ]}
+            />
             <small style={{ fontSize: 11, color: "var(--text3)" }}>
               هذا النطاق ثابت ولا يمكن تغييره بعد إنشاء الحساب
             </small>

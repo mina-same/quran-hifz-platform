@@ -1,7 +1,7 @@
 import { type RangePoint } from "../../../api/quran-plans";
 import { SURAHS } from "../../../data/surahs";
 import { toFlatIndex } from "../../../lib/quranRange";
-import { compactInputStyle } from "./helpers";
+import { NdCombobox } from "@/redesign/components";
 
 /** Compact surah+ayah picker for the schedule table's inline row edit — no
  * built-in label (the table column header already says "من"/"إلى"), just the
@@ -56,32 +56,26 @@ export function CompactSurahAyah({
   }
   return (
     <div style={{ display: "flex", gap: 5 }}>
-      <select
-        className="form-input"
-        style={{ ...compactInputStyle, flex: "1 1 auto", minWidth: 90 }}
-        value={value.surahNumber}
-        disabled={disabled}
-        onChange={(e) => setSurah(Number(e.target.value))}
-      >
-        {surahs.map((s) => (
-          <option key={s.number} value={s.number}>
-            {s.number}. {s.name}
-          </option>
-        ))}
-      </select>
-      <select
-        className="form-input"
-        style={{ ...compactInputStyle, width: 62, flexShrink: 0 }}
-        value={value.ayah}
-        disabled={disabled}
-        onChange={(e) => setAyah(Number(e.target.value))}
-      >
-        {ayahs.map((n) => (
-          <option key={n} value={n}>
-            {n}
-          </option>
-        ))}
-      </select>
+      <div style={{ flex: "1 1 auto", minWidth: 90 }}>
+        <NdCombobox
+          aria-label="السورة"
+          className="px-2 text-xs"
+          value={String(value.surahNumber)}
+          disabled={disabled}
+          onChange={(v) => setSurah(Number(v))}
+          options={surahs.map((s) => ({ value: String(s.number), label: `${s.number}. ${s.name}` }))}
+        />
+      </div>
+      <div style={{ width: 72, flexShrink: 0 }}>
+        <NdCombobox
+          aria-label="الآية"
+          className="px-2 text-xs"
+          value={String(value.ayah)}
+          disabled={disabled}
+          onChange={(v) => setAyah(Number(v))}
+          options={ayahs.map((n) => ({ value: String(n), label: String(n) }))}
+        />
+      </div>
     </div>
   );
 }

@@ -1,6 +1,10 @@
 import type { ReactNode, ThHTMLAttributes } from "react";
 import { toAr } from "../../../lib/format";
 import type { TableControls } from "../../lib/useTableControls";
+import { NdCombobox, NdSelect } from "@/redesign/components";
+
+/** Radix Select can't hold "" — the "no sort" option uses this sentinel. */
+const SORT_NONE = "__none";
 
 /** Clickable column header: asc → desc → off, with an arrow for the active one. */
 export function SortTh({ t, k, children, ...rest }: {
@@ -52,23 +56,26 @@ export function TableToolbar({ t, placeholder, noun, sortOptions, children }: {
       </div>
       {children}
       {sortOptions && sortOptions.length > 0 && (
-        <label className="tbl-sort-mobile">
-          <select
-            className="form-input tbl-filter"
-            value={sortValue}
-            onChange={(e) => {
-              const [key, dir] = e.target.value.split(":");
+        <div className="tbl-sort-mobile">
+          {(() => {
+            const opts = [
+              { value: SORT_NONE, label: "ترتيب حسب…" },
+              ...sortOptions.flatMap((o) => [
+                { value: `${o.key}:asc`, label: `${o.label} ↑` },
+                { value: `${o.key}:desc`, label: `${o.label} ↓` },
+              ]),
+            ];
+            const onSort = (v: string) => {
+              const [key, dir] = (v === SORT_NONE ? "" : v).split(":");
               t.setSort(key ? { key, dir: dir as "asc" | "desc" } : null);
-            }}
-            aria-label="ترتيب"
-          >
-            <option value="">ترتيب حسب…</option>
-            {sortOptions.flatMap((o) => [
-              <option key={`${o.key}:asc`} value={`${o.key}:asc`}>{o.label} ↑</option>,
-              <option key={`${o.key}:desc`} value={`${o.key}:desc`}>{o.label} ↓</option>,
-            ])}
-          </select>
-        </label>
+            };
+            return opts.length <= 7 ? (
+              <NdSelect className="tbl-filter" aria-label="ترتيب" value={sortValue || SORT_NONE} onChange={onSort} options={opts} />
+            ) : (
+              <NdCombobox className="tbl-filter" aria-label="ترتيب" value={sortValue || SORT_NONE} onChange={onSort} options={opts} placeholder="ترتيب حسب…" />
+            );
+          })()}
+        </div>
       )}
       <span className="tbl-count">
         {toAr(t.total)} من {toAr(t.all)}{noun ? ` ${noun}` : ""}
@@ -91,16 +98,13 @@ export function TableFilter({ t, k, label, options }: {
   options: { value: string; label: string }[];
 }) {
   return (
-    <select
-      className="form-input tbl-filter"
+    <NdCombobox
+      className="tbl-filter"
       value={t.filterValues[k] ?? ""}
-      onChange={(e) => t.setFilter(k, e.target.value)}
+      onChange={(v) => t.setFilter(k, v)}
       aria-label={label}
-    >
-      <option value="">{label}</option>
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>{o.label}</option>
-      ))}
-    </select>
+      placeholder={label}
+      options={[{ value: "", label }, ...options]}
+    />
   );
 }

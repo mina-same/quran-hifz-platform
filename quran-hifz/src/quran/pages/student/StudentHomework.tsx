@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { NdButton, Ti } from "@/redesign/components";
+import { NdButton, NdSelect, Ti } from "@/redesign/components";
 import { useTopbar } from "../../context/useTopbar";
 import { Card } from "../../components/common/Card";
 import { Alert } from "../../components/common/Alert";
 
 const AR_DIGITS = "٠١٢٣٤٥٦٧٨٩";
 const toArabic = (n: number) => String(n).replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
+const HW_KINDS = ["حفظ جديد", "مراجعة قريبة", "مراجعة بعيدة", "تحسين تلاوة"];
 const pad = (n: number) => (n < 10 ? "٠" : "") + toArabic(n);
 
 export function StudentHomework() {
@@ -14,6 +15,8 @@ export function StudentHomework() {
   const [recording, setRecording] = useState(false);
   const [done, setDone] = useState(false);
   const [secs, setSecs] = useState(0);
+  // Was an uncontrolled native select; NdSelect needs a value. Not sent anywhere (as before).
+  const [hwKind, setHwKind] = useState(HW_KINDS[0]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(
@@ -47,13 +50,13 @@ export function StudentHomework() {
       <Card icon="ti-settings" title="إعداد الواجب">
         <div className="form-grid-2">
           <div className="form-group">
-            <label className="form-label">نوع الواجب</label>
-            <select className="form-input">
-              <option>حفظ جديد</option>
-              <option>مراجعة قريبة</option>
-              <option>مراجعة بعيدة</option>
-              <option>تحسين تلاوة</option>
-            </select>
+            <label className="form-label" htmlFor="hw-kind">نوع الواجب</label>
+            <NdSelect
+              id="hw-kind"
+              value={hwKind}
+              onChange={setHwKind}
+              options={HW_KINDS.map((k) => ({ value: k, label: k }))}
+            />
           </div>
           <div className="form-group">
             <label className="form-label">السورة / المقطع</label>

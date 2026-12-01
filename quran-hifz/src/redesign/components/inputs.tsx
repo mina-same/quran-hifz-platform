@@ -90,6 +90,9 @@ export function NdCombobox({
   searchPlaceholder = "ابحث",
   empty = "لا توجد نتائج",
   id,
+  disabled,
+  className,
+  "aria-label": ariaLabel,
 }: {
   options: NdOption[];
   value: string;
@@ -98,13 +101,16 @@ export function NdCombobox({
   searchPlaceholder?: string;
   empty?: string;
   id?: string;
+  disabled?: boolean;
+  className?: string;
+  "aria-label"?: string;
 }) {
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.value === value);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button id={id} type="button" role="combobox" aria-expanded={open} className={triggerCls}>
+        <button id={id} type="button" role="combobox" aria-expanded={open} aria-label={ariaLabel} disabled={disabled} className={cn(triggerCls, "disabled:cursor-not-allowed disabled:opacity-50", className)}>
           <span className={cn("truncate", !current && "text-muted-foreground")}>{current?.label ?? placeholder}</span>
           <Ti name="ti-selector" className="text-base text-muted-foreground" />
         </button>

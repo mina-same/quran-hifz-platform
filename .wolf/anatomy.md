@@ -1207,3 +1207,4 @@
 - `quran-hifz-mobile/lib/queries/dailyReports.ts` — Daily report types + hooks: useDailyReportDraft, useSendDailyReport, useDailyReports (mirror of web api/daily-reports.ts). (~700 tok)
 - `README.md` — Project documentation (~207 tok)
 - `sitemap[.]xml.ts` — API route: serves /sitemap.xml dynamically from request origin (~159 tok)
+- `pages/common/student-profile/` — StudentProfile page (id via STUDENT_PROFILE_ID_KEY in api/students.ts, page id `studentprofile`), tabs: Overview/Hifz/Attendance/Evaluations/Homework; StudentNameLink opens it.

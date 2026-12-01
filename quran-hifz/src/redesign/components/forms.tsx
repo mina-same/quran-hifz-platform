@@ -43,16 +43,22 @@ export function NdSelect({
   onChange,
   options,
   placeholder,
+  disabled,
+  className,
+  "aria-label": ariaLabel,
 }: {
   id?: string;
   value: string;
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
   placeholder?: string;
+  disabled?: boolean;
+  className?: string;
+  "aria-label"?: string;
 }) {
   return (
-    <Select value={value} onValueChange={onChange} dir="rtl">
-      <SelectTrigger id={id} className={cn(fieldCls, "w-full justify-between")}>
+    <Select value={value} onValueChange={onChange} dir="rtl" disabled={disabled}>
+      <SelectTrigger id={id} aria-label={ariaLabel} className={cn(fieldCls, "w-full justify-between", className)}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent className="max-h-72 rounded-xl">

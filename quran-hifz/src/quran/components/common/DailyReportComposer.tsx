@@ -6,6 +6,7 @@ import { reportText } from "../../lib/dailyReport";
 import { Alert } from "./Alert";
 import { ReportChangesBox } from "./ReportChangesBox";
 import { toAr } from "../../../lib/format";
+import { NdCombobox } from "@/redesign/components";
 
 type ListKey = "struggling" | "absent" | "excused";
 
@@ -146,18 +147,18 @@ export function DailyReportComposer({ trackId, date, onSent, onGoRecord }: {
               <div className="dre-section-head">
                 <h3><span aria-hidden="true">{sec.icon}</span> {sec.title} <span className="dr-count">{toAr(report[sec.key].length)}</span></h3>
                 {addable.length > 0 && (
-                  <select
-                    className="form-input dre-add"
-                    value=""
-                    aria-label={`إضافة طالب إلى ${sec.title}`}
-                    onChange={(e) => {
-                      const st = addable.find((s) => s._id === e.target.value);
-                      if (st) updateList(sec.key, (rows) => [...rows, { student: st._id, name: st.name }]);
-                    }}
-                  >
-                    <option value="">+ إضافة طالب</option>
-                    {addable.map((s) => <option key={s._id} value={s._id}>{s.name}</option>)}
-                  </select>
+                  <div className="dre-add w-full">
+                    <NdCombobox
+                      value=""
+                      aria-label={`إضافة طالب إلى ${sec.title}`}
+                      placeholder="+ إضافة طالب"
+                      onChange={(v) => {
+                        const st = addable.find((s) => s._id === v);
+                        if (st) updateList(sec.key, (rows) => [...rows, { student: st._id, name: st.name }]);
+                      }}
+                      options={addable.map((s) => ({ value: s._id, label: s.name }))}
+                    />
+                  </div>
                 )}
               </div>
               {report[sec.key].length === 0 ? (

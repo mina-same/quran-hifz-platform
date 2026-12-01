@@ -4835,3 +4835,5 @@
 | 16:39 | Created quran-hifz-mobile/app/(portal)/admin/gradechanges.tsx | — | ~1777 |
 | 13:29 | Redesign: new brand (burgundy/gold, Almarai) component library on shadcn+Tailwind in quran-hifz/src/redesign; preview routes /components and /components/landing; tokens scoped via html:has(.nd-root); branch new-design | quran-hifz/src/redesign/*, src/routes/components*.tsx | committed 2af3b2b | ~0 |
 | 00:22 | redesign #reports: PromoReportSection 3-step layout (type cards, preview+charts, export PDF); download() untouched | quran-hifz/src/quran/components/common/PromoReportSection.tsx | tsc ok (2 pre-existing) | ~6k |
+| 00:58 | New student profile page (studentprofile) + name links in AdminStudents/TeacherStudents/TeacherTrackDetail roster | quran-hifz/src/quran/pages/common/student-profile/* | tsc clean (2 pre-existing), new files lint-clean | ~60k |
+| 01:00 | Replaced all native <select> in 19 files with NdSelect/NdCombobox; added disabled/className/aria-label props to both | quran-hifz/src/redesign/components/{forms,inputs}.tsx + 19 files | tsc clean (2 pre-existing) | ~60k |

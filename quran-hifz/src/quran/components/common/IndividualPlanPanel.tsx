@@ -17,6 +17,7 @@ import { toAr, AR_LOCALE } from "../../../lib/format";
 import { useTableControls } from "../../lib/useTableControls";
 import { Pagination } from "./Pagination";
 import { SortTh, TableToolbar, TableFilter } from "./TableTools";
+import { NdCombobox } from "@/redesign/components";
 
 function surahName(n: number) {
   return SURAHS.find((s) => s.number === n)?.name ?? "";
@@ -52,12 +53,24 @@ function CompactSurahAyah({ value, onChange }: { value: RangePoint; onChange: (v
   }
   return (
     <div style={{ display: "flex", gap: 5 }}>
-      <select className="form-input" style={{ ...compactInputStyle, flex: "1 1 auto", minWidth: 90 }} value={value.surahNumber} onChange={(e) => setSurah(Number(e.target.value))}>
-        {SURAHS.map((s) => <option key={s.number} value={s.number}>{s.number}. {s.name}</option>)}
-      </select>
-      <select className="form-input" style={{ ...compactInputStyle, width: 62, flexShrink: 0 }} value={value.ayah} onChange={(e) => setAyah(Number(e.target.value))}>
-        {Array.from({ length: surah.ayahCount }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
-      </select>
+      <div style={{ flex: "1 1 auto", minWidth: 90 }}>
+        <NdCombobox
+          aria-label="السورة"
+          className="px-2 text-xs"
+          value={String(value.surahNumber)}
+          onChange={(v) => setSurah(Number(v))}
+          options={SURAHS.map((s) => ({ value: String(s.number), label: `${s.number}. ${s.name}` }))}
+        />
+      </div>
+      <div style={{ width: 72, flexShrink: 0 }}>
+        <NdCombobox
+          aria-label="الآية"
+          className="px-2 text-xs"
+          value={String(value.ayah)}
+          onChange={(v) => setAyah(Number(v))}
+          options={Array.from({ length: surah.ayahCount }, (_, i) => i + 1).map((n) => ({ value: String(n), label: String(n) }))}
+        />
+      </div>
     </div>
   );
 }
