@@ -1,4 +1,6 @@
 import "./quran.css";
+import "../redesign/theme.css";
+import "./brand-bridge.css";
 import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -102,7 +104,7 @@ function AuthGate() {
 export default function QuranApp() {
   return (
     <ThemeProvider>
-      <div dir="rtl" lang="ar" className="quran-root">
+      <div dir="rtl" lang="ar" className="quran-root nd-root">
         <AuthProvider>
           <ParentProvider>
             <AuthGate />

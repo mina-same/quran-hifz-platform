@@ -1,0 +1,44 @@
+/*
+ * Brand bridge — points the legacy quran.css design variables at the new
+ * تحفيظ العماير tokens (src/redesign/theme.css). Loaded after quran.css.
+ * Pages that are not yet rebuilt with the Nd* components still render in
+ * the brand colours through this file. Remove in the clean-up task once
+ * nothing reads these variables.
+ */
+html:has(.nd-root) {
+  --green: var(--primary);
+  --green2: #6a3743;
+  --green3: #7e4655;
+  --green-pale: var(--nd-brand-soft);
+  --gold: #b59868;
+  --gold-pale: #f4ede0;
+  --brown: #7c6443;
+  --cream: var(--background);
+  --white: var(--card);
+  --surface: var(--card);
+  --text: var(--foreground);
+  --text2: var(--muted-foreground);
+  --text3: #a08e88;
+  --border2: #dccfbc;
+}
+html.dark:has(.nd-root) {
+  --green: var(--primary);
+  --green2: #dac8a3;
+  --green3: #b59868;
+  --green-pale: var(--nd-brand-soft);
+  --gold: #c9b183;
+  --gold-pale: #3a2a24;
+  --brown: #c09a6e;
+  --cream: var(--background);
+  --white: var(--card);
+  --surface: var(--card);
+  --text: var(--foreground);
+  --text2: var(--muted-foreground);
+  --text3: #8f7a73;
+  --border2: #4d363d;
+}
+html:has(.nd-root) body {
+  font-family: var(--font-almarai);
+  background: var(--background);
+  color: var(--foreground);
+}
