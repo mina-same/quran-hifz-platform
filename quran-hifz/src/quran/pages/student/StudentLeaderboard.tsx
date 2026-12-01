@@ -199,7 +199,7 @@ export function StudentLeaderboard() {
               }}
             />
           </div>
-          <p className="slb-note">
+          <p className="text-center text-xs leading-6 text-muted-foreground">
             <i className="ti ti-info-circle" /> النقاط = مجموع درجات تقييمك اليومي في الفترة؛ الحضور
             المنتظم والإتقان يرفعانها.
           </p>
