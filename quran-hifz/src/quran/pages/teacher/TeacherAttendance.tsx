@@ -468,7 +468,7 @@ export function TeacherAttendance() {
   );
   const savedById: Record<string, StudentEval> = {};
   for (const r of savedToday) {
-    const id = typeof r.student === "string" ? r.student : r.student._id;
+    const id = typeof r.student === "string" ? r.student : (r.student?._id ?? "");
     savedById[id] = {
       attendanceStatus: r.attendanceStatus,
       scores: Object.fromEntries((r.criteria ?? []).map((c) => [c.key, c.value])),
@@ -486,8 +486,8 @@ export function TeacherAttendance() {
     for (const r of history) {
       // Excused (مستأذن) sessions score 0 in the average (like absent) but
       // are not held against attendance.
-      const id = typeof r.student === "string" ? r.student : r.student._id;
-      const name = typeof r.student === "string" ? r.student : r.student.name;
+      const id = typeof r.student === "string" ? r.student : (r.student?._id ?? "");
+      const name = typeof r.student === "string" ? r.student : (r.student?.name ?? "طالب محذوف");
       const agg = byStudent.get(id) ?? { id, name, totalSum: 0, sessions: 0, present: 0, attSessions: 0 };
       agg.totalSum += r.total;
       agg.sessions += 1;
@@ -1447,7 +1447,7 @@ export function TeacherAttendance() {
 
 /** «سجل الجلسات» — every session in this context, searchable/sortable/paged. */
 function SessionHistoryTable({ history }: { history: EvaluationRecord[] }) {
-  const nameOf = (r: EvaluationRecord) => (typeof r.student === "string" ? r.student : r.student.name);
+  const nameOf = (r: EvaluationRecord) => (typeof r.student === "string" ? r.student : (r.student?.name ?? "طالب محذوف"));
   const t = useTableControls(history, {
     search: (r) => [nameOf(r)],
     sorters: {
@@ -1515,7 +1515,7 @@ function SessionHistoryTable({ history }: { history: EvaluationRecord[] }) {
             {t.pageRows.map((r) => (
               <tr key={r._id}>
                 <td>{toAr(new Date(r.date).toLocaleDateString(AR_LOCALE))}</td>
-                <td>{typeof r.student === "string" ? r.student : r.student.name}</td>
+                <td>{typeof r.student === "string" ? r.student : (r.student?.name ?? "طالب محذوف")}</td>
                 <td>
                   <Badge tone={r.attendanceStatus === "حاضر" ? "green" : r.attendanceStatus === "مستأذن" ? "blue" : "red"}>
                     {r.attendanceStatus}

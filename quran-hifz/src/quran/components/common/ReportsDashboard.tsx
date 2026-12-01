@@ -43,10 +43,10 @@ function studentsCount(n: number): string {
 }
 
 function studentIdOf(e: EvaluationRecord): string {
-  return typeof e.student === "string" ? e.student : e.student._id;
+  return typeof e.student === "string" ? e.student : (e.student?._id ?? "");
 }
 function studentNameOf(e: EvaluationRecord): string {
-  return typeof e.student === "string" ? e.student : e.student.name;
+  return typeof e.student === "string" ? e.student : (e.student?.name ?? "طالب محذوف");
 }
 function evalTrackId(e: EvaluationRecord): string {
   return typeof e.track === "object" ? (e.track?._id ?? "") : (e.track ?? "");

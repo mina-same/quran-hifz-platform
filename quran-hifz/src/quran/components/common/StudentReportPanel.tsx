@@ -187,8 +187,8 @@ export function StudentReportPanel({
       }
     >();
     for (const e of allEvals) {
-      const id = typeof e.student === "string" ? e.student : e.student._id;
-      const name = typeof e.student === "string" ? id : e.student.name;
+      const id = typeof e.student === "string" ? e.student : (e.student?._id ?? "");
+      const name = typeof e.student === "string" ? id : (e.student?.name ?? "طالب محذوف");
       const entry = byStudent.get(id) ?? {
         name,
         sums: { attendance: 0, hifz: 0, tajweed: 0, talawah: 0, total: 0 },
