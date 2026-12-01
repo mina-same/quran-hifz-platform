@@ -162,15 +162,17 @@ export function NdFeatureRow({
 }) {
   return (
     <div className={cn("grid items-center gap-10 lg:grid-cols-2 lg:gap-16", reverse && "lg:[&>*:first-child]:order-2")}>
-      <div className="relative isolate mx-auto w-full max-w-md">
+      <div className="mx-auto w-full max-w-md px-5 sm:px-0">
+      <div className="relative isolate">
         <div className="arch-mask aspect-[4/5] overflow-hidden bg-secondary">
           <img src={image} alt={imageAlt} loading="lazy" className="size-full object-cover" />
         </div>
         <div aria-hidden className="arch-mask absolute inset-0 -z-10 -translate-x-4 translate-y-4 border border-gold-400/60 bg-secondary" />
-        <span className="absolute bottom-6 -start-3 inline-flex items-center gap-2 rounded-2xl bg-deep px-4 py-3 dark:border dark:border-gold-400/30 text-sm font-bold text-gold-100 shadow-lg sm:-start-6">
+        <span className="absolute bottom-6 -start-4 inline-flex items-center gap-2 rounded-2xl bg-deep px-4 py-3 dark:border dark:border-gold-400/30 text-sm font-bold text-gold-100 shadow-lg sm:-start-6">
           <Ti name={badge.icon} className="text-lg text-gold-400" />
           {badge.text}
         </span>
+      </div>
       </div>
       <div className="flex flex-col gap-4">
         <span className="text-sm font-bold text-gold-ink">{kicker}</span>

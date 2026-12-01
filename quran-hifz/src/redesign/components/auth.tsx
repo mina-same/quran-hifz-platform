@@ -36,7 +36,10 @@ export function NdLoginPage({
   onBack,
   dark,
   onToggleTheme,
+  showRecovery = true,
 }: {
+  /** hide "forgot password" until the backend supports password recovery */
+  showRecovery?: boolean;
   /** resolve = success; throw Error(message) = show it */
   onLogin: (email: string, password: string) => Promise<void>;
   onBack?: () => void;
@@ -123,7 +126,9 @@ export function NdLoginPage({
                     <div className="flex flex-col gap-1.5">
                       <div className="flex items-center justify-between">
                         <Label htmlFor="nd-password" className="text-[13px] font-bold">كلمة المرور</Label>
-                        <button type="button" onClick={() => setStage("forgot")} className="text-xs font-bold text-brand underline-offset-4 hover:underline">نسيت كلمة المرور؟</button>
+                        {showRecovery && (
+                          <button type="button" onClick={() => setStage("forgot")} className="text-xs font-bold text-brand underline-offset-4 hover:underline">نسيت كلمة المرور؟</button>
+                        )}
                       </div>
                       <NdPasswordInput id="nd-password" autoComplete="current-password" placeholder="••••••••" className="h-12" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!errors.password} />
                       {errors.password && <p className="flex items-center gap-1 text-xs text-danger"><Ti name="ti-alert-circle" />{errors.password}</p>}
