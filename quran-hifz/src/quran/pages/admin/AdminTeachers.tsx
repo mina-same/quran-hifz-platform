@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTopbar } from "../../context/useTopbar";
-import { NdSelect } from "@/redesign/components";
+import { NdSelect, NdField, NdInput, NdButton, NdModal } from "@/redesign/components";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Card } from "../../components/common/Card";
 import { Badge } from "../../components/common/Badge";
 import { SkeletonTable } from "../../components/common/Skeleton";
@@ -290,46 +291,42 @@ export function AdminTeachers() {
         )}
       </Card>
 
-      {/* Add / Edit Modal */}
-      {modal && (
-        <div style={OVERLAY} onClick={() => setModal(null)}>
-          <div style={{ ...DIALOG, maxWidth: 480, maxHeight: "90vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--text)" }}>
-                {modal.mode === "add" ? "إضافة معلم جديد" : "تعديل بيانات المعلم"}
-              </h3>
-              <button className="topbar-btn btn-ghost" style={{ padding: "4px 8px" }} onClick={() => setModal(null)}>
-                <i className="ti ti-x" />
-              </button>
-            </div>
+      {/* Add / Edit Sheet */}
+      <Sheet open={!!modal} onOpenChange={(o) => { if (!o) setModal(null); }}>
+        <SheetContent
+          side="left"
+          dir="rtl"
+          className="flex w-full flex-col gap-0 p-0 sm:max-w-md [&>button:first-child]:right-auto [&>button:first-child]:left-3 [&>button:first-child]:top-3 [&>button:first-child]:grid [&>button:first-child]:size-11 [&>button:first-child]:place-items-center"
+        >
+          <SheetHeader className="border-b border-border px-5 py-4 pe-16 text-start sm:text-start">
+            <SheetTitle className="text-lg font-extrabold">
+              {modal?.mode === "add" ? "إضافة معلم جديد" : "تعديل بيانات المعلم"}
+            </SheetTitle>
+          </SheetHeader>
 
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5">
             {formError && (
-              <div style={{ color: "#ef4444", fontSize: 13, marginBottom: 14, padding: "8px 12px", background: "#fef2f2", borderRadius: 8 }}>
+              <div className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">
                 {formError}
               </div>
             )}
 
-            <div className="form-grid-2">
-              <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                <label className="form-label">الاسم الكامل <span>*</span></label>
-                <input className="form-input" placeholder="اسم المعلم" value={form.name} onChange={(e) => setField("name", e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">التخصص</label>
-                <input className="form-input" placeholder="تجويد، حفظ، قراءات" value={form.specialty} onChange={(e) => setField("specialty", e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">رقم الجوال</label>
-                <input className="form-input" type="tel" placeholder="05XXXXXXXX" dir="ltr" value={form.phone} onChange={(e) => setField("phone", e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">التقييم</label>
-                <input className="form-input" placeholder="مثال: 4.5/5" dir="ltr" value={form.rating} onChange={(e) => setField("rating", e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label className="form-label" htmlFor="teacher-status">الحالة</label>
+            <NdField label={<>الاسم الكامل <span className="text-danger">*</span></>}>
+              {(id) => <NdInput id={id} placeholder="اسم المعلم" value={form.name} onChange={(e) => setField("name", e.target.value)} />}
+            </NdField>
+            <NdField label="التخصص">
+              {(id) => <NdInput id={id} placeholder="تجويد، حفظ، قراءات" value={form.specialty} onChange={(e) => setField("specialty", e.target.value)} />}
+            </NdField>
+            <NdField label="رقم الجوال">
+              {(id) => <NdInput id={id} type="tel" placeholder="05XXXXXXXX" ltr value={form.phone} onChange={(e) => setField("phone", e.target.value)} />}
+            </NdField>
+            <NdField label="التقييم">
+              {(id) => <NdInput id={id} placeholder="مثال: 4.5/5" ltr value={form.rating} onChange={(e) => setField("rating", e.target.value)} />}
+            </NdField>
+            <NdField label="الحالة">
+              {(id) => (
                 <NdSelect
-                  id="teacher-status"
+                  id={id}
                   value={form.status}
                   onChange={(v) => setField("status", v as "active" | "inactive")}
                   options={[
@@ -337,69 +334,56 @@ export function AdminTeachers() {
                     { value: "inactive", label: "غير نشط" },
                   ]}
                 />
-              </div>
-
-              {modal.mode === "add" && (
-                <>
-                  <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                    <div style={{ borderTop: "1px solid var(--border)", margin: "4px 0 12px", paddingTop: 12 }}>
-                      <p style={{ margin: "0 0 10px", fontSize: 12, color: "var(--text2)", fontWeight: 600 }}>
-                        <i className="ti ti-lock" style={{ marginLeft: 4 }} />
-                        بيانات الدخول (اختياري — لمنح المعلم حساباً في النظام)
-                      </p>
-                    </div>
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">البريد الإلكتروني</label>
-                    <input className="form-input" type="email" placeholder="teacher@example.com" dir="ltr" value={form.email} onChange={(e) => setField("email", e.target.value)} />
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">كلمة المرور</label>
-                    <input className="form-input" type="password" placeholder="6 أحرف على الأقل" dir="ltr" value={form.password} onChange={(e) => setField("password", e.target.value)} />
-                  </div>
-                </>
               )}
+            </NdField>
 
-              {modal.mode === "edit" && (
-                <>
-                  <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                    <div style={{ borderTop: "1px solid var(--border)", margin: "4px 0 12px", paddingTop: 12 }}>
-                      <p style={{ margin: "0 0 10px", fontSize: 12, color: "var(--text2)", fontWeight: 600 }}>
-                        <i className="ti ti-lock" style={{ marginLeft: 4 }} />
-                        بيانات الدخول
-                        {!form.email && <span style={{ fontWeight: 400, marginRight: 6 }}>— لا يوجد حساب بعد</span>}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">البريد الإلكتروني</label>
-                    <input className="form-input" type="email" placeholder="teacher@example.com" dir="ltr" value={form.email} onChange={(e) => setField("email", e.target.value)} />
-                  </div>
-                  <div className="form-group">
-                    <label className="form-label">كلمة مرور جديدة</label>
-                    <input className="form-input" type="password" placeholder="اتركه فارغاً إن لم تُرد تغييرها" dir="ltr" value={form.newPassword} onChange={(e) => setField("newPassword", e.target.value)} />
-                  </div>
-                </>
-              )}
-            </div>
+            {modal?.mode === "add" && (
+              <>
+                <p className="m-0 border-t border-border pt-3 text-xs font-semibold text-muted-foreground">
+                  <i className="ti ti-lock me-1" />
+                  بيانات الدخول (اختياري — لمنح المعلم حساباً في النظام)
+                </p>
+                <NdField label="البريد الإلكتروني">
+                  {(id) => <NdInput id={id} type="email" placeholder="teacher@example.com" ltr value={form.email} onChange={(e) => setField("email", e.target.value)} />}
+                </NdField>
+                <NdField label="كلمة المرور">
+                  {(id) => <NdInput id={id} type="password" placeholder="6 أحرف على الأقل" ltr value={form.password} onChange={(e) => setField("password", e.target.value)} />}
+                </NdField>
+              </>
+            )}
 
-            <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-              <button
-                className="topbar-btn btn-primary"
-                style={{ flex: 1, justifyContent: "center", padding: 10 }}
-                onClick={handleSubmit}
-                disabled={isPending}
-              >
-                <i className="ti ti-check" />
-                {isPending ? "جارٍ الحفظ..." : "حفظ"}
-              </button>
-              <button className="topbar-btn btn-ghost" style={{ padding: "10px 20px" }} onClick={() => setModal(null)}>
-                إلغاء
-              </button>
-            </div>
+            {modal?.mode === "edit" && (
+              <>
+                <p className="m-0 border-t border-border pt-3 text-xs font-semibold text-muted-foreground">
+                  <i className="ti ti-lock me-1" />
+                  بيانات الدخول
+                  {!form.email && <span className="ms-1.5 font-normal">— لا يوجد حساب بعد</span>}
+                </p>
+                <NdField label="البريد الإلكتروني">
+                  {(id) => <NdInput id={id} type="email" placeholder="teacher@example.com" ltr value={form.email} onChange={(e) => setField("email", e.target.value)} />}
+                </NdField>
+                <NdField label="كلمة مرور جديدة">
+                  {(id) => <NdInput id={id} type="password" placeholder="اتركه فارغاً إن لم تُرد تغييرها" ltr value={form.newPassword} onChange={(e) => setField("newPassword", e.target.value)} />}
+                </NdField>
+              </>
+            )}
           </div>
-        </div>
-      )}
+
+          <div className="flex gap-2.5 border-t border-border bg-surface-2 px-5 py-4">
+            <NdButton
+              icon="ti-check"
+              className="h-11 flex-1"
+              onClick={handleSubmit}
+              disabled={isPending}
+            >
+              {isPending ? "جارٍ الحفظ..." : "حفظ"}
+            </NdButton>
+            <NdButton variant="outline" className="h-11" onClick={() => setModal(null)}>
+              إلغاء
+            </NdButton>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Credentials Success Modal */}
       {credentials && (
@@ -434,33 +418,35 @@ export function AdminTeachers() {
       )}
 
       {/* Delete Confirmation */}
-      {deleteId && (
-        <div style={OVERLAY} onClick={() => setDeleteId(null)}>
-          <div style={{ ...DIALOG, maxWidth: 360 }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ textAlign: "center", marginBottom: 20 }}>
-              <i className="ti ti-alert-triangle" style={{ fontSize: 40, color: "#ef4444", display: "block" }} />
-              <h3 style={{ margin: "12px 0 6px", fontSize: 16 }}>حذف المعلم</h3>
-              <p style={{ margin: 0, fontSize: 13, color: "var(--text2)" }}>
-                سيتم حذف المعلم نهائياً. هذا الإجراء لا يمكن التراجع عنه.
-              </p>
-            </div>
-            <div style={{ display: "flex", gap: 10 }}>
-              <button
-                className="topbar-btn btn-primary"
-                style={{ flex: 1, justifyContent: "center", background: "#ef4444", padding: 10 }}
-                onClick={handleDelete}
-                disabled={deleteTeacher.isPending}
-              >
-                <i className="ti ti-trash" />
-                {deleteTeacher.isPending ? "جارٍ الحذف..." : "حذف نهائياً"}
-              </button>
-              <button className="topbar-btn btn-ghost" style={{ padding: "10px 20px" }} onClick={() => setDeleteId(null)}>
-                إلغاء
-              </button>
-            </div>
+      <NdModal
+        open={!!deleteId}
+        onClose={() => setDeleteId(null)}
+        maxWidth={360}
+        footer={
+          <div className="flex w-full gap-2.5">
+            <NdButton
+              variant="danger"
+              icon="ti-trash"
+              className="h-11 flex-1"
+              onClick={handleDelete}
+              disabled={deleteTeacher.isPending}
+            >
+              {deleteTeacher.isPending ? "جارٍ الحذف..." : "حذف نهائياً"}
+            </NdButton>
+            <NdButton variant="outline" className="h-11" onClick={() => setDeleteId(null)}>
+              إلغاء
+            </NdButton>
           </div>
+        }
+      >
+        <div className="text-center">
+          <i className="ti ti-alert-triangle block text-[40px] text-danger" />
+          <h3 className="mt-3 mb-1.5 text-base font-bold">حذف المعلم</h3>
+          <p className="m-0 text-[13px] text-muted-foreground">
+            سيتم حذف المعلم نهائياً. هذا الإجراء لا يمكن التراجع عنه.
+          </p>
         </div>
-      )}
+      </NdModal>
     </>
   );
 }
