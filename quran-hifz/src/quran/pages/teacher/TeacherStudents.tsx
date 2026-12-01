@@ -9,6 +9,7 @@ import { Pagination } from "../../components/common/Pagination";
 import { SortTh, TableToolbar, TableFilter } from "../../components/common/TableTools";
 import { useTableControls } from "../../lib/useTableControls";
 import { NdButton, NdEmpty } from "@/redesign/components";
+import { StudentNameLink } from "../common/student-profile/StudentNameLink";
 
 const HW_TONE: Record<string, BadgeTone> = {
   submitted: "green",
@@ -138,7 +139,9 @@ export function TeacherStudents() {
               <tbody>
                 {t.pageRows.map((r) => (
                   <tr key={r.id}>
-                    <td className="font-semibold">{r.name}</td>
+                    <td className="font-semibold">
+                      <StudentNameLink id={r.id}>{r.name}</StudentNameLink>
+                    </td>
                     <td>{r.trackName ? <Badge tone="green">{r.trackName}</Badge> : "—"}</td>
                     <td className="text-xs text-muted-foreground">{r.guardian}</td>
                     <td className="text-right text-xs text-muted-foreground [direction:ltr]">{r.guardianContact}</td>

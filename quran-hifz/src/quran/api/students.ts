@@ -1,6 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { get, post, put, del } from "../../lib/api";
 
+/** sessionStorage key used to hand off "open this student's profile" from a
+ * students list to StudentProfile — same no-router-params pattern as
+ * TRACK_DETAIL_ID_KEY in api/tracks.ts. */
+export const STUDENT_PROFILE_ID_KEY = "qh_student_profile_id";
+
 export type Student = {
   _id: string;
   name: string;

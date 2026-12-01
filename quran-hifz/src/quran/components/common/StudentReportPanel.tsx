@@ -23,6 +23,7 @@ import { SkeletonCard } from "./Skeleton";
 import { StatsRow } from "./StatsRow";
 import { Pagination } from "./Pagination";
 import { SortTh, TableToolbar, TableFilter } from "./TableTools";
+import { NdCombobox } from "@/redesign/components";
 import { useTableControls } from "../../lib/useTableControls";
 import { useQuranPlans, type PlanSegment } from "../../api/quran-plans";
 import { openPlanIdsForReport } from "../../lib/openWard";
@@ -51,7 +52,10 @@ const JUZ_TONE: Record<JuzStatus, BadgeTone> = {
  * rangeStart/rangeEnd + progress.percent, so we just check, for every juz' 1-30,
  * whether any plan's ayah range overlaps it (and whether a fully-covering plan
  * is 100% complete). */
-function computeJuzRows(plans: { segments?: PlanSegment[] }[], openSpans: [number, number][] = []) {
+export function computeJuzRows(
+  plans: { segments?: PlanSegment[] }[],
+  openSpans: [number, number][] = [],
+) {
   // A juz' is covered when ANY segment spans it. Each segment carries its own
   // range and its own progress — حفظ and مراجعة cover different stretches of
   // the mushaf and advance at different rates, so they contribute
@@ -291,19 +295,17 @@ export function StudentReportPanel({
 
       <Card icon="ti-user-search" title="تقرير طالب">
         <div className="form-group" style={{ marginBottom: 16, maxWidth: 320 }}>
-          <label className="form-label">اختر الطالب</label>
-          <select
-            className="form-input"
+          <label className="form-label" htmlFor="report-student">اختر الطالب</label>
+          <NdCombobox
+            id="report-student"
             value={selectedId}
-            onChange={(e) => setPickedId(e.target.value)}
-          >
-            {students.length === 0 && <option value="">لا يوجد طلاب</option>}
-            {students.map((s) => (
-              <option key={s._id} value={s._id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setPickedId(v)}
+            placeholder="لا يوجد طلاب"
+            options={[
+              ...(students.length === 0 ? [{ value: "", label: "لا يوجد طلاب" }] : []),
+              ...students.map((s) => ({ value: s._id, label: s.name })),
+            ]}
+          />
         </div>
 
         {selected && (

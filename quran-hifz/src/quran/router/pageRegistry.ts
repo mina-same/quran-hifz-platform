@@ -41,6 +41,7 @@ import { StudentStore }          from "../pages/student/StudentStore";
 import { StudentTracks }         from "../pages/student/StudentTracks";
 
 import { AccountSettings }    from "../pages/common/AccountSettings";
+import { StudentProfile } from "../pages/common/student-profile/StudentProfile";
 
 import { ParentDashboard }    from "../pages/parent/ParentDashboard";
 import { ParentTimeline }     from "../pages/parent/ParentTimeline";
@@ -69,6 +70,7 @@ export const PAGE_REGISTRY: Record<PortalKey, Record<string, ComponentType>> = {
     planform:    TeacherPlanForm,
     attendance:  TeacherAttendance,
     messages:    MessagesInbox,
+    studentprofile: StudentProfile,
   },
   teacher: {
     dashboard:     TeacherDashboard,
@@ -86,6 +88,7 @@ export const PAGE_REGISTRY: Record<PortalKey, Record<string, ComponentType>> = {
     trackdetail:   TeacherTrackDetail,
     account:       AccountSettings,
     messages:      ConversationsPage,
+    studentprofile: StudentProfile,
   },
   student: {
     dashboard: StudentDashboard,
@@ -115,6 +118,7 @@ export const PAGE_REGISTRY: Record<PortalKey, Record<string, ComponentType>> = {
     trackdetail: TeacherTrackDetail,
     messages:  MessagesInbox,
     account:   AccountSettings,
+    studentprofile: StudentProfile,
   },
   parent: {
     dashboard:    ParentDashboard,

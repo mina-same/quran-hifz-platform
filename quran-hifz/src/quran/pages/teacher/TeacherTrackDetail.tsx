@@ -34,6 +34,7 @@ import {
   type OpenWardValue,
 } from "../../components/common/OpenWardPicker";
 import { OpenWardLog } from "../../components/common/OpenWardLog";
+import { StudentNameLink } from "../common/student-profile/StudentNameLink";
 import { ATTENDANCE_PREFILL_TRACK_KEY } from "../../api/attendance";
 import {
   useEvaluations,
@@ -1295,9 +1296,9 @@ export function TeacherTrackDetail() {
                   return (
                     <li key={s._id} className="flex min-h-11 min-w-0 items-center gap-3 py-2">
                       <NdAvatar name={s.name} className="size-9 shrink-0" />
-                      <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">
-                        {s.name}
-                      </span>
+                      <StudentNameLink id={s._id} className="min-w-0 flex-1 text-sm">
+                        <span className="min-w-0 truncate">{s.name}</span>
+                      </StudentNameLink>
                       <span
                         className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-bold ${st.text}`}
                       >
