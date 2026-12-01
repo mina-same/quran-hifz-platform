@@ -8,10 +8,10 @@ export function ParentChildSwitch() {
   const { activeChild, setActiveChild } = useParentContext();
   if (children.length < 2) return null;
   return (
-    <label className="child-switch">
+    <label className="flex items-center gap-2 text-sm text-muted-foreground">
       <i className="ti ti-users" aria-hidden="true" />
       <select
-        className="form-input"
+        className="form-input h-10 min-h-0 w-auto max-w-[180px] py-0"
         value={activeChild?._id ?? ""}
         onChange={(e) => {
           const next = children.find((c) => c._id === e.target.value);
