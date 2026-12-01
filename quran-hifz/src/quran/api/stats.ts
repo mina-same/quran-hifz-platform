@@ -44,3 +44,16 @@ export function useDashboardAlerts(gender?: GenderScope) {
       get<{ success: boolean; data: DashboardAlerts }>(`/stats/alerts?${params}`).then((r) => r.data),
   });
 }
+
+export type AttendanceDay = { date: string; pct: number; total: number };
+
+/** Daily attendance % for the last `days` days, oldest first (days with no records omitted). */
+export function useAttendanceTrend(gender?: GenderScope, days = 30) {
+  const params = new URLSearchParams({ today: todayKey(), days: String(days) });
+  if (gender && gender !== "all") params.set("gender", gender);
+  return useQuery({
+    queryKey: ["stats-attendance-trend", gender ?? "all", params.get("today"), days],
+    queryFn: () =>
+      get<{ success: boolean; data: AttendanceDay[] }>(`/stats/attendance-trend?${params}`).then((r) => r.data),
+  });
+}

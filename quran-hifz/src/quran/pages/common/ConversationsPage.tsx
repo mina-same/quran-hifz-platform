@@ -11,7 +11,7 @@ import {
 } from "../../api/messages";
 import { AR_LOCALE, toAr } from "../../../lib/format";
 import { cn } from "@/lib/utils";
-import { NdButton, NdEmpty, NdInput, NdTextarea, Ti } from "@/redesign/components";
+import { NdButton, NdEmpty, NdInput, NdLoader, NdTextarea, Ti } from "@/redesign/components";
 
 const MAX = 1000;
 
@@ -155,9 +155,7 @@ export function ConversationsPage() {
 
         {!picking &&
           (isLoading ? (
-            <p className="flex items-center justify-center gap-2 px-2 py-5 text-sm text-muted-foreground">
-              <Ti name="ti-loader-2" className="animate-spin" /> جارٍ التحميل…
-            </p>
+            <NdLoader className="py-5" />
           ) : rows.length === 0 ? (
             <NdEmpty icon="ti-messages">لا توجد محادثات بعد — ابدأ بـ «رسالة جديدة»</NdEmpty>
           ) : (

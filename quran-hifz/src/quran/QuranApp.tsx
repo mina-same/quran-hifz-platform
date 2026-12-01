@@ -15,6 +15,7 @@ import { Topbar } from "./components/Topbar";
 import { PageOutlet } from "./components/PageOutlet";
 import type { PortalKey } from "./config/portals";
 import { useTableLabels } from "./lib/useTableLabels";
+import { NdLoader } from "@/redesign/components";
 
 // Stable getter so the observer is installed once; observes the whole
 // document body so modals (portalled outside .content) get labels too.
@@ -56,18 +57,8 @@ function AuthGate() {
 
   if (isLoading) {
     return (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          height: "100vh",
-          fontSize: 18,
-          color: "var(--green)",
-        }}
-      >
-        <i className="ti ti-loader-2" style={{ marginLeft: 8, animation: "spin 1s linear infinite" }} />
-        جارٍ التحقق...
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh" }}>
+        <NdLoader size={72} />
       </div>
     );
   }

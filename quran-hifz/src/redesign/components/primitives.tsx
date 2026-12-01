@@ -46,6 +46,16 @@ export function NdLogo({
   );
 }
 
+/** Loading state: the brand symbol gently fading in and out (opacity only,
+ * so the artwork itself is never altered). Replaces «جارٍ التحميل» text. */
+export function NdLoader({ size = 40, tone = "color", className }: { size?: number; tone?: "color" | "gold"; className?: string }) {
+  return (
+    <div role="status" aria-label="جارٍ التحميل" className={cn("flex justify-center py-4", className)}>
+      <NdLogo variant="symbol" tone={tone} height={size} className="animate-pulse" />
+    </div>
+  );
+}
+
 /* ── Button — shadcn Button + brand variants ───────────────────
  * replaces .topbar-btn / .btn-primary / .btn-ghost */
 const BTN: Record<string, string> = {

@@ -1,6 +1,7 @@
 import { useParentChildren } from "../api/parent";
 import { useParentContext } from "../context/ParentContext";
 import type { ParentChild } from "../api/parent";
+import { NdLoader } from "@/redesign/components";
 
 const LOGO_SRC = "/brand/logo-horizontal-gold.png"; // official logo, gold version for dark backgrounds
 
@@ -21,10 +22,7 @@ export function ChildSelector({ onBack }: { onBack: () => void }) {
         </div>
 
         {isLoading && (
-          <p className="flex items-center gap-2 text-sm text-gold-50/80" role="status">
-            <i className="ti ti-loader-2 animate-spin" aria-hidden />
-            جارٍ التحميل...
-          </p>
+          <NdLoader tone="gold" />
         )}
         {isError && <p className="text-center text-sm text-gold-50/90">فشل تحميل قائمة الأبناء. تحقق من الاتصال وأعد المحاولة.</p>}
         {children && children.length === 0 && <p className="text-sm text-gold-50/80">لا يوجد طلاب مرتبطون بحسابك.</p>}

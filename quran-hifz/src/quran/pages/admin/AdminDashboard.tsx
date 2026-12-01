@@ -1,25 +1,23 @@
 import { usePortal } from "../../context/PortalContext";
 import { useTopbar } from "../../context/useTopbar";
 import { AyahBar } from "../../components/common/AyahBar";
-import { StatsRow } from "../../components/common/StatsRow";
 import { Card } from "../../components/common/Card";
-import { ProgressBar } from "../../components/common/ProgressBar";
 import { Alert } from "../../components/common/Alert";
 import { SkeletonStatsRow, SkeletonCard } from "../../components/common/Skeleton";
-import { useDashboardAlerts, useStats, type DashboardAlerts } from "../../api/stats";
-import { useStudents } from "../../api/students";
-import { useKpis } from "../../api/kpis";
-import { toAr, pct } from "../../../lib/format";
-import { matchesGenderScope } from "../../lib/genderScope";
+import { useAttendanceTrend, useDashboardAlerts, useStats, type DashboardAlerts } from "../../api/stats";
+import { useKpis, KPI_STATUS } from "../../api/kpis";
+import { useRankings } from "../../api/rankings";
+import { todayKey } from "../../lib/dailyReport";
+import { AR_LOCALE, toAr, pct } from "../../../lib/format";
 import { cn } from "@/lib/utils";
-import { NdEmpty } from "@/redesign/components";
+import { NdAreaTrend, NdEmpty, NdStatsRow, type NdStat } from "@/redesign/components";
 
-/** Token text colour per KPI status (the shared status map carries raw hex). */
-const KPI_TEXT: Record<string, string> = {
-  achieved: "text-success",
-  near: "text-gold-ink",
-  below: "text-danger",
-  nodata: "text-muted-foreground",
+/** Dot colour per KPI status. */
+const KPI_DOT: Record<string, string> = {
+  achieved: "bg-success",
+  near: "bg-gold-400",
+  below: "bg-danger",
+  nodata: "bg-muted-foreground/40",
 };
 
 function PageLoading() {
@@ -35,15 +33,18 @@ function PageLoading() {
   );
 }
 
+/**
+ * Admin home — «what's happening today, and what needs me?»: today's numbers,
+ * the attention list, KPIs at a glance, the 30-day attendance trend and this
+ * week's top halqas. Org-size totals sit in one small line at the bottom.
+ */
 export function AdminDashboard() {
   const { showPage, genderScope, readOnly } = usePortal();
   const { data: stats, isLoading: statsLoading } = useStats(genderScope);
-  const { data: students } = useStudents();
   const { data: kpis } = useKpis(genderScope);
   const { data: alerts } = useDashboardAlerts(genderScope);
-  const scopedStudents = (students ?? []).filter((s) =>
-    matchesGenderScope(typeof s.track === "string" ? undefined : s.track.masjid, genderScope),
-  );
+  const { data: trend = [] } = useAttendanceTrend(genderScope, 30);
+  const { data: rankings } = useRankings("week", true, { withAll: true });
 
   useTopbar(
     "ti-layout-dashboard",
@@ -59,67 +60,140 @@ export function AdminDashboard() {
 
   if (statsLoading) return <PageLoading />;
 
-  // Group students by path for masar distribution
-  const masarCounts: Record<string, number> = {};
-  scopedStudents.forEach((s) => {
-    masarCounts[s.path] = (masarCounts[s.path] ?? 0) + 1;
-  });
-  const total = scopedStudents.length || 1;
-  const masarRows = Object.entries(masarCounts).map(([name, count]) => ({
-    name,
-    count,
-    pct: Math.round((count / total) * 100),
+  // Today's attendance vs the previous day that had records.
+  const today = todayKey();
+  const last = trend.at(-1);
+  const todayAtt = last?.date === today ? last : undefined;
+  const prevAtt = todayAtt ? trend.at(-2) : last;
+  const diff = todayAtt && prevAtt ? todayAtt.pct - prevAtt.pct : null;
+
+  const missing = alerts?.reportMissing.length ?? 0;
+  const edits = alerts?.gradeEdits ?? 0;
+  const late = stats?.lateHomework ?? 0;
+  const tiles: NdStat[] = [
+    {
+      num: todayAtt ? pct(todayAtt.pct) : "—",
+      label: "حضور اليوم",
+      icon: "ti-calendar-check",
+      variant: "success",
+      trend: diff === null
+        ? { text: todayAtt ? "لا توجد مقارنة" : "لم يُسجَّل حضور اليوم بعد" }
+        : { text: `${diff >= 0 ? "+" : "−"}${toAr(Math.abs(diff))}٪ عن آخر يوم`, up: diff >= 0 },
+    },
+    {
+      num: toAr(missing),
+      label: "حلقات لم ترسل تقرير اليوم",
+      icon: "ti-report",
+      variant: missing > 0 ? "danger" : "success",
+    },
+    {
+      num: toAr(stats?.pendingHomework ?? 0),
+      label: "واجبات بانتظار المراجعة",
+      icon: "ti-microphone",
+      variant: "gold",
+      trend: late > 0 ? { text: `${toAr(late)} متأخرة`, up: false } : undefined,
+    },
+    {
+      num: toAr(edits),
+      label: "تعديلات بعد إرسال التقرير",
+      icon: "ti-history",
+      variant: edits > 0 ? "info" : "",
+    },
+  ];
+
+  const trendData = trend.map((d) => ({
+    day: new Date(d.date).toLocaleDateString(AR_LOCALE, { day: "numeric", month: "short", timeZone: "UTC" }),
+    pct: d.pct,
   }));
 
+  const section = rankings?.sections[genderScope === "all" ? "all" : genderScope]
+    ?? Object.values(rankings?.sections ?? {})[0];
+  const topTracks = (section?.tracks ?? [])
+    .filter((t) => t.ranked)
+    .sort((a, b) => b.points - a.points)
+    .slice(0, 5);
+
+  const kpiCounts = { achieved: 0, near: 0, below: 0 } as Record<string, number>;
+  (kpis ?? []).forEach((k) => { if (k.status in kpiCounts) kpiCounts[k.status]++; });
 
   return (
     <>
       <AyahBar />
-      <StatsRow
-        items={[
-          { num: toAr(stats?.totalStudents ?? 0), label: "إجمالي الطلاب", icon: "ti-users" },
-          { num: toAr(stats?.totalTracks ?? 0), label: "مسارات نشطة", icon: "ti-calendar-event", variant: "gold" },
-          { num: toAr(stats?.totalTeachers ?? 0), label: "المعلمون", icon: "ti-chalkboard", variant: "blue" },
-          { num: pct(stats?.avgAttendancePct ?? 0), label: "نسبة الحضور", icon: "ti-calendar-check" },
-        ]}
-      />
+      <NdStatsRow items={tiles} />
+
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card icon="ti-chart-pie" title="توزيع المسارات">
-          {masarRows.length === 0 ? (
-            <NdEmpty icon="ti-chart-pie">لا توجد بيانات</NdEmpty>
+        <Card icon="ti-bell" title="يحتاج انتباهك">
+          <DashboardAlertList alerts={alerts} onOpen={showPage} />
+        </Card>
+        <Card icon="ti-target" title="مؤشرات الأداء — هذا الشهر">
+          {!kpis ? (
+            <SkeletonCard lines={3} />
+          ) : kpis.length === 0 ? (
+            <NdEmpty icon="ti-target">لا توجد بيانات</NdEmpty>
           ) : (
-            <ul className="-mx-2 flex flex-col">
-              {masarRows.map((r) => (
-                <li key={r.name} className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-sm transition-colors hover:bg-surface-2">
-                  <span className="min-w-0 flex-1 truncate text-muted-foreground">{r.name}</span>
-                  <div className="w-24 shrink-0 sm:w-32">
-                    <ProgressBar pct={r.pct} />
-                  </div>
-                  <span className="min-w-6 text-left font-extrabold text-brand tabular-nums">{toAr(r.count)}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="flex flex-col gap-3">
+              <ul className="flex flex-col">
+                {kpis.map((k) => (
+                  <li key={k._id} className="flex items-center gap-2.5 py-1.5 text-sm">
+                    <span className={cn("size-2.5 shrink-0 rounded-full", KPI_DOT[k.status])} title={KPI_STATUS[k.status].label} />
+                    <span className="min-w-0 flex-1 truncate text-muted-foreground">{k.indicator}</span>
+                    <span className="shrink-0 font-extrabold tabular-nums">{k.actual}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs font-bold text-muted-foreground">
+                <span>
+                  {toAr(kpiCounts.achieved)} محقق · {toAr(kpiCounts.near)} قريب · {toAr(kpiCounts.below)} دون الهدف
+                </span>
+                <button type="button" className="font-bold text-brand hover:underline" onClick={() => showPage("kpis")}>
+                  عرض الكل ←
+                </button>
+              </div>
+            </div>
           )}
         </Card>
-        <Card icon="ti-target" title="مؤشرات الأداء">
-          <div className="flex flex-col gap-4">
-            {(kpis ?? []).slice(0, 4).map((k) => (
-              <div key={k._id} className="flex flex-col gap-1.5">
-                <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="min-w-0 truncate text-muted-foreground">{k.indicator}</span>
-                  <span className={cn("shrink-0 font-extrabold tabular-nums", KPI_TEXT[k.status])}>
-                    {k.actual} <small className="font-semibold text-muted-foreground">/ {k.target}</small>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <Card icon="ti-chart-area-line" title="الحضور آخر ٣٠ يوماً">
+            {trendData.length < 2 ? (
+              <NdEmpty icon="ti-chart-area-line">لا توجد بيانات حضور كافية</NdEmpty>
+            ) : (
+              <NdAreaTrend data={trendData} xKey="day" yKey="pct" label="نسبة الحضور" unit="٪" domain={[0, 100]} />
+            )}
+          </Card>
+        </div>
+        <Card icon="ti-trophy" title="أفضل الحلقات هذا الأسبوع">
+          {!rankings ? (
+            <SkeletonCard lines={3} />
+          ) : topTracks.length === 0 ? (
+            <NdEmpty icon="ti-trophy">لا توجد بيانات هذا الأسبوع</NdEmpty>
+          ) : (
+            <ol className="flex flex-col">
+              {topTracks.map((t, i) => (
+                <li key={t.id} className="flex items-center gap-3 py-2 text-sm">
+                  <span className={cn(
+                    "grid size-6 shrink-0 place-items-center rounded-full text-xs font-extrabold tabular-nums",
+                    i === 0 ? "bg-gold-400 text-white" : "bg-surface-2 text-muted-foreground",
+                  )}>{toAr(i + 1)}</span>
+                  <span className="min-w-0 flex-1 truncate font-bold">{t.title}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                    {toAr(t.avg10)}/١٠ · حضور {pct(t.attendancePct)}
                   </span>
-                </div>
-                <ProgressBar pct={k.progress} />
-              </div>
-            ))}
-          </div>
+                </li>
+              ))}
+            </ol>
+          )}
         </Card>
       </div>
-      <Card icon="ti-bell" title="آخر التنبيهات">
-        <DashboardAlertList alerts={alerts} onOpenChanges={() => showPage("dailyreports")} />
-      </Card>
+
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-muted-foreground">
+        <span><i className="ti ti-users" /> {toAr(stats?.totalStudents ?? 0)} طالب</span>
+        <span><i className="ti ti-calendar-event" /> {toAr(stats?.totalTracks ?? 0)} حلقة نشطة</span>
+        <span><i className="ti ti-chalkboard" /> {toAr(stats?.totalTeachers ?? 0)} معلم</span>
+        <span><i className="ti ti-calendar-check" /> متوسط الحضور العام {pct(stats?.avgAttendancePct ?? 0)}</span>
+      </p>
     </>
   );
 }
@@ -139,7 +213,7 @@ function namesPreview(names: string[]): string {
   return names.length > 3 ? `${shown} و${toAr(names.length - 3)} آخرين` : shown;
 }
 
-function DashboardAlertList({ alerts, onOpenChanges }: { alerts?: DashboardAlerts; onOpenChanges: () => void }) {
+function DashboardAlertList({ alerts, onOpen }: { alerts?: DashboardAlerts; onOpen: (page: string) => void }) {
   if (!alerts) return <SkeletonCard lines={2} />;
   const { absent, nearCapacity, excellent, reportMissing } = alerts;
   if (!absent.length && !nearCapacity.length && !excellent.length && !reportMissing.length && !alerts.gradeEdits) {
@@ -156,13 +230,14 @@ function DashboardAlertList({ alerts, onOpenChanges }: { alerts?: DashboardAlert
       {alerts.gradeEdits > 0 && (
         <Alert tone="info" icon="ti-history">
           <b>{toAr(alerts.gradeEdits)}</b> {alerts.gradeEdits === 1 ? "تعديل" : "تعديلات"} على درجات أو حضور بعد إرسال تقرير اليوم —{" "}
-          <button type="button" className="font-bold text-info underline underline-offset-4 hover:no-underline" onClick={onOpenChanges}>عرض التقارير اليومية</button>
+          <button type="button" className="font-bold text-info underline underline-offset-4 hover:no-underline" onClick={() => onOpen("gradechanges")}>عرض سجل التعديلات</button>
         </Alert>
       )}
       {reportMissing.length > 0 && (
         <Alert tone="info" icon="ti-report">
           <b>{countOf(reportMissing.length, HALQAS)}</b> سجّلت تقييم اليوم ولم
-          ترسل التقرير اليومي بعد ({namesPreview(reportMissing)})
+          ترسل التقرير اليومي بعد ({namesPreview(reportMissing)}) —{" "}
+          <button type="button" className="font-bold text-info underline underline-offset-4 hover:no-underline" onClick={() => onOpen("dailyreports")}>التقارير اليومية</button>
         </Alert>
       )}
       {nearCapacity.map((t) => (

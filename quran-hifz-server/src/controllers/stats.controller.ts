@@ -185,3 +185,50 @@ export async function getDashboardAlerts(req: Request, res: Response, next: Next
     next(err);
   }
 }
+
+/**
+ * GET /stats/attendance-trend?gender=&days=30&today=YYYY-MM-DD — daily
+ * attendance % for the last `days` days (max 90), oldest first, same rule as
+ * avgAttendancePct: excused (مستأذن) left out, only حاضر counts as present.
+ * Days with no attendance records are omitted.
+ */
+export async function getAttendanceTrend(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const genderParam = req.query.gender;
+    const gender: MasjidGender | undefined = supervisorGenderOf(req) ?? (
+      genderParam === 'male' || genderParam === 'female' ? genderParam : undefined
+    );
+    const days = Math.min(Math.max(Number(req.query.days) || 30, 1), 90);
+    const t = String(req.query.today ?? '');
+    const today = /^\d{4}-\d{2}-\d{2}$/.test(t) ? t : new Date().toISOString().slice(0, 10);
+    const end = new Date(new Date(today).getTime() + 86_400_000);
+    const start = new Date(end.getTime() - days * 86_400_000);
+
+    let track: Record<string, unknown>;
+    if (gender) {
+      const masjidIds = (await Masjid.find({ gender }).select('_id').lean()).map((m) => m._id);
+      const ids = (await Track.find({ masjid: { $in: masjidIds }, deletedAt: null }).select('_id').lean()).map((x) => x._id);
+      track = { $in: ids };
+    } else {
+      track = { $nin: await deletedTrackIds() };
+    }
+
+    const rows = await Attendance.aggregate<{ _id: string; present: number; total: number }>([
+      { $match: { track, status: { $ne: 'مستأذن' }, date: { $gte: start, $lt: end } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$date' } },
+          present: { $sum: { $cond: [{ $eq: ['$status', 'حاضر'] }, 1, 0] } },
+          total: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]);
+    res.json({
+      success: true,
+      data: rows.map((r) => ({ date: r._id, pct: Math.round((r.present / r.total) * 100), total: r.total })),
+    });
+  } catch (err) {
+    next(err);
+  }
+}

@@ -11,7 +11,7 @@ import { Alert } from "../../components/common/Alert";
 import { downloadReportPdf, gregorianAr, hijriDate, shiftDay, todayKey, weekdayAr } from "../../lib/dailyReport";
 import { toAr } from "../../../lib/format";
 import { cn } from "@/lib/utils";
-import { NdEmpty } from "@/redesign/components";
+import { NdEmpty, NdLoader } from "@/redesign/components";
 
 function masjidOf(t: Track): { id: string; name: string } {
   return typeof t.masjid === "string" ? { id: t.masjid, name: "" } : { id: t.masjid._id, name: t.masjid.name };
@@ -174,7 +174,7 @@ export function AdminDailyReports() {
       )}
 
       {isLoading ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-5 py-8 text-sm text-muted-foreground"><i className="ti ti-loader-2 inline-block animate-spin" /> جارٍ التحميل…</div>
+        <div className="rounded-2xl border border-border bg-card px-5 py-8"><NdLoader /></div>
       ) : visible.length === 0 ? (
         <div className="card"><NdEmpty icon="ti-report-off">لا توجد تقارير مرسلة في هذا اليوم</NdEmpty></div>
       ) : combined ? (

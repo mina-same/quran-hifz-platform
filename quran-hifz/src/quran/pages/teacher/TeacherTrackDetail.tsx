@@ -70,6 +70,7 @@ import {
   nextWardStart,
 } from "../../lib/quranRange";
 import { toAr, AR_LOCALE } from "../../../lib/format";
+import { NdLoader } from "@/redesign/components";
 
 /** Formats a schedule day's page position: a clean page boundary shows as a
  * plain integer, a partial (mid-page) position shows one decimal, e.g. `٢.٧`
@@ -307,7 +308,7 @@ function LinkPlanPanel({
         ربط خطة موجودة بـ"{track.title}"
       </div>
 
-      {isLoading && <p style={{ fontSize: 12, color: "var(--text3)" }}>جارٍ التحميل...</p>}
+      {isLoading && <NdLoader size={28} className="py-2" />}
 
       {!isLoading && linkable.length === 0 && (
         <p style={{ margin: "0 0 12px", fontSize: 12, color: "var(--text3)" }}>

@@ -11,6 +11,7 @@ import { matchesGenderScope } from "../../lib/genderScope";
 import { Pagination } from "../../components/common/Pagination";
 import { SortTh, TableToolbar, TableFilter } from "../../components/common/TableTools";
 import { useTableControls } from "../../lib/useTableControls";
+import { NdLoader } from "@/redesign/components";
 
 const PATH_TONE: Record<string, BadgeTone> = {
   "حفظ كامل": "gold",
@@ -416,7 +417,7 @@ export function AdminStudents() {
                   </label>
                 </div>
                 {parentLoading ? (
-                  <div style={{ fontSize: 12, color: "var(--text2)" }}>جارٍ التحميل...</div>
+                  <NdLoader size={28} className="py-2" />
                 ) : (
                   <>
                     {currentParent && selectedParentId === "" && (
