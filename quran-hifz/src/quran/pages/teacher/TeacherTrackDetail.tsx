@@ -5,7 +5,6 @@ import { usePortal } from "../../context/PortalContext";
 import { Card } from "../../components/common/Card";
 import { Badge } from "../../components/common/Badge";
 import { Alert } from "../../components/common/Alert";
-import { ScopeTabs } from "../../components/common/ScopeTabs";
 import { SkeletonCard } from "../../components/common/Skeleton";
 import {
   useTracks,
@@ -38,6 +37,7 @@ import { OpenWardLog } from "../../components/common/OpenWardLog";
 import { ATTENDANCE_PREFILL_TRACK_KEY } from "../../api/attendance";
 import { useEvaluations, useRubric, useBulkEvaluate, type BulkEvaluateRecord } from "../../api/evaluations";
 import { DailyReportPrompt } from "../../components/common/DailyReportPrompt";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
   useRecordStudentOccurrence,
   useStudentPlanProgressList,
@@ -70,7 +70,7 @@ import {
   nextWardStart,
 } from "../../lib/quranRange";
 import { toAr, AR_LOCALE } from "../../../lib/format";
-import { NdLoader } from "@/redesign/components";
+import { NdLoader, NdAvatar, NdBadge, NdCard, NdProgress, NdSegmented, NdAlert } from "@/redesign/components";
 
 /** Formats a schedule day's page position: a clean page boundary shows as a
  * plain integer, a partial (mid-page) position shows one decimal, e.g. `٢.٧`
@@ -196,9 +196,9 @@ const AV = [
   { bg: "#fde8f0", fg: "#9d174d" },
 ];
 const STATUS_CFG = {
-  active: { label: "نشط", tone: "green" as const, color: "var(--green)" },
-  upcoming: { label: "قادم", tone: "gold" as const, color: "#d97706" },
-  ended: { label: "منتهي", tone: "gray" as const, color: "var(--text3)" },
+  active: { label: "نشط", tone: "green" as const, color: "var(--nd-success)" },
+  upcoming: { label: "قادم", tone: "gold" as const, color: "var(--nd-warning)" },
+  ended: { label: "منتهي", tone: "gray" as const, color: "var(--muted-foreground)" },
 };
 
 /* ─── day-slider helpers, mirrored from TeacherAttendance.tsx ─── */
@@ -261,8 +261,8 @@ function totalOf(e: StudentEval, rubric: GradeCriterion[]): number {
 
 type TabKey = "teachers" | "students" | "plan";
 const TABS: { value: TabKey; label: string; icon: string }[] = [
-  { value: "teachers", label: "المعلمون", icon: "ti-users-group" },
   { value: "students", label: "الطلاب", icon: "ti-users" },
+  { value: "teachers", label: "المعلمون", icon: "ti-users-group" },
   { value: "plan", label: "الخطة", icon: "ti-target" },
 ];
 
@@ -395,6 +395,13 @@ export function TeacherTrackDetail() {
   const [messageParentsOpen, setMessageParentsOpen] = useState(false);
 
   const [tab, setTab] = useState<TabKey>("students");
+  const [view, setView] = useState<"overview" | "session">("overview");
+  // Session view (UI-only): which student's panel is open, list search, the
+  // phone list sheet, and a pending "advance after this save succeeds" marker.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [studentSearch, setStudentSearch] = useState("");
+  const [studentSheetOpen, setStudentSheetOpen] = useState(false);
+  const [advanceAfter, setAdvanceAfter] = useState<{ id: string; at: number } | null>(null);
   // Only one of the plan tab's expandable sections (link-another-plan /
   // schedule table) can be open at once — opening one closes the others.
   // ("Edit" now navigates to the dedicated plan form page instead.)
@@ -686,6 +693,24 @@ export function TeacherTrackDetail() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bulkEvaluate.isSuccess]);
+
+  // Session «حفظ والتالي» (UI-only): once THAT save's evaluation succeeds,
+  // select the next not-yet-recorded student. A failed save clears the marker.
+  useEffect(() => {
+    if (!advanceAfter) return;
+    if (bulkEvaluate.submittedAt < advanceAfter.at || lastSavedId !== advanceAfter.id) return;
+    if (bulkEvaluate.isError) {
+      setAdvanceAfter(null);
+      return;
+    }
+    if (!bulkEvaluate.isSuccess) return;
+    const i = roster.findIndex((st) => st._id === advanceAfter.id);
+    const order = [...roster.slice(i + 1), ...roster.slice(0, Math.max(i, 0))];
+    const next = order.find((st) => st._id !== advanceAfter.id && !savedById[st._id]);
+    if (next) setSelectedId(next._id);
+    setAdvanceAfter(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [advanceAfter, bulkEvaluate.isSuccess, bulkEvaluate.isError, bulkEvaluate.submittedAt, lastSavedId]);
 
   const isFutureDay = effectiveDate > today;
 
@@ -1083,109 +1108,284 @@ export function TeacherTrackDetail() {
     return perStudent.length > 0 ? perStudent : (assignmentByDate.get(effectiveDate) ?? []);
   }
 
+  // UI-only derived values for the overview / session views.
+  const recordedCount = roster.filter((st) => !!savedById[st._id]).length;
+  const recordedPct = roster.length ? Math.round((recordedCount / roster.length) * 100) : 0;
+  const allRecorded = roster.length > 0 && recordedCount === roster.length;
+  const planPct = linkedPlan?.progress ? linkedPlan.progress.percent : null;
+  // Session view: selected student (default: first not yet recorded, else first).
+  const sessionSelId =
+    selectedId && roster.some((st) => st._id === selectedId)
+      ? selectedId
+      : ((roster.find((st) => !savedById[st._id]) ?? roster[0])?._id ?? null);
+  const sessionStatusOf = (sid: string) => {
+    const saved = savedById[sid];
+    return !saved
+      ? { label: "لم يُسجَّل", icon: "ti-circle", chip: "border-2 border-border text-muted-foreground" }
+      : saved.attendanceStatus === "غائب"
+        ? { label: "غائب", icon: "ti-x", chip: "bg-danger-soft text-danger" }
+        : saved.attendanceStatus === "مستأذن"
+          ? { label: "مستأذن", icon: "ti-user-exclamation", chip: "bg-muted text-muted-foreground" }
+          : { label: "سُجّل", icon: "ti-check", chip: "bg-success-soft text-success" };
+  };
+  const selectSessionStudent = (sid: string) => {
+    setSelectedId(sid);
+    setAdvanceAfter(null);
+    setStudentSheetOpen(false);
+  };
+  const ctaLabel = readOnly
+    ? "عرض سجل اليوم"
+    : allRecorded
+      ? "مراجعة اليوم"
+      : recordedCount > 0
+        ? "متابعة التسجيل"
+        : "ابدأ تسجيل اليوم";
+
+  // Day switcher — rendered once, in whichever view is showing.
+  const dayBar =
+    scheduledSorted.length > 0 ? (
+              <div
+                className="flex items-center gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm"
+                role="tablist"
+                aria-label="اختر اليوم"
+              >
+                <button
+                  type="button"
+                  className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-surface-2 text-xl text-foreground transition-colors hover:bg-primary hover:text-primary-foreground disabled:pointer-events-none disabled:opacity-40"
+                  onClick={() => {
+                    const i = scheduledSorted.indexOf(effectiveDate);
+                    if (i > 0) setSelectedDate(scheduledSorted[i - 1]);
+                  }}
+                  disabled={scheduledSorted.indexOf(effectiveDate) <= 0}
+                  aria-label="اليوم السابق"
+                >
+                  <i className="ti ti-chevron-right" />
+                </button>
+                <div className="day-slider-track min-w-0" ref={trackRef}>
+                  {dayChips.map((d) => {
+                    const enabled = scheduledSet.has(d.iso);
+                    const isSel = d.iso === effectiveDate;
+                    return (
+                      <button
+                        key={d.iso}
+                        type="button"
+                        role="tab"
+                        aria-selected={isSel}
+                        aria-disabled={!enabled}
+                        className={`day-chip ${isSel ? "active" : ""} ${d.isToday ? "is-today" : ""} ${!enabled ? "not-planned" : ""}`}
+                        onClick={() => {
+                          if (!enabled) {
+                            setDayNotice(
+                              `${fmtDayLabel(d.iso)} — هذا اليوم غير مشمول بخطة الحفظ الحالية`,
+                            );
+                            return;
+                          }
+                          setDayNotice(null);
+                          setSelectedDate(d.iso);
+                        }}
+                        title={enabled ? fmtDayLabel(d.iso) : "لا يوجد خطة لهذا اليوم"}
+                      >
+                        <span className="day-chip-wd">{d.weekday}</span>
+                        <span className="day-chip-num">{toAr(d.dayNum)}</span>
+                        {d.isToday && <span className="day-chip-today-dot" />}
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-surface-2 text-xl text-foreground transition-colors hover:bg-primary hover:text-primary-foreground disabled:pointer-events-none disabled:opacity-40"
+                  onClick={() => {
+                    const i = scheduledSorted.indexOf(effectiveDate);
+                    if (i >= 0 && i < scheduledSorted.length - 1)
+                      setSelectedDate(scheduledSorted[i + 1]);
+                  }}
+                  disabled={scheduledSorted.indexOf(effectiveDate) >= scheduledSorted.length - 1}
+                  aria-label="اليوم التالي"
+                >
+                  <i className="ti ti-chevron-left" />
+                </button>
+              </div>
+    ) : null;
+
+  const banners =
+    (dayNotice || scheduledSorted.length === 0 || isFutureDay)  ? (
+            <div className="flex flex-col gap-3">
+              {dayNotice && (
+                <NdAlert tone="warning" icon="ti-calendar-off">
+                  {dayNotice}
+                </NdAlert>
+              )}
+
+              {scheduledSorted.length === 0 && (
+                <NdAlert tone="warning" icon="ti-calendar-plus" title="أضف خطة أولاً">
+                  لا يوجد خطة حفظ نشطة لهذا المسار — لا يمكن تسجيل الحضور والتقييم قبل إضافة خطة. أضف
+                  خطة من تبويب "الخطة" أولاً لتفعيل التسجيل والتقويم.
+                </NdAlert>
+              )}
+
+              {isFutureDay && (
+                <NdAlert tone="warning" icon="ti-clock">
+                  هذا اليوم لم يحن بعد — لا يمكن تسجيل الحضور والتقييم مسبقًا لجلسة لم تُعقد.
+                </NdAlert>
+              )}
+            </div>
+    ) : null;
+
   return (
     <>
-      <Card
-        icon="ti-calendar-event"
-        title={track.title}
-        headerExtra={<Badge tone={cfg.tone}>{cfg.label}</Badge>}
-      >
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
-          <span
-            style={{
-              fontSize: 11,
-              background: "var(--cream)",
-              color: "var(--text2)",
-              borderRadius: 6,
-              padding: "2px 8px",
-            }}
-          >
-            {track.type}
-          </span>
-          {track.isOnline && (
-            <span
-              style={{
-                fontSize: 11,
-                background: "#eff6ff",
-                color: "#1d4ed8",
-                borderRadius: 6,
-                padding: "2px 8px",
-              }}
-            >
-              <i className="ti ti-wifi" style={{ marginLeft: 3 }} />
-              أونلاين
-            </span>
-          )}
-        </div>
+          <MessageParentsModal
+            open={messageParentsOpen}
+            onClose={() => setMessageParentsOpen(false)}
+            trackId={track._id}
+            students={roster}
+          />
 
-        <div
-          className="grid-collapse"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: "8px 14px",
-            fontSize: 12,
-            marginBottom: track.isOnline && track.meetLink ? 14 : 0,
-          }}
-        >
-          {[
-            { icon: "ti-clock", label: "الوقت", val: track.timeSlot },
-            { icon: "ti-calendar-repeat", label: "الأيام", val: linkedPlan ? (linkedPlan.days.join("، ") || "—") : "لم تُحدَّد خطة بعد" },
-            { icon: "ti-calendar", label: "مدة الخطة", val: linkedPlan ? planScheduleRangeLabel(linkedPlan, fmtTrackDate) : "لم تُحدَّد خطة بعد" },
-          ].map(({ icon, label, val }) => (
-            <div key={label} style={{ display: "flex", alignItems: "flex-start", gap: 6 }}>
-              <i
-                className={`ti ${icon}`}
-                style={{ color: "var(--green)", marginTop: 1, flexShrink: 0 }}
-              />
-              <div>
-                <div style={{ fontSize: 10, color: "var(--text3)", lineHeight: 1 }}>{label}</div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text)", marginTop: 1 }}>
-                  {val}
-                </div>
-              </div>
+      {view === "overview" && (
+        <>
+      {/* ── Hero header ── */}
+      <section className="overflow-hidden rounded-2xl border border-border bg-card">
+        <div className="flex flex-col gap-3 p-4 sm:p-5 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <NdBadge tone={cfg.tone}>{cfg.label}</NdBadge>
+              <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-muted-foreground">
+                {track.type}
+              </span>
+              {track.isOnline && (
+                <NdBadge tone="info" dot={false}>
+                  <i className="ti ti-wifi" /> أونلاين
+                </NdBadge>
+              )}
             </div>
-          ))}
-          <div style={{ display: "flex", alignItems: "flex-start", gap: 6, gridColumn: "1 / -1" }}>
-            <i
-              className={`ti ${track.isOnline ? "ti-video" : "ti-map-pin"}`}
-              style={{ color: "var(--green)", marginTop: 1, flexShrink: 0 }}
-            />
-            <div>
-              <div style={{ fontSize: 10, color: "var(--text3)", lineHeight: 1 }}>المسجد</div>
-              <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text)", marginTop: 1 }}>
+            <h1 className="mt-2 break-words text-xl font-extrabold leading-snug text-foreground sm:text-2xl">
+              {track.title}
+            </h1>
+            <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+              <i className={`ti ${track.isOnline ? "ti-video" : "ti-map-pin"} shrink-0 text-brand`} />
+              <span className="truncate">
                 {track.isOnline ? "أونلاين" : (typeof track.masjid === "object" ? track.masjid.name : track.masjid)}
+              </span>
+            </p>
+
+            {track.teachers.length > 0 && (
+              <div className="mt-3 flex min-w-0 items-center gap-3">
+                <div className="flex shrink-0 -space-x-2 space-x-reverse">
+                  {track.teachers.slice(0, 4).map((tc, i) => (
+                    <NdAvatar key={getTeacherName(tc) + i} name={getTeacherName(tc)} className="size-8 ring-2 ring-card" />
+                  ))}
+                </div>
+                <span className="min-w-0 truncate text-sm font-bold text-foreground">
+                  {track.teachers.map((tc) => getTeacherName(tc)).join("، ")}
+                </span>
               </div>
+            )}
+
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[
+                { icon: "ti-clock", label: "الوقت", val: track.timeSlot },
+                { icon: "ti-calendar-repeat", label: "الأيام", val: linkedPlan ? (linkedPlan.days.join("، ") || "—") : "لم تُحدَّد خطة بعد" },
+                { icon: "ti-calendar", label: "مدة الخطة", val: linkedPlan ? planScheduleRangeLabel(linkedPlan, fmtTrackDate) : "لم تُحدَّد خطة بعد" },
+              ].map(({ icon, label, val }) => (
+                <div
+                  key={label}
+                  className="flex min-w-0 max-w-full items-center gap-2.5 rounded-xl border border-border bg-surface-2 px-3 py-2"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
+                    <i className={`ti ${icon}`} />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-[11px] leading-none text-muted-foreground">{label}</div>
+                    <div className="mt-1 break-words text-sm font-bold text-foreground">{val}</div>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-        </div>
 
-        {track.isOnline && track.meetLink && (
-          <a
-            href={track.meetLink}
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              fontSize: 12,
-              color: "#1d4ed8",
-              background: "#eff6ff",
-              padding: "6px 12px",
-              borderRadius: 8,
-              border: "1px solid rgba(29,78,216,0.2)",
-              textDecoration: "none",
-              fontWeight: 600,
+          {track.isOnline && track.meetLink && (
+            <div className="w-full shrink-0 lg:w-56">
+            {track.isOnline && track.meetLink && (
+              <a
+                href={track.meetLink}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground no-underline"
+              >
+                <i className="ti ti-video" /> انضم للجلسة
+              </a>
+            )}
+            </div>
+          )}
+        </div>
+      </section>
+
+          {dayBar && <div className="mt-4">{dayBar}</div>}
+
+          {/* ── Stat tiles ── */}
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="min-w-0 rounded-2xl border border-border bg-card p-3 sm:p-4">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                <i className="ti ti-users shrink-0" /> <span className="truncate">الطلاب المسجّلون</span>
+              </div>
+              <div className="mt-1.5 text-lg font-extrabold tabular-nums text-foreground">
+                {toAr(enrolled)} / {toAr(track.maxStudents)}
+              </div>
+              <NdProgress pct={pct} variant={pct >= 90 ? "danger" : pct >= 70 ? "gold" : "success"} className="mt-2" />
+            </div>
+            <div className="min-w-0 rounded-2xl border border-border bg-card p-3 sm:p-4">
+              <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                <i className="ti ti-calendar-event shrink-0 text-gold-ink" /> <span className="truncate">{fmtDayLabel(effectiveDate)}</span>
+              </div>
+              <div className={`mt-1.5 truncate text-lg font-extrabold ${allRecorded ? "text-success" : "text-foreground"}`}>
+                سُجّل {toAr(recordedCount)} من {toAr(roster.length)}
+              </div>
+              <NdProgress pct={recordedPct} variant={allRecorded ? "success" : "brand"} className="mt-2" />
+            </div>
+            {planPct !== null && (
+              <div className="col-span-2 min-w-0 rounded-2xl border border-border bg-card p-3 sm:col-span-1 sm:p-4">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
+                  <i className="ti ti-target shrink-0" /> <span className="truncate">تقدّم الخطة</span>
+                </div>
+                <div className="mt-1.5 text-lg font-extrabold tabular-nums text-foreground">{toAr(planPct)}٪</div>
+                <NdProgress pct={planPct} variant="gold" className="mt-2" />
+              </div>
+            )}
+          </div>
+
+          {/* ── Primary CTA → session mode ── */}
+          <button
+            type="button"
+            className="mt-4 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3 text-base font-extrabold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+            onClick={() => {
+              if (guardDiscardDayEdit()) setView("session");
             }}
           >
-            <i className="ti ti-video" /> انضم للجلسة
-          </a>
-        )}
-      </Card>
+            <i className={`ti ${readOnly ? "ti-eye" : allRecorded ? "ti-checks" : "ti-player-play"}`} />
+            <span>{ctaLabel}</span>
+            {roster.length > 0 && (
+              <span className="tabular-nums">({toAr(recordedCount)}/{toAr(roster.length)})</span>
+            )}
+          </button>
 
-      <div style={{ margin: "14px 0" }}>
-        <ScopeTabs
+          {banners && <div className="mt-4">{banners}</div>}
+
+          {!readOnly && track && (
+            <div className="mt-4">
+              <DailyReportPrompt
+                trackId={track._id}
+                date={effectiveDate}
+                total={roster.length}
+                recorded={roster.filter((st) => !!savedById[st._id]).length}
+                ready={savedForDayReady}
+                disabled={isFutureDay}
+              />
+            </div>
+          )}
+
+      {/* ── Tabs (sticky) ── */}
+      <div className="sticky top-0 z-20 -mx-1 my-4 bg-background/90 px-1 py-2 backdrop-blur [&_[role=tab]]:h-11 [&_[role=tab]]:flex-1 [&_[role=tablist]]:flex [&_[role=tablist]]:w-full">
+        <NdSegmented
           options={TABS}
           value={tab}
           onChange={(v) => {
@@ -1193,60 +1393,37 @@ export function TeacherTrackDetail() {
           }}
         />
       </div>
+        </>
+      )}
 
-      {tab === "teachers" && (
-        <Card
+      {view === "overview" && tab === "teachers" && (
+        <NdCard
           icon="ti-users-group"
           title="المعلمون"
           headerExtra={
-            <span style={{ fontSize: 12, color: "var(--text2)" }}>
+            <span className="text-sm text-muted-foreground">
               {track.teachers.length} معلم
             </span>
           }
         >
           {track.teachers.length === 0 ? (
-            <div style={{ textAlign: "center", color: "var(--text3)", padding: 24 }}>
+            <div className="p-6 text-center text-sm text-muted-foreground">
               لا يوجد معلمون مُسنَدون لهذا المسار
             </div>
           ) : (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {track.teachers.map((tc, i) => {
-                const c = AV[i % AV.length];
-                return (
-                  <div
-                    key={getTeacherName(tc) + i}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      background: c.bg,
-                      color: c.fg,
-                      borderRadius: 99,
-                      padding: "6px 14px 6px 6px",
-                      fontSize: 13,
-                      fontWeight: 700,
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: 28,
-                        height: 28,
-                        borderRadius: "50%",
-                        background: c.fg,
-                        color: "#fff",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        fontSize: 11,
-                        fontWeight: 800,
-                      }}
-                    >
-                      {avatarInitials(getTeacherName(tc))}
-                    </div>
-                    {getTeacherName(tc)}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {track.teachers.map((tc, i) => (
+                <div
+                  key={getTeacherName(tc) + i}
+                  className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-surface-2 p-3"
+                >
+                  <NdAvatar name={getTeacherName(tc)} className="size-11 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="truncate text-base font-bold text-foreground">{getTeacherName(tc)}</div>
+                    <div className="text-xs text-muted-foreground">معلم المسار</div>
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           )}
           {(() => {
@@ -1254,15 +1431,14 @@ export function TeacherTrackDetail() {
               (t) => !track.teachers.some((tc) => getTeacherId(tc) === t._id),
             );
             return (
-              <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--border)" }}>
-                <p style={{ margin: "0 0 8px", fontSize: 12, fontWeight: 700, color: "var(--text2)" }}>
-                  <i className="ti ti-user-plus" style={{ marginLeft: 5, color: "var(--green)" }} />
+              <div className="mt-5 border-t border-border pt-5">
+                <p className="mb-2.5 text-sm font-bold text-muted-foreground">
+                  <i className="ti ti-user-plus ml-1.5 text-brand" />
                   إضافة معلم إلى هذا المسار
                 </p>
-                <div style={{ display: "flex", gap: 8 }}>
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <select
-                    className="form-input"
-                    style={{ flex: 1, fontSize: 13 }}
+                    className="form-input h-11 min-w-0 flex-1 text-sm"
                     value={addTeacherId}
                     onChange={(e) => setAddTeacherId(e.target.value)}
                   >
@@ -1272,8 +1448,7 @@ export function TeacherTrackDetail() {
                     ))}
                   </select>
                   <button
-                    className="topbar-btn btn-primary"
-                    style={{ padding: "0 16px", whiteSpace: "nowrap", fontSize: 13 }}
+                    className="topbar-btn btn-primary h-11 justify-center whitespace-nowrap px-5 text-sm"
                     disabled={!addTeacherId || addTeacherToTrack.isPending}
                     onClick={async () => {
                       if (!addTeacherId) return;
@@ -1292,202 +1467,261 @@ export function TeacherTrackDetail() {
                   </button>
                 </div>
                 {availableTeachers.length === 0 && (
-                  <p style={{ margin: "8px 0 0", fontSize: 11, color: "var(--text3)" }}>
+                  <p className="mt-2 text-xs text-muted-foreground">
                     كل المعلمين المسجّلين مُسنَدون بالفعل لهذا المسار.
                   </p>
                 )}
               </div>
             );
           })()}
-        </Card>
+        </NdCard>
       )}
 
-      {tab === "students" && (
+      {view === "overview" && tab === "students" && (
         <>
-          <Card
+          <NdCard
+            icon="ti-users"
+            title="طلاب المسار"
+            className="mb-4"
+            headerExtra={<span className="text-sm text-muted-foreground">{fmtDayLabel(effectiveDate)}</span>}
+          >
+            {roster.length === 0 ? (
+              <div className="p-6 text-center text-sm text-muted-foreground">لا يوجد طلاب مسجّلون بعد</div>
+            ) : (
+              <ul className="flex flex-col divide-y divide-border">
+                {roster.map((s) => {
+                  const saved = savedById[s._id];
+                  const st = !saved
+                    ? { label: "لم يُسجَّل", text: "text-muted-foreground", dot: "border-2 border-border" }
+                    : saved.attendanceStatus === "غائب"
+                      ? { label: "غائب", text: "text-danger", dot: "bg-danger" }
+                      : saved.attendanceStatus === "مستأذن"
+                        ? { label: "مستأذن", text: "text-muted-foreground", dot: "bg-muted-foreground" }
+                        : { label: "سُجّل", text: "text-success", dot: "bg-success" };
+                  return (
+                    <li key={s._id} className="flex min-h-11 min-w-0 items-center gap-3 py-2">
+                      <NdAvatar name={s.name} className="size-9 shrink-0" />
+                      <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{s.name}</span>
+                      <span className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-bold ${st.text}`}>
+                        <span className={`size-2.5 rounded-full ${st.dot}`} />
+                        {st.label}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </NdCard>
+
+          <NdCard
             icon="ti-user-check"
             title="عدد الطلاب"
+            className="mb-4"
             headerExtra={
-              <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span className="flex flex-wrap items-center justify-end gap-2">
+                <span
+                  className={`rounded-full bg-surface-2 px-2.5 py-1 text-xs font-bold ${pct >= 90 ? "text-danger" : pct >= 70 ? "text-gold-ink" : "text-success"}`}
+                >
+                  {enrolled} / {track.maxStudents}
+                </span>
                 {!readOnly && roster.length > 0 && (
                   <button
                     type="button"
-                    className="topbar-btn btn-ghost"
-                    style={{ fontSize: 12, padding: "5px 10px" }}
+                    className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-border bg-surface-2 px-3 text-sm font-bold text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
                     onClick={() => setMessageParentsOpen(true)}
                   >
                     <i className="ti ti-message-2" /> مراسلة أولياء الأمور
                   </button>
                 )}
-                <span style={{ fontSize: 12, fontWeight: 700, color: barClr }}>
-                  {enrolled} / {track.maxStudents}
-                </span>
               </span>
             }
           >
             <TrackStudentsPanel track={track} canTransfer={isAdmin} />
-          </Card>
-          <MessageParentsModal
-            open={messageParentsOpen}
-            onClose={() => setMessageParentsOpen(false)}
-            trackId={track._id}
-            students={roster}
-          />
+          </NdCard>
+        </>
+      )}
 
-          {scheduledSorted.length > 0 && (
-            <div className="day-slider" role="tablist" aria-label="اختر اليوم">
-              <button
-                type="button"
-                className="day-slider-arrow"
-                onClick={() => {
-                  const i = scheduledSorted.indexOf(effectiveDate);
-                  if (i > 0) setSelectedDate(scheduledSorted[i - 1]);
-                }}
-                disabled={scheduledSorted.indexOf(effectiveDate) <= 0}
-                aria-label="اليوم السابق"
-              >
-                <i className="ti ti-chevron-right" />
-              </button>
-              <div className="day-slider-track" ref={trackRef}>
-                {dayChips.map((d) => {
-                  const enabled = scheduledSet.has(d.iso);
-                  const isSel = d.iso === effectiveDate;
-                  return (
-                    <button
-                      key={d.iso}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSel}
-                      aria-disabled={!enabled}
-                      className={`day-chip ${isSel ? "active" : ""} ${d.isToday ? "is-today" : ""} ${!enabled ? "not-planned" : ""}`}
-                      onClick={() => {
-                        if (!enabled) {
-                          setDayNotice(
-                            `${fmtDayLabel(d.iso)} — هذا اليوم غير مشمول بخطة الحفظ الحالية`,
-                          );
-                          return;
-                        }
-                        setDayNotice(null);
-                        setSelectedDate(d.iso);
-                      }}
-                      title={enabled ? fmtDayLabel(d.iso) : "لا يوجد خطة لهذا اليوم"}
+      {view === "session" && (
+        <>
+          {/* ── Session top bar: back, day label, progress, day switcher ── */}
+          <div className="sticky top-0 z-20 -mx-1 mb-4 bg-background/90 px-1 py-2 backdrop-blur">
+            <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm lg:flex-row lg:items-center">
+              <div className="min-w-0 lg:w-80 lg:shrink-0">
+                <div className="flex min-w-0 items-center gap-2">
+                  <button
+                    type="button"
+                    className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-surface-2 px-3 text-sm font-bold text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                    onClick={() => setView("overview")}
+                  >
+                    <i className="ti ti-arrow-right" /> رجوع
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-extrabold text-foreground">{fmtDayLabel(effectiveDate)}</div>
+                    <div className="hidden truncate text-xs text-muted-foreground sm:block">{track.title}</div>
+                  </div>
+                  {roster.length > 0 && (
+                    <span
+                      className={`shrink-0 rounded-full bg-surface-2 px-2.5 py-1 text-sm font-extrabold tabular-nums ${allRecorded ? "text-success" : "text-foreground"}`}
                     >
-                      <span className="day-chip-wd">{d.weekday}</span>
-                      <span className="day-chip-num">{toAr(d.dayNum)}</span>
-                      {d.isToday && <span className="day-chip-today-dot" />}
-                    </button>
-                  );
-                })}
+                      {toAr(recordedCount)}/{toAr(roster.length)}
+                    </span>
+                  )}
+                </div>
+                {roster.length > 0 && (
+                  <NdProgress pct={recordedPct} variant={allRecorded ? "success" : "brand"} className="mt-2 hidden sm:block" />
+                )}
               </div>
-              <button
-                type="button"
-                className="day-slider-arrow"
-                onClick={() => {
-                  const i = scheduledSorted.indexOf(effectiveDate);
-                  if (i >= 0 && i < scheduledSorted.length - 1)
-                    setSelectedDate(scheduledSorted[i + 1]);
-                }}
-                disabled={scheduledSorted.indexOf(effectiveDate) >= scheduledSorted.length - 1}
-                aria-label="اليوم التالي"
-              >
-                <i className="ti ti-chevron-left" />
-              </button>
+              {dayBar && (
+                <div className="min-w-0 lg:flex-1 [&>div]:border-0 [&>div]:p-0 [&>div]:shadow-none">{dayBar}</div>
+              )}
             </div>
-          )}
+          </div>
 
-          {dayNotice && (
-            <Alert tone="warning" icon="ti-calendar-off">
-              {dayNotice}
-            </Alert>
-          )}
+          {banners && <div className="mb-4">{banners}</div>}
 
-          {scheduledSorted.length === 0 && (
-            <Alert tone="warning">
-              لا يوجد خطة حفظ نشطة لهذا المسار — لا يمكن تسجيل الحضور والتقييم قبل إضافة خطة. أضف
-              خطة من تبويب "الخطة" أولاً لتفعيل التسجيل والتقويم.
-            </Alert>
-          )}
-
-          {isFutureDay && (
-            <Alert tone="warning" icon="ti-clock">
-              هذا اليوم لم يحن بعد — لا يمكن تسجيل الحضور والتقييم مسبقًا لجلسة لم تُعقد.
-            </Alert>
-          )}
-
-          {!readOnly && track && (
-            <DailyReportPrompt
-              trackId={track._id}
-              date={effectiveDate}
-              total={roster.length}
-              recorded={roster.filter((st) => !!savedById[st._id]).length}
-              ready={savedForDayReady}
-              disabled={isFutureDay}
-            />
-          )}
-
-          <Card
-            icon="ti-users"
-            title="طلاب المسار"
-            headerExtra={
-              <span style={{ fontSize: 12, color: "var(--text2)" }}>
-                {fmtDayLabel(effectiveDate)}
-              </span>
-            }
-          >
-            {enrolled === 0 ? (
-              <div style={{ textAlign: "center", color: "var(--text3)", padding: 24 }}>
-                لا يوجد طلاب مسجّلون بعد
-              </div>
-            ) : (
-              <div className="att-list">
-                {roster.map((s) => {
-                  const name = s.name;
-                  const id = s._id;
-                  const e = evalFor(id);
-                  // Absent and excused both mean "not present" — no grades, no ward.
-                  const isAbsent = e.attendanceStatus !== "حاضر";
-                  const isExcused = e.attendanceStatus === "مستأذن";
-                  const isExpanded = expandedStudentId === id;
-                  const hasSaved = !!savedById[id];
-                  const isUnlocked = unlockedIds.has(id);
-                  const controlsLocked = isFutureDay || (hasSaved && !isUnlocked);
-                  const hasIndividualPlan = !!linkedPlan && planCoversStudent(linkedPlan, id);
-                  const assignments = hasIndividualPlan ? assignmentsForStudent(id) : [];
-                  return (
-                    <div
-                      key={id}
-                      className={`att-row ${isAbsent && isExpanded ? "is-absent" : ""}`}
-                    >
-                      <div
-                        className="att-row-top"
-                        style={{ cursor: "pointer" }}
-                        onClick={() => toggleStudent(id)}
-                      >
-                        <div className="att-avatar">{avatarInitials(name)}</div>
-                        <div className="att-info">
-                          <div className="att-name">{name}</div>
-                          <div className="att-sub">
-                            {hasSaved
-                              ? `${e.attendanceStatus} — ${toAr(totalOf(e, rubric))}/${toAr(rubricTotalMax)}${isUnlocked ? " (وضع التعديل)" : ""}`
-                              : "لم يُسجَّل لهذا اليوم بعد"}
-                          </div>
-                        </div>
+          {/* ── Session body: student list + selected student's panel ── */}
+          {roster.length === 0 ? (
+            <NdCard icon="ti-users" title="طلاب المسار">
+              <div className="p-6 text-center text-sm text-muted-foreground">لا يوجد طلاب مسجّلون بعد</div>
+            </NdCard>
+          ) : (() => {
+            const sel = roster.find((st) => st._id === sessionSelId) ?? roster[0];
+            const selIdx = roster.indexOf(sel);
+            const q = studentSearch.trim();
+            const listed = q ? roster.filter((st) => st.name.includes(q)) : roster;
+            const studentList = (
+              <div className="flex min-h-0 flex-col gap-2">
+                <div className="relative">
+                  <i className="ti ti-search pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-muted-foreground" />
+                  <input
+                    type="search"
+                    value={studentSearch}
+                    onChange={(ev) => setStudentSearch(ev.target.value)}
+                    placeholder="ابحث عن طالب"
+                    aria-label="ابحث عن طالب"
+                    className="h-11 w-full rounded-xl border border-border bg-surface-2 ps-9 pe-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
+                </div>
+                <ul className="flex min-h-0 flex-col gap-1 overflow-y-auto">
+                  {listed.length === 0 && (
+                    <li className="p-4 text-center text-sm text-muted-foreground">لا نتائج</li>
+                  )}
+                  {listed.map((st) => {
+                    const ss = sessionStatusOf(st._id);
+                    const isSel = st._id === sel._id;
+                    return (
+                      <li key={st._id}>
                         <button
                           type="button"
-                          className="topbar-btn btn-ghost"
-                          style={{ padding: "6px 10px" }}
-                          onClick={(ev) => {
-                            ev.stopPropagation();
-                            toggleStudent(id);
-                          }}
-                          aria-label={isExpanded ? "طي" : "توسيع"}
+                          onClick={() => selectSessionStudent(st._id)}
+                          aria-current={isSel ? "true" : undefined}
+                          className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 text-start transition-colors ${isSel ? "bg-primary/10 ring-1 ring-primary" : "hover:bg-surface-2"}`}
                         >
-                          <i className={`ti ${isExpanded ? "ti-chevron-up" : "ti-chevron-down"}`} />
+                          <span
+                            className={`grid size-6 shrink-0 place-items-center rounded-full text-xs ${ss.chip}`}
+                            title={ss.label}
+                            aria-label={ss.label}
+                          >
+                            <i className={`ti ${ss.icon}`} />
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{st.name}</span>
+                          {overrides[st._id] && (
+                            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-gold-ink" title="تعديلات غير محفوظة">
+                              <span className="size-2 rounded-full bg-gold-500" />
+                              غير محفوظ
+                            </span>
+                          )}
                         </button>
-                      </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
 
-                      {isExpanded && (
-                        <div style={{ padding: "10px 2px 4px" }}>
+            // Per-student body — the same controls the old expandable row showed.
+            const name = sel.name;
+            const id = sel._id;
+            const e = evalFor(id);
+            // Absent and excused both mean "not present" — no grades, no ward.
+            const isAbsent = e.attendanceStatus !== "حاضر";
+            const isExcused = e.attendanceStatus === "مستأذن";
+            const hasSaved = !!savedById[id];
+            const isUnlocked = unlockedIds.has(id);
+            const controlsLocked = isFutureDay || (hasSaved && !isUnlocked);
+            const hasIndividualPlan = !!linkedPlan && planCoversStudent(linkedPlan, id);
+            const assignments = hasIndividualPlan ? assignmentsForStudent(id) : [];
+            const chipBase =
+              "inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border-2 px-2 text-sm font-extrabold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
+            const navBtn =
+              "inline-flex h-11 shrink-0 items-center justify-center gap-1 rounded-xl border border-border bg-surface-2 px-3 text-sm font-bold text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40";
+
+            return (
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+                {/* Desktop: student list column */}
+                <aside className="hidden lg:sticky lg:top-28 lg:flex lg:max-h-[calc(100vh-8rem)] lg:w-72 lg:shrink-0 lg:flex-col lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:p-3 lg:shadow-sm">
+                  <div className="mb-2 text-sm font-extrabold text-foreground">
+                    الطلاب ({toAr(recordedCount)}/{toAr(roster.length)})
+                  </div>
+                  {studentList}
+                </aside>
+
+                <div className="min-w-0 flex-1">
+                  {/* Phone: open the list in a sheet */}
+                  <div className="mb-3 lg:hidden">
+                    <Sheet open={studentSheetOpen} onOpenChange={setStudentSheetOpen}>
+                      <SheetTrigger asChild>
+                        <button
+                          type="button"
+                          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 text-sm font-bold text-foreground shadow-sm transition-colors hover:bg-surface-2"
+                        >
+                          <i className="ti ti-users" /> الطلاب ({toAr(recordedCount)}/{toAr(roster.length)})
+                        </button>
+                      </SheetTrigger>
+                      <SheetContent side="bottom" className="flex max-h-[85vh] flex-col rounded-t-2xl bg-card">
+                        <SheetHeader>
+                          <SheetTitle>الطلاب ({toAr(recordedCount)}/{toAr(roster.length)})</SheetTitle>
+                        </SheetHeader>
+                        {studentList}
+                      </SheetContent>
+                    </Sheet>
+                  </div>
+
+                  {allRecorded && (
+                    <div className="mb-4 flex flex-col items-center gap-3 rounded-2xl border border-success/30 bg-success/10 p-5 text-center">
+                      <div className="grid size-12 place-items-center rounded-full bg-success-soft text-2xl text-success">
+                        <i className="ti ti-checks" />
+                      </div>
+                      <div className="text-base font-extrabold text-foreground">تم تسجيل جميع الطلاب لهذا اليوم</div>
+                      <div className="text-sm text-muted-foreground">أحسنت! يمكنك مراجعة أي طالب أو العودة للنظرة العامة.</div>
+                      <button
+                        type="button"
+                        className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
+                        onClick={() => setView("overview")}
+                      >
+                        <i className="ti ti-layout-dashboard" /> العودة للنظرة العامة
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
+                    {/* Name + status header */}
+                    <div className="mb-3 flex min-w-0 items-center gap-3">
+                      <NdAvatar name={name} className="size-11 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-base font-extrabold text-foreground">{name}</div>
+                        <div className="truncate text-xs text-muted-foreground">
+                          {hasSaved
+                            ? `${e.attendanceStatus} — ${toAr(totalOf(e, rubric))}/${toAr(rubricTotalMax)}${isUnlocked ? " (وضع التعديل)" : ""}`
+                            : "لم يُسجَّل لهذا اليوم بعد"}
+                        </div>
+                      </div>
+                      <span className="shrink-0 text-xs font-bold text-muted-foreground tabular-nums">
+                        {toAr(selIdx + 1)}/{toAr(roster.length)}
+                      </span>
+                    </div>
+
+                    {/* Today's portion */}
                           {openPlan ? (
                             <div style={{ fontSize: 11, color: "var(--text3)", marginBottom: 10 }}>
                               {openTypes.length > 0 && hasIndividualPlan
@@ -1563,35 +1797,36 @@ export function TeacherTrackDetail() {
                             </Alert>
                           )}
 
-                          <div
-                            className="att-toggle"
-                            style={{ display: "inline-flex", marginBottom: 10 }}
-                          >
-                            <button
-                              type="button"
-                              disabled={controlsLocked}
-                              className={!isAbsent ? "active present" : ""}
-                              onClick={() => setAttendance(id, "حاضر")}
-                            >
-                              <i className="ti ti-check" /> حاضر
-                            </button>
-                            <button
-                              type="button"
-                              disabled={controlsLocked}
-                              className={isAbsent && !isExcused ? "active absent" : ""}
-                              onClick={() => setAttendance(id, "غائب")}
-                            >
-                              <i className="ti ti-x" /> غائب
-                            </button>
-                            <button
-                              type="button"
-                              disabled={controlsLocked}
-                              className={isExcused ? "active excused" : ""}
-                              onClick={() => setAttendance(id, "مستأذن")}
-                            >
-                              <i className="ti ti-user-exclamation" /> مستأذن
-                            </button>
-                          </div>
+                    {/* Attendance — same setter as before, as 3 big chips */}
+                    <div className="mb-3 flex gap-2" role="group" aria-label="الحضور">
+                      <button
+                        type="button"
+                        disabled={controlsLocked}
+                        aria-pressed={!isAbsent}
+                        className={`${chipBase} ${!isAbsent ? "border-success bg-success-soft text-success" : "border-border bg-surface-2 text-foreground hover:border-success"}`}
+                        onClick={() => setAttendance(id, "حاضر")}
+                      >
+                        <i className="ti ti-check" /> حاضر
+                      </button>
+                      <button
+                        type="button"
+                        disabled={controlsLocked}
+                        aria-pressed={isAbsent && !isExcused}
+                        className={`${chipBase} ${isAbsent && !isExcused ? "border-danger bg-danger-soft text-danger" : "border-border bg-surface-2 text-foreground hover:border-danger"}`}
+                        onClick={() => setAttendance(id, "غائب")}
+                      >
+                        <i className="ti ti-x" /> غائب
+                      </button>
+                      <button
+                        type="button"
+                        disabled={controlsLocked}
+                        aria-pressed={isExcused}
+                        className={`${chipBase} ${isExcused ? "border-muted-foreground bg-muted text-foreground" : "border-border bg-surface-2 text-foreground hover:border-muted-foreground"}`}
+                        onClick={() => setAttendance(id, "مستأذن")}
+                      >
+                        <i className="ti ti-user-exclamation" /> مستأذن
+                      </button>
+                    </div>
 
                           {openPlan && !isAbsent && hasIndividualPlan &&
                             openTypes.map((t) => (
@@ -1735,24 +1970,32 @@ export function TeacherTrackDetail() {
                               );
                             })}
 
-                          <div className="eval-scores">
-                            {rubric.map((cat) => (
-                              <div key={cat.key} className="eval-cat">
-                                <span className="eval-cat-label">{cat.label}</span>
-                                <ScoreInput
-                                  value={isAbsent ? 0 : (e.scores[cat.key] ?? 0)}
-                                  max={cat.max}
-                                  label={cat.label}
-                                  disabled={isAbsent || controlsLocked}
-                                  onChange={(n) => setScore(id, cat.key, n)}
-                                />
-                              </div>
-                            ))}
-                            <span className={`eval-total ${totalOf(e, rubric) === 0 ? "zero" : ""}`}>
-                              {toAr(totalOf(e, rubric))}/{toAr(rubricTotalMax)}
-                            </span>
+                    {/* Scores — same ScoreInput fields, in a grid */}
+                    <div className="mb-3 rounded-xl border border-border bg-surface-2 p-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {rubric.map((cat) => (
+                          <div key={cat.key} className="flex min-w-0 items-center justify-between gap-2">
+                            <span className="min-w-0 truncate text-sm font-bold text-foreground">{cat.label}</span>
+                            <ScoreInput
+                              value={isAbsent ? 0 : (e.scores[cat.key] ?? 0)}
+                              max={cat.max}
+                              label={cat.label}
+                              disabled={isAbsent || controlsLocked}
+                              onChange={(n) => setScore(id, cat.key, n)}
+                            />
                           </div>
+                        ))}
+                      </div>
+                      <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
+                        <span className="text-sm font-bold text-muted-foreground">المجموع</span>
+                        <span className={`text-base font-extrabold tabular-nums ${totalOf(e, rubric) === 0 ? "text-muted-foreground" : "text-success"}`}>
+                          {toAr(totalOf(e, rubric))}/{toAr(rubricTotalMax)}
+                        </span>
+                      </div>
+                    </div>
 
+                    {/* Individual plan / ward log expanders */}
+                    <div className="flex flex-col items-start gap-2">
                           {hasIndividualPlan && (
                             <button
                               type="button"
@@ -1826,66 +2069,83 @@ export function TeacherTrackDetail() {
                               <i className="ti ti-plus" /> أضف خطة للمسار
                             </button>
                           )}
-
-                          <div
-                            style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}
-                          >
-                            {isFutureDay ? (
-                              <button
-                                className="topbar-btn btn-ghost"
-                                style={{ padding: "8px 18px" }}
-                                disabled
-                              >
-                                <i className="ti ti-clock" /> اليوم لم يحن بعد
-                              </button>
-                            ) : hasSaved && !isUnlocked ? (
-                              <button
-                                className="topbar-btn btn-ghost"
-                                style={{ padding: "8px 18px" }}
-                                onClick={() => unlockStudent(id)}
-                              >
-                                <i className="ti ti-edit" /> تعديل
-                              </button>
-                            ) : (
-                              <button
-                                className="topbar-btn btn-primary"
-                                style={{ padding: "8px 18px" }}
-                                onClick={() => saveStudent(id, name)}
-                                disabled={bulkEvaluate.isPending || noActivePlan}
-                                title={noActivePlan ? "أضف خطة أولاً لتفعيل الحفظ" : undefined}
-                              >
-                                {bulkEvaluate.isPending && lastSavedId === id ? (
-                                  <>
-                                    <i
-                                      className="ti ti-loader-2"
-                                      style={{ animation: "spin 1s linear infinite" }}
-                                    />{" "}
-                                    جارٍ الحفظ...
-                                  </>
-                                ) : isUnlocked ? (
-                                  <>
-                                    <i className="ti ti-device-floppy" /> حفظ التعديلات
-                                  </>
-                                ) : (
-                                  <>
-                                    <i className="ti ti-device-floppy" /> حفظ لهذا الطالب
-                                  </>
-                                )}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      )}
                     </div>
-                  );
-                })}
+                  </div>
+
+                  {/* Sticky bottom action bar */}
+                  <div className="sticky bottom-0 z-20 -mx-1 mt-4 bg-background/90 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
+                    <div className="flex items-center gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm">
+                      <button
+                        type="button"
+                        className={navBtn}
+                        disabled={selIdx <= 0}
+                        onClick={() => selectSessionStudent(roster[selIdx - 1]._id)}
+                      >
+                        <i className="ti ti-chevron-right" /> السابق
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        {isFutureDay ? (
+                          <button
+                            type="button"
+                            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-2 px-2 text-sm font-bold text-muted-foreground"
+                            disabled
+                          >
+                            <i className="ti ti-clock" /> <span className="truncate">اليوم لم يحن بعد</span>
+                          </button>
+                        ) : hasSaved && !isUnlocked ? (
+                          <button
+                            type="button"
+                            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-2 px-2 text-sm font-bold text-foreground transition-colors hover:bg-muted"
+                            onClick={() => unlockStudent(id)}
+                          >
+                            <i className="ti ti-edit" /> <span className="truncate">تعديل</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-2 text-sm font-extrabold text-primary-foreground transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-50"
+                            onClick={() => {
+                              setAdvanceAfter({ id, at: Date.now() });
+                              saveStudent(id, name);
+                            }}
+                            disabled={bulkEvaluate.isPending || noActivePlan}
+                            title={noActivePlan ? "أضف خطة أولاً لتفعيل الحفظ" : undefined}
+                          >
+                            {bulkEvaluate.isPending && lastSavedId === id ? (
+                              <>
+                                <i className="ti ti-loader-2" style={{ animation: "spin 1s linear infinite" }} />{" "}
+                                <span className="truncate">جارٍ الحفظ...</span>
+                              </>
+                            ) : isUnlocked ? (
+                              <>
+                                <i className="ti ti-device-floppy" /> <span className="truncate">حفظ التعديلات والتالي</span>
+                              </>
+                            ) : (
+                              <>
+                                <i className="ti ti-device-floppy" /> <span className="truncate">حفظ والتالي</span>
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className={navBtn}
+                        disabled={selIdx >= roster.length - 1}
+                        onClick={() => selectSessionStudent(roster[selIdx + 1]._id)}
+                      >
+                        التالي <i className="ti ti-chevron-left" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
-            )}
-          </Card>
+            );
+          })()}
         </>
       )}
 
-      {tab === "plan" && (
+      {view === "overview" && tab === "plan" && (
         <Card
           icon="ti-target"
           title="الخطة القرآنية"
