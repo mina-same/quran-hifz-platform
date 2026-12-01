@@ -32,7 +32,7 @@ type UpsertResponse = { success: boolean; data: OpenWardEntry; overlapWarning: b
 type Filters = { student?: string; from?: string; to?: string };
 
 export function entryStudentId(e: OpenWardEntry): string {
-  return typeof e.student === "string" ? e.student : e.student._id;
+  return typeof e.student === "string" ? e.student : (e.student?._id ?? "");
 }
 
 /** Query options for one plan's entries — shared by useOpenWardEntries and
