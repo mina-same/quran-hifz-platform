@@ -1,13 +1,11 @@
 import { useRef, useState } from "react";
 import { useTopbar } from "../../context/useTopbar";
 import { usePortal } from "../../context/PortalContext";
-import { Badge } from "../../components/common/Badge";
-import { ProgressBar } from "../../components/common/ProgressBar";
-import { useKpis, KPI_STATUS } from "../../api/kpis";
-import { todayKey } from "../../lib/dailyReport";
+import { useKpis, KPI_STATUS, type KpiStatus } from "../../api/kpis";
+import { todayKey, shiftDay } from "../../lib/dailyReport";
 import { toAr } from "../../../lib/format";
 import { cn } from "@/lib/utils";
-import { NdAlert, NdSkeleton } from "@/redesign/components";
+import { NdAlert, NdBadge, NdEmpty, NdGoalRing, NdProgress, NdSegmented, NdSkeleton } from "@/redesign/components";
 
 /** Token text colour per status (the shared status map carries raw hex). */
 const KPI_TEXT: Record<string, string> = {
@@ -16,6 +14,17 @@ const KPI_TEXT: Record<string, string> = {
   below: "text-danger",
   nodata: "text-muted-foreground",
 };
+
+/** Bar colour per status (token variants of NdProgress). */
+const KPI_BAR: Record<KpiStatus, "brand" | "gold" | "success" | "danger"> = {
+  achieved: "success",
+  near: "gold",
+  below: "danger",
+  nodata: "brand",
+};
+
+/** Period presets; they only set the existing from/to. */
+type Preset = "month" | "prev" | "custom";
 
 /**
  * «مؤشرات الأداء» — this month's indicators, computed by the server from real
@@ -27,6 +36,7 @@ export function AdminKpis() {
   const today = todayKey();
   const [from, setFrom] = useState(`${today.slice(0, 7)}-01`);
   const [to, setTo] = useState(today);
+  const [preset, setPreset] = useState<Preset>("month");
   const { data: kpis = [], isLoading, error } = useKpis(genderScope, { from, to });
   const reportRef = useRef<HTMLDivElement>(null);
   const [exporting, setExporting] = useState(false);
@@ -64,59 +74,137 @@ export function AdminKpis() {
     below: kpis.filter((k) => k.status === "below").length,
   };
 
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const prevEnd = shiftDay(monthStart, -1);
+  const presetRange: Record<Exclude<Preset, "custom">, [string, string]> = {
+    month: [monthStart, today],
+    prev: [`${prevEnd.slice(0, 7)}-01`, prevEnd],
+  };
+  function pickPreset(v: string) {
+    const p = v as Preset;
+    setPreset(p);
+    if (p !== "custom") {
+      setFrom(presetRange[p][0]);
+      setTo(presetRange[p][1]);
+    }
+  }
+  const nodata = kpis.length - counts.achieved - counts.near - counts.below;
+  const ready = !isLoading && !error;
+
   return (
     <>
-      <div className="card flex flex-wrap items-center gap-x-4 gap-y-2.5">
-        <label className="inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground max-sm:w-full">من <input className="form-input min-w-0 flex-1 sm:w-40! sm:flex-none" type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
-        <label className="inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground max-sm:w-full">إلى <input className="form-input min-w-0 flex-1 sm:w-40! sm:flex-none" type="date" value={to} min={from} max={today} onChange={(e) => e.target.value && setTo(e.target.value)} /></label>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-border bg-card p-3 sm:p-4">
+        <span className="inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground">
+          <i className="ti ti-calendar" /> الفترة
+        </span>
+        <NdSegmented
+          value={preset}
+          onChange={pickPreset}
+          options={[
+            { value: "month", label: "هذا الشهر" },
+            { value: "prev", label: "الشهر الماضي" },
+            { value: "custom", label: "مخصص" },
+          ]}
+        />
+        {preset === "custom" && (
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2.5 max-sm:w-full">
+            <label className="inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground max-sm:w-full">من <input className="form-input min-w-0 flex-1 sm:w-40! sm:flex-none" type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
+            <label className="inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground max-sm:w-full">إلى <input className="form-input min-w-0 flex-1 sm:w-40! sm:flex-none" type="date" value={to} min={from} max={today} onChange={(e) => e.target.value && setTo(e.target.value)} /></label>
+          </div>
+        )}
       </div>
+
       <div ref={reportRef} className="flex flex-col gap-5 bg-background">
-      <h3 className="text-base font-extrabold">مؤشرات الأداء من {from} إلى {to}</h3>
-      {!isLoading && !error && kpis.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-bold text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-success" /> محقق {toAr(counts.achieved)}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-gold-400" /> قريب من الهدف {toAr(counts.near)}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-danger" /> دون الهدف {toAr(counts.below)}</span>
-          <span className="text-xs font-medium sm:ms-auto">تُحسب تلقائياً من الحضور والتقييمات والتقارير في الفترة المختارة</span>
-        </div>
-      )}
+        <h3 className="text-base font-extrabold">مؤشرات الأداء من {from} إلى {to}</h3>
 
-      {error && <NdAlert tone="danger">تعذّر تحميل المؤشرات</NdAlert>}
+        {error && <NdAlert tone="danger">تعذّر تحميل المؤشرات</NdAlert>}
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-        {isLoading
-          ? [0, 1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5" aria-hidden="true">
-                <NdSkeleton className="h-3.5 w-3/5" />
-                <NdSkeleton className="h-8 w-24" />
-                <NdSkeleton className="h-2 w-full" />
-                <NdSkeleton className="h-3 w-4/5" />
+        {/* Score: indicators achieved out of the total, with the near / below split beside it. */}
+        {isLoading ? (
+          <div className="flex flex-col items-center gap-6 rounded-2xl border border-border bg-card p-6 sm:flex-row" aria-hidden="true">
+            <NdSkeleton className="size-44 rounded-full" />
+            <div className="flex w-full flex-col gap-3">
+              <NdSkeleton className="h-5 w-2/5" />
+              <NdSkeleton className="h-10 w-full" />
+              <NdSkeleton className="h-10 w-full" />
+            </div>
+          </div>
+        ) : ready && kpis.length > 0 ? (
+          <section className="flex min-w-0 flex-col items-center gap-6 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:p-6">
+            <div className="shrink-0">
+              <NdGoalRing value={counts.achieved} target={kpis.length} label="محقق" sub="مؤشر محقق" size={184} />
+            </div>
+            <div className="flex w-full min-w-0 flex-col gap-3">
+              <h4 className="text-lg font-extrabold">
+                {toAr(counts.achieved)} من {toAr(kpis.length)} مؤشرات محققة
+              </h4>
+              <div className="grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-3">
+                {(["achieved", "near", "below"] as const).map((s) => (
+                  <div key={s} className="flex items-center justify-between gap-2 rounded-xl bg-surface-2 px-3.5 py-2.5">
+                    <span className="inline-flex min-w-0 items-center gap-1.5 text-sm font-bold text-muted-foreground">
+                      <i className={cn("ti", KPI_STATUS[s].icon, KPI_TEXT[s])} /> {KPI_STATUS[s].label}
+                    </span>
+                    <b className={cn("text-xl font-extrabold tabular-nums", KPI_TEXT[s])}>{toAr(counts[s])}</b>
+                  </div>
+                ))}
               </div>
-            ))
-          : kpis.map((k) => {
+              {nodata > 0 && (
+                <span className="text-xs font-bold text-muted-foreground">
+                  <i className="ti ti-database-off" /> {KPI_STATUS.nodata.label}: {toAr(nodata)}
+                </span>
+              )}
+              <span className="text-xs font-medium text-muted-foreground">تُحسب تلقائياً من الحضور والتقييمات والتقارير في الفترة المختارة</span>
+            </div>
+          </section>
+        ) : null}
+
+        {/* Indicators: one wide row each — name + hint, actual vs target bar, status. */}
+        {isLoading ? (
+          <div className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-card" aria-hidden="true">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="flex flex-col gap-3 p-5 md:flex-row md:items-center md:gap-6">
+                <div className="flex flex-1 flex-col gap-2">
+                  <NdSkeleton className="h-4 w-3/5" />
+                  <NdSkeleton className="h-3 w-4/5" />
+                </div>
+                <NdSkeleton className="h-2 w-full md:w-64" />
+                <NdSkeleton className="h-6 w-20 rounded-full" />
+              </div>
+            ))}
+          </div>
+        ) : ready && kpis.length === 0 ? (
+          <div className="rounded-2xl border border-border bg-card">
+            <NdEmpty icon="ti-target-off">لا توجد مؤشرات لهذه الفترة</NdEmpty>
+          </div>
+        ) : ready ? (
+          <div className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
+            {kpis.map((k) => {
               const st = KPI_STATUS[k.status];
               return (
-                <section key={k._id} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-5">
-                  <header className="flex items-start justify-between gap-3">
-                    <h3 className="min-w-0 text-[15px] font-extrabold leading-relaxed">{k.indicator}</h3>
-                    <span className="shrink-0 whitespace-nowrap">
-                      <Badge tone={st.tone}>
-                        <i className={`ti ${st.icon}`} /> {st.label}
-                      </Badge>
-                    </span>
-                  </header>
-                  <div className="flex flex-wrap items-baseline gap-2.5">
-                    <b className={cn("text-3xl font-extrabold leading-none tabular-nums", KPI_TEXT[k.status])}>{k.actual}</b>
-                    <span className="text-sm font-semibold text-muted-foreground">المستهدف {k.target}</span>
+                <section key={k._id} className="flex min-w-0 flex-col gap-3 p-4 sm:p-5 md:flex-row md:items-center md:gap-6">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <h3 className="text-[15px] font-extrabold leading-relaxed">{k.indicator}</h3>
+                    <p className="flex gap-1.5 text-xs leading-6 text-muted-foreground">
+                      <i className="ti ti-info-circle mt-1" /> {k.hint}
+                    </p>
                   </div>
-                  <ProgressBar pct={k.progress} />
-                  <p className="flex gap-1.5 text-xs leading-6 text-muted-foreground">
-                    <i className="ti ti-info-circle mt-1" /> {k.hint}
-                  </p>
+                  <div className="flex w-full min-w-0 flex-col gap-2 md:w-72 md:shrink-0">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <b className={cn("text-2xl font-extrabold leading-none tabular-nums", KPI_TEXT[k.status])}>{k.actual}</b>
+                      <span className="text-xs font-semibold text-muted-foreground">المستهدف {k.target}</span>
+                    </div>
+                    <NdProgress pct={k.progress} variant={KPI_BAR[k.status]} />
+                  </div>
+                  <span className="shrink-0 whitespace-nowrap md:w-36 md:text-end">
+                    <NdBadge tone={st.tone}>
+                      <i className={`ti ${st.icon}`} /> {st.label}
+                    </NdBadge>
+                  </span>
                 </section>
               );
             })}
-      </div>
+          </div>
+        ) : null}
       </div>
     </>
   );

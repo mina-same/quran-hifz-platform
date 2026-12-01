@@ -4834,3 +4834,4 @@
 | 16:38 | Created quran-hifz/src/quran/pages/admin/AdminGradeChanges.tsx | — | ~1149 |
 | 16:39 | Created quran-hifz-mobile/app/(portal)/admin/gradechanges.tsx | — | ~1777 |
 | 13:29 | Redesign: new brand (burgundy/gold, Almarai) component library on shadcn+Tailwind in quran-hifz/src/redesign; preview routes /components and /components/landing; tokens scoped via html:has(.nd-root); branch new-design | quran-hifz/src/redesign/*, src/routes/components*.tsx | committed 2af3b2b | ~0 |
+| 00:22 | redesign #reports: PromoReportSection 3-step layout (type cards, preview+charts, export PDF); download() untouched | quran-hifz/src/quran/components/common/PromoReportSection.tsx | tsc ok (2 pre-existing) | ~6k |
