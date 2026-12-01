@@ -73,8 +73,8 @@ export function NdLeaderboard({
 export type NdHonorRow = { id: string; name: string; subtitle?: string; display: string };
 const PODIUM = [
   { icon: "ti-crown", h: "h-28", step: "bg-gradient-to-b from-burgundy-600 to-burgundy-800 text-gold-300 dark:from-gold-400 dark:to-gold-600 dark:text-black" },
-  { icon: "ti-medal", h: "h-20", step: "bg-gradient-to-b from-gold-200 to-gold-100 text-gold-700 dark:from-[#3a3a3d] dark:to-[#2c2c2f] dark:text-gold-300" },
-  { icon: "ti-medal-2", h: "h-14", step: "bg-gradient-to-b from-gold-200 to-gold-100 text-gold-700 dark:from-[#3a3a3d] dark:to-[#2c2c2f] dark:text-gold-300" },
+  { icon: "ti-medal", h: "h-20", step: "bg-gradient-to-b from-gold-200 to-gold-100 text-gold-700 dark:from-[#4a2d35] dark:to-[#33202a] dark:text-gold-300" },
+  { icon: "ti-medal-2", h: "h-14", step: "bg-gradient-to-b from-gold-200 to-gold-100 text-gold-700 dark:from-[#4a2d35] dark:to-[#33202a] dark:text-gold-300" },
 ];
 
 export function NdHonorBoard({ rows, emptyText = "لا توجد بيانات كافية بعد" }: { rows: NdHonorRow[]; emptyText?: string }) {

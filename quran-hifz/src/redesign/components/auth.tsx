@@ -1,25 +1,35 @@
 import { useState } from "react";
-import type { FormEvent } from "react";
-import { cn } from "@/lib/utils";
+import type { FormEvent, ReactNode } from "react";
 import { Label } from "@/components/ui/label";
-import { NdAlert, NdButton, NdLogo, Ti } from "./primitives";
+import { NdAlert, NdButton, Ti } from "./primitives";
 import { NdIconInput, NdOtp, NdPasswordInput } from "./inputs";
 import { NdCheckbox } from "./forms";
 
 /*
  * Login (replaces pages/LoginPage.tsx + components/LoginIntro.tsx).
- * Same fields and validation messages as the live page. Split screen on
- * desktop: form on the start side, brand panel on the end side; on phones the
- * form comes first because signing in is why the visitor is here.
+ * Same fields and validation messages as the live page.
+ *
+ * One focal point: a single card topped by the mihrab arch from the logo,
+ * centred on the deep brand surface. The arch peak holds the symbol; nothing
+ * else on the page competes with the form.
  */
 
-const INTRO = [
-  { icon: "ti-book-2", title: "حفظ القرآن الكريم نور لحياتك", desc: "نساعدك على حفظ كتاب الله وتدبره خطوة بخطوة بإذن الله." },
-  { icon: "ti-calendar-check", title: "متابعة يومية وتشجيع مستمر", desc: "خطط يومية مرنة، وإحصائيات تساعدك على الاستمرار وتحقيق أهدافك." },
-  { icon: "ti-users", title: "اجعل القرآن جزءاً من يومك", desc: "منصة تجمع لك الأدوات والمجتمع لتعيش رحلة حفظ مميزة." },
+const TRUST = [
+  { icon: "ti-calendar-check", text: "متابعة يومية" },
+  { icon: "ti-report-analytics", text: "تقارير فورية" },
+  { icon: "ti-shield-lock", text: "حساب آمن" },
 ];
 
 export type NdLoginStage = "login" | "otp" | "forgot";
+
+function StageHead({ title, sub }: { title: string; sub: ReactNode }) {
+  return (
+    <div className="text-center">
+      <h1 className="text-2xl leading-tight font-extrabold sm:text-[26px]">{title}</h1>
+      <p className="mt-2 text-sm leading-7 text-muted-foreground">{sub}</p>
+    </div>
+  );
+}
 
 export function NdLoginPage({
   onLogin,
@@ -58,104 +68,116 @@ export function NdLoginPage({
     }
   }
 
+  const iconBtn = "grid size-10 place-items-center rounded-xl text-lg text-gold-200 transition-colors hover:bg-white/10";
+
   return (
-    <div className="grid grid-cols-1 min-h-[100svh] bg-background lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-      {/* Form side */}
-      <div className="flex flex-col px-5 py-6 sm:px-10">
-        <div className="flex items-center justify-between">
-          {onBack ? (
-            <NdButton variant="ghost" size="sm" icon="ti-arrow-right" onClick={onBack}>العودة</NdButton>
-          ) : <span />}
-          {onToggleTheme && <NdButton variant="ghost" size="sm" iconOnly icon={dark ? "ti-sun" : "ti-moon"} aria-label="تبديل المظهر" onClick={onToggleTheme} />}
-        </div>
+    <div className="relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-deeper text-gold-50">
+      {/* brand surface: pattern + one soft glow behind the card */}
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[url(/brand/pattern-horizontal.svg)] bg-[length:150px] opacity-[0.06]" />
+      <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-[70%] bg-[radial-gradient(55%_60%_at_50%_30%,var(--nd-deep-glow),transparent)]" />
 
-        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
-          <NdLogo height={56} className="dark:hidden" />
-          <NdLogo height={56} tone="gold" className="hidden dark:block" />
+      <header className="flex items-center justify-between px-4 pt-4 sm:px-8 sm:pt-6">
+        {onBack ? (
+          <button type="button" onClick={onBack} className="inline-flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-bold text-gold-200 transition-colors hover:bg-white/10">
+            <Ti name="ti-arrow-right" className="text-lg" />
+            العودة للرئيسية
+          </button>
+        ) : <span />}
+        {onToggleTheme && (
+          <button type="button" onClick={onToggleTheme} aria-label={dark ? "الوضع النهاري" : "الوضع الليلي"} className={iconBtn}>
+            <Ti name={dark ? "ti-sun" : "ti-moon"} />
+          </button>
+        )}
+      </header>
 
-          {stage === "login" && (
-            <>
-              <h1 className="mt-8 text-[28px] leading-tight font-extrabold">تسجيل الدخول</h1>
-              <p className="mt-2 text-sm text-muted-foreground">أدخل بريدك وكلمة المرور للوصول إلى بوابتك.</p>
-              <form onSubmit={submit} noValidate className="mt-8 flex flex-col gap-5">
-                <div className="flex flex-col gap-1.5" data-invalid={!!errors.email || undefined}>
-                  <Label htmlFor="nd-email" className="text-[13px] font-bold">البريد الإلكتروني</Label>
-                  <NdIconInput id="nd-email" icon="ti-mail" type="email" dir="ltr" autoComplete="email" placeholder="you@example.com" className="text-right" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!errors.email} />
-                  {errors.email && <p className="flex items-center gap-1 text-xs text-danger"><Ti name="ti-alert-circle" />{errors.email}</p>}
-                </div>
-                <div className="flex flex-col gap-1.5" data-invalid={!!errors.password || undefined}>
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="nd-password" className="text-[13px] font-bold">كلمة المرور</Label>
-                    <button type="button" onClick={() => setStage("forgot")} className="text-xs font-bold text-brand hover:underline">نسيت كلمة المرور؟</button>
+      <main className="flex flex-1 flex-col items-center justify-center px-4 pt-6 pb-10 sm:pt-4">
+        {/* the arch card */}
+        <div className="relative w-full max-w-[440px]">
+          {/* gold outline arch sitting just behind the card */}
+          <div
+            aria-hidden
+            className="absolute -inset-2.5 -z-10 border border-gold-400/35"
+            style={{ borderRadius: "50% 50% 28px 28px / 170px 170px 28px 28px" }}
+          />
+          <div
+            className="relative overflow-hidden bg-card text-card-foreground shadow-[0_40px_80px_-30px_rgb(0_0_0/0.55)]"
+            style={{ borderRadius: "50% 50% 22px 22px / 160px 160px 22px 22px" }}
+          >
+            <div className="flex flex-col gap-7 px-6 pt-14 pb-8 sm:px-9">
+              {/* symbol in the arch peak */}
+              <div className="flex flex-col items-center gap-3">
+                <img src="/brand/symbol-color.png" alt="" className="h-16 w-auto dark:hidden" />
+                <img src="/brand/symbol-gold.png" alt="" className="hidden h-16 w-auto dark:block" />
+                <p className="font-quran text-lg text-gold-ink">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+              </div>
+
+              {stage === "login" && (
+                <>
+                  <StageHead title="مرحباً بك" sub="سجّل دخولك إلى المنصة التعليمية لجمعية تحفيظ القرآن بالعماير." />
+                  <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor="nd-email" className="text-[13px] font-bold">البريد الإلكتروني</Label>
+                      <NdIconInput id="nd-email" icon="ti-mail" type="email" dir="ltr" autoComplete="email" placeholder="you@example.com" className="h-12 text-right" value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!errors.email} />
+                      {errors.email && <p className="flex items-center gap-1 text-xs text-danger"><Ti name="ti-alert-circle" />{errors.email}</p>}
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="nd-password" className="text-[13px] font-bold">كلمة المرور</Label>
+                        <button type="button" onClick={() => setStage("forgot")} className="text-xs font-bold text-brand underline-offset-4 hover:underline">نسيت كلمة المرور؟</button>
+                      </div>
+                      <NdPasswordInput id="nd-password" autoComplete="current-password" placeholder="••••••••" className="h-12" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!errors.password} />
+                      {errors.password && <p className="flex items-center gap-1 text-xs text-danger"><Ti name="ti-alert-circle" />{errors.password}</p>}
+                    </div>
+                    <NdCheckbox checked={remember} onChange={setRemember} label="تذكرني على هذا الجهاز" />
+                    {errors.server && <NdAlert tone="danger" icon="ti-shield-x">{errors.server}</NdAlert>}
+                    <NdButton type="submit" size="lg" disabled={busy} icon={busy ? "ti-loader-2 animate-spin" : "ti-login-2"} className="h-12 w-full text-base">
+                      {busy ? "جارٍ التحقق" : "تسجيل الدخول"}
+                    </NdButton>
+                  </form>
+                  <p className="-mt-2 text-center text-xs leading-6 text-muted-foreground">
+                    ليس لديك حساب؟ يُنشئه لك مشرف الحلقة أو إدارة الجمعية.
+                  </p>
+                </>
+              )}
+
+              {stage === "forgot" && (
+                <>
+                  <StageHead title="استعادة كلمة المرور" sub="أدخل بريدك وسنرسل لك رمزاً لإعادة تعيين كلمة المرور." />
+                  <div className="flex flex-col gap-5">
+                    <NdIconInput icon="ti-mail" type="email" dir="ltr" placeholder="you@example.com" className="h-12 text-right" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="البريد الإلكتروني" />
+                    <NdButton size="lg" icon="ti-send" onClick={() => setStage("otp")} className="h-12 w-full text-base">إرسال الرمز</NdButton>
+                    <button type="button" onClick={() => setStage("login")} className="text-sm font-bold text-brand hover:underline">العودة لتسجيل الدخول</button>
                   </div>
-                  <NdPasswordInput id="nd-password" autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} aria-invalid={!!errors.password} />
-                  {errors.password && <p className="flex items-center gap-1 text-xs text-danger"><Ti name="ti-alert-circle" />{errors.password}</p>}
-                </div>
-                <NdCheckbox checked={remember} onChange={setRemember} label="تذكرني على هذا الجهاز" />
-                {errors.server && <NdAlert tone="danger" icon="ti-shield-x">{errors.server}</NdAlert>}
-                <NdButton type="submit" size="lg" disabled={busy} icon={busy ? "ti-loader-2 animate-spin" : "ti-login-2"} className="w-full">
-                  {busy ? "جارٍ التحقق" : "دخول"}
-                </NdButton>
-              </form>
-              <p className="mt-6 text-center text-xs leading-6 text-muted-foreground">
-                ليس لديك حساب؟ يُنشئ حسابك مشرف الحلقة أو إدارة الجمعية.
-              </p>
-            </>
-          )}
+                </>
+              )}
 
-          {stage === "otp" && (
-            <>
-              <h1 className="mt-8 text-[28px] leading-tight font-extrabold">رمز التحقق</h1>
-              <p className="mt-2 text-sm text-muted-foreground">أرسلنا رمزاً من ٦ أرقام إلى جوالك المنتهي بـ ٤٥٦٧.</p>
-              <div className="mt-8 flex flex-col gap-5">
-                <NdOtp value={otp} onChange={setOtp} />
-                <NdButton size="lg" disabled={otp.length < 6} icon="ti-shield-check" className="w-full">تأكيد الرمز</NdButton>
-                <button type="button" onClick={() => setStage("login")} className="text-sm font-bold text-brand hover:underline">العودة لتسجيل الدخول</button>
-              </div>
-            </>
-          )}
-
-          {stage === "forgot" && (
-            <>
-              <h1 className="mt-8 text-[28px] leading-tight font-extrabold">استعادة كلمة المرور</h1>
-              <p className="mt-2 text-sm text-muted-foreground">أدخل بريدك وسنرسل لك رمزاً لإعادة تعيين كلمة المرور.</p>
-              <div className="mt-8 flex flex-col gap-5">
-                <NdIconInput icon="ti-mail" type="email" dir="ltr" placeholder="you@example.com" className="text-right" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="البريد الإلكتروني" />
-                <NdButton size="lg" icon="ti-send" onClick={() => setStage("otp")} className="w-full">إرسال الرمز</NdButton>
-                <button type="button" onClick={() => setStage("login")} className="text-sm font-bold text-brand hover:underline">العودة لتسجيل الدخول</button>
-              </div>
-            </>
-          )}
-        </div>
-
-        <p className="text-center text-[11px] text-muted-foreground">تحت إشراف المركز الوطني لتنمية القطاع غير الربحي برقم (٣٤٥٦)</p>
-      </div>
-
-      {/* Brand side */}
-      <aside className="relative isolate hidden overflow-hidden bg-deeper p-10 text-gold-50 lg:flex lg:flex-col lg:justify-between dark:border-s dark:border-border">
-        <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(70%_50%_at_50%_0%,var(--nd-deep-glow),transparent)]" />
-        <div aria-hidden className="absolute inset-0 -z-10 bg-[url(/brand/pattern-horizontal.svg)] bg-[length:150px] opacity-[0.06]" />
-        <p className="font-quran text-2xl text-gold-300">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-
-        <div className="relative mx-auto w-full max-w-md">
-          <div aria-hidden className="arch-top mx-auto h-56 w-48 rounded-b-none border border-b-0 border-gold-400/40" style={{ borderStartStartRadius: "50% 110px", borderStartEndRadius: "50% 110px" }}>
-            <img src="/brand/symbol-gold.png" alt="" className="mx-auto mt-12 h-28 w-auto" />
+              {stage === "otp" && (
+                <>
+                  <StageHead title="رمز التحقق" sub={<>أرسلنا رمزاً من ٦ أرقام إلى جوالك المنتهي بـ <b dir="ltr">٤٥٦٧</b></>} />
+                  <div className="flex flex-col gap-5">
+                    <NdOtp value={otp} onChange={setOtp} />
+                    <NdButton size="lg" disabled={otp.length < 6} icon="ti-shield-check" className="h-12 w-full text-base">تأكيد الرمز</NdButton>
+                    <p className="text-center text-xs text-muted-foreground">لم يصلك الرمز؟ <button type="button" className="font-bold text-brand hover:underline">أعد الإرسال</button></p>
+                    <button type="button" onClick={() => setStage("login")} className="text-sm font-bold text-brand hover:underline">العودة لتسجيل الدخول</button>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
-          <ul className="mt-10 flex flex-col gap-5">
-            {INTRO.map((it) => (
-              <li key={it.title} className="flex gap-4">
-                <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gold-400/15 text-xl text-gold-300"><Ti name={it.icon} /></span>
-                <span>
-                  <b className="block text-base font-extrabold">{it.title}</b>
-                  <span className="text-sm leading-7 text-gold-50/70">{it.desc}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
         </div>
 
-        <p className={cn("font-quran text-xl leading-loose text-gold-200/90")}>﴿ وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ ﴾</p>
-      </aside>
+        {/* quiet reassurance under the card */}
+        <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-[13px] text-gold-100/75">
+          {TRUST.map((t) => (
+            <li key={t.text} className="flex items-center gap-1.5"><Ti name={t.icon} className="text-base text-gold-400" />{t.text}</li>
+          ))}
+        </ul>
+      </main>
+
+      <footer className="flex flex-col items-center gap-1 px-4 pb-6 text-center">
+        <p className="font-quran text-lg text-gold-300/90">﴿ وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ ﴾</p>
+        <p className="text-[11px] text-gold-100/50">جمعية تحفيظ القرآن الكريم بالعماير · تحت إشراف المركز الوطني لتنمية القطاع غير الربحي برقم (٣٤٥٦)</p>
+      </footer>
     </div>
   );
 }

@@ -72,7 +72,7 @@
   --color-deep: var(--nd-deep);
   --color-deeper: var(--nd-deeper);
   --color-deep-glow: var(--nd-deep-glow);
-  /* chart series — validated (dataviz validate_palette.js): light vs #fff, dark vs #262628 */
+  /* chart series — validated (dataviz validate_palette.js): light vs #fff, dark vs #26171b */
   --color-series-1: var(--nd-series-1);
   --color-series-2: var(--nd-series-2);
   --color-series-3: var(--nd-series-3);
@@ -160,32 +160,32 @@ html:has(.nd-root) {
   background: var(--background);
 }
 
-/* ── Dark: soft charcoal + gold (no burgundy surfaces) ───────── */
+/* ── Dark: wine-black — burgundy mixed into black, gold accents ── */
 html.dark:has(.nd-root) {
-  --background: #1c1c1e;
+  --background: #1b1013;
   --foreground: #f2efe9;
-  --card: #262628;
+  --card: #26171b;
   --card-foreground: #f2efe9;
-  --popover: #2c2c2f;
+  --popover: #2d1b20;
   --popover-foreground: #f2efe9;
   --primary: #c9b183;
-  --primary-foreground: #1c1c1e;
-  --secondary: #34302a;
+  --primary-foreground: #1b1013;
+  --secondary: #3a2a24;
   --secondary-foreground: #e9dcc2;
-  --muted: #2c2c2f;
-  --muted-foreground: #aeaeb2;
-  --accent: #323235;
+  --muted: #2e1d22;
+  --muted-foreground: #bba9a8;
+  --accent: #35222a;
   --accent-foreground: #f2efe9;
   --destructive: #e58b91;
-  --destructive-foreground: #1c1c1e;
-  --border: #3a3a3d;
-  --input: #4a4a4e;
+  --destructive-foreground: #1b1013;
+  --border: #3e2a30;
+  --input: #4d363d;
   --ring: #c9b183;
 
   --nd-brand: #dac8a3;
-  --nd-brand-soft: #34302a;
+  --nd-brand-soft: #3a2229;
   --nd-gold-ink: #dac8a3;
-  --nd-surface-2: #303033;
+  --nd-surface-2: #301e23;
   --nd-success: #8dbb98;
   --nd-success-soft: #22302a;
   --nd-warning: #e0ad5c;
@@ -195,9 +195,9 @@ html.dark:has(.nd-root) {
   --nd-info: #9ab8d6;
   --nd-info-soft: #232d3a;
 
-  --nd-deep: #2a2a2d;
-  --nd-deeper: #161618;
-  --nd-deep-glow: #3a3a3e;
+  --nd-deep: #3d1d26;
+  --nd-deeper: #140a0d;
+  --nd-deep-glow: #4f2430;
 
   --nd-series-1: #d06781;
   --nd-series-2: #c4922c;
@@ -207,7 +207,7 @@ html.dark:has(.nd-root) {
   --nd-seq-2: #8e6e31;
   --nd-seq-3: #b48b3c;
   --nd-seq-4: #dcb66a;
-  --nd-grid: #38383b;
+  --nd-grid: #3e2a30;
 }
 
 html:has(.nd-root) body {
