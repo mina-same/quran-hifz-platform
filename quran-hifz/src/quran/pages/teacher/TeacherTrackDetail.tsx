@@ -657,7 +657,7 @@ export function TeacherTrackDetail() {
   );
   const savedById: Record<string, StudentEval> = {};
   for (const r of savedForDay) {
-    const id = typeof r.student === "string" ? r.student : r.student._id;
+    const id = typeof r.student === "string" ? r.student : (r.student?._id ?? "");
     savedById[id] = {
       attendanceStatus: r.attendanceStatus,
       scores: Object.fromEntries((r.criteria ?? []).map((c) => [c.key, c.value])),
