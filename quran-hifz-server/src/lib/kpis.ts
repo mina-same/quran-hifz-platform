@@ -58,7 +58,7 @@ export function computeKpis(input: {
   reportsSent: Set<string>;
   homework: { status: string }[];
 }): KpiRow[] {
-  const { evals, attendance, reportsSent, homework } = input;
+  const { evals, attendance, reportsSent } = input;
 
   // 1. Attendance (excused days count neither way).
   const counted = attendance.filter((a) => a.status !== 'مستأذن');
@@ -94,16 +94,11 @@ export function computeKpis(input: {
   const reportsPct = daysRecorded.size
     ? Math.round(([...daysRecorded].filter((k) => reportsSent.has(k)).length / daysRecorded.size) * 100) : null;
 
-  // 6. Homework reviewed out of homework due.
-  const homeworkPct = homework.length
-    ? Math.round((homework.filter((h) => h.status === 'مراجع').length / homework.length) * 100) : null;
-
   return [
     row('attendance', 'نسبة الحضور', 'الحاضرون من كل الحصص المسجّلة (الاستئذان لا يُحتسب)', attendancePct, 90, '%'),
     row('avgEval', 'متوسط التقييم اليومي', 'متوسط درجات الطلاب في أيام حضورهم', avgEval, 8, '/10'),
     row('excellent', 'نسبة الطلاب المتميزين', 'من لهم ٥ أيام حضور فأكثر بمتوسط ٩ من ١٠ فأكثر', excellentPct, 30, '%'),
     row('struggling', 'نسبة الطلاب المتعثرين', 'من لهم ٣ أيام فأكثر وغيابهم فوق ٢٥٪ أو متوسطهم دون ٥ من ١٠', strugglingPct, 10, '%', true),
     row('reports', 'نسبة إرسال التقارير اليومية', 'أيام سجّلت فيها الحلقة تقييماً وأُرسل تقريرها', reportsPct, 95, '%'),
-    row('homework', 'نسبة مراجعة الواجبات', 'الواجبات المراجَعة من الواجبات المستحقة', homeworkPct, 85, '%'),
   ];
 }

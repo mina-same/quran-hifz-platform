@@ -33,11 +33,12 @@ type ListResponse = { success: boolean; count: number; data: Kpi[] };
 type SingleResponse = { success: boolean; data: Kpi };
 
 /** This month's indicators for the caller's scope (optionally one gender section). */
-export function useKpis(gender?: GenderScope) {
-  const params = new URLSearchParams({ today: todayKey() });
+export function useKpis(gender?: GenderScope, range?: { from: string; to: string }) {
+  const params = new URLSearchParams({ today: range?.to ?? todayKey() });
+  if (range?.from) params.set("from", range.from);
   if (gender && gender !== "all") params.set("gender", gender);
   return useQuery({
-    queryKey: ["kpis", gender ?? "all", params.get("today")],
+    queryKey: ["kpis", gender ?? "all", params.get("today"), params.get("from")],
     queryFn: () => get<ListResponse>(`/kpis?${params}`).then((r) => r.data),
   });
 }
