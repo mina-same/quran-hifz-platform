@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { useTopbar } from "../../context/useTopbar";
-import { NdSelect } from "@/redesign/components";
+import { NdSelect, NdField, NdInput, NdButton, NdModal } from "@/redesign/components";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Card } from "../../components/common/Card";
 import { Badge } from "../../components/common/Badge";
 import { SkeletonTable } from "../../components/common/Skeleton";
@@ -167,57 +168,66 @@ export function AdminSupervisors() {
         )}
       </Card>
 
-      {/* Add Supervisor Modal */}
-      <Modal open={showAdd} onClose={() => setShowAdd(false)} title="إضافة مشرف جديد" maxWidth={440}>
-        {addError && (
-          <div style={{ color: "#ef4444", fontSize: 13, marginBottom: 14, padding: "8px 12px", background: "#fef2f2", borderRadius: 8 }}>
-            {addError}
+      {/* Add Supervisor Sheet */}
+      <Sheet open={showAdd} onOpenChange={(o) => { if (!o) setShowAdd(false); }}>
+        <SheetContent
+          side="left"
+          dir="rtl"
+          className="flex w-full flex-col gap-0 p-0 sm:max-w-md [&>button:first-child]:right-auto [&>button:first-child]:left-3 [&>button:first-child]:top-3 [&>button:first-child]:grid [&>button:first-child]:size-11 [&>button:first-child]:place-items-center"
+        >
+          <SheetHeader className="border-b border-border px-5 py-4 pe-16 text-start sm:text-start">
+            <SheetTitle className="text-lg font-extrabold">إضافة مشرف جديد</SheetTitle>
+          </SheetHeader>
+
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5">
+            {addError && (
+              <div className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">
+                {addError}
+              </div>
+            )}
+
+            <NdField label={<>الاسم الكامل <span className="text-danger">*</span></>}>
+              {(id) => <NdInput id={id} placeholder="اسم المشرف" value={addForm.name} onChange={(e) => setAddField("name", e.target.value)} />}
+            </NdField>
+            <NdField label={<>البريد الإلكتروني <span className="text-danger">*</span></>}>
+              {(id) => <NdInput id={id} type="email" placeholder="supervisor@example.com" ltr value={addForm.email} onChange={(e) => setAddField("email", e.target.value)} />}
+            </NdField>
+            <NdField label={<>كلمة المرور <span className="text-danger">*</span></>}>
+              {(id) => <NdInput id={id} type="password" placeholder="6 أحرف على الأقل" ltr value={addForm.password} onChange={(e) => setAddField("password", e.target.value)} />}
+            </NdField>
+            <NdField
+              label={<>النطاق <span className="text-danger">*</span></>}
+              hint="هذا النطاق ثابت ولا يمكن تغييره بعد إنشاء الحساب"
+            >
+              {(id) => (
+                <NdSelect
+                  id={id}
+                  value={addForm.gender}
+                  onChange={(v) => setAddField("gender", v as AddForm["gender"])}
+                  options={[
+                    { value: "male", label: "بنين" },
+                    { value: "female", label: "بنات" },
+                  ]}
+                />
+              )}
+            </NdField>
           </div>
-        )}
-        <div className="form-grid-2">
-          <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-            <label className="form-label">الاسم الكامل <span>*</span></label>
-            <input className="form-input" placeholder="اسم المشرف" value={addForm.name} onChange={(e) => setAddField("name", e.target.value)} />
+
+          <div className="flex gap-2.5 border-t border-border bg-surface-2 px-5 py-4">
+            <NdButton
+              icon="ti-check"
+              className="h-11 flex-1"
+              onClick={handleCreate}
+              disabled={createSupervisor.isPending}
+            >
+              {createSupervisor.isPending ? "جارٍ الإنشاء..." : "إنشاء الحساب"}
+            </NdButton>
+            <NdButton variant="outline" className="h-11" onClick={() => setShowAdd(false)}>
+              إلغاء
+            </NdButton>
           </div>
-          <div className="form-group">
-            <label className="form-label">البريد الإلكتروني <span>*</span></label>
-            <input className="form-input" type="email" placeholder="supervisor@example.com" dir="ltr" value={addForm.email} onChange={(e) => setAddField("email", e.target.value)} />
-          </div>
-          <div className="form-group">
-            <label className="form-label">كلمة المرور <span>*</span></label>
-            <input className="form-input" type="password" placeholder="6 أحرف على الأقل" dir="ltr" value={addForm.password} onChange={(e) => setAddField("password", e.target.value)} />
-          </div>
-          <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-            <label className="form-label" htmlFor="supervisor-gender">النطاق <span>*</span></label>
-            <NdSelect
-              id="supervisor-gender"
-              value={addForm.gender}
-              onChange={(v) => setAddField("gender", v as AddForm["gender"])}
-              options={[
-                { value: "male", label: "بنين" },
-                { value: "female", label: "بنات" },
-              ]}
-            />
-            <small style={{ fontSize: 11, color: "var(--text3)" }}>
-              هذا النطاق ثابت ولا يمكن تغييره بعد إنشاء الحساب
-            </small>
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-          <button
-            className="topbar-btn btn-primary"
-            style={{ flex: 1, justifyContent: "center", padding: 10 }}
-            onClick={handleCreate}
-            disabled={createSupervisor.isPending}
-          >
-            <i className="ti ti-check" />
-            {createSupervisor.isPending ? "جارٍ الإنشاء..." : "إنشاء الحساب"}
-          </button>
-          <button className="topbar-btn btn-ghost" style={{ padding: "10px 20px" }} onClick={() => setShowAdd(false)}>
-            إلغاء
-          </button>
-        </div>
-      </Modal>
+        </SheetContent>
+      </Sheet>
 
       {/* Credentials Success Modal */}
       <Modal open={!!credentials} onClose={() => setCredentials(null)} maxWidth={400}>
@@ -248,29 +258,35 @@ export function AdminSupervisors() {
       </Modal>
 
       {/* Delete Confirmation */}
-      <Modal open={!!deleteItem} onClose={() => setDeleteItem(null)} maxWidth={360}>
-        <div style={{ textAlign: "center", marginBottom: 20 }}>
-          <i className="ti ti-alert-triangle" style={{ fontSize: 40, color: "#ef4444", display: "block" }} />
-          <h3 style={{ margin: "12px 0 6px", fontSize: 16 }}>حذف المشرف</h3>
-          <p style={{ margin: 0, fontSize: 13, color: "var(--text2)" }}>
+      <NdModal
+        open={!!deleteItem}
+        onClose={() => setDeleteItem(null)}
+        maxWidth={360}
+        footer={
+          <div className="flex w-full gap-2.5">
+            <NdButton
+              variant="danger"
+              icon="ti-trash"
+              className="h-11 flex-1"
+              onClick={handleDelete}
+              disabled={deleteSupervisor.isPending}
+            >
+              {deleteSupervisor.isPending ? "جارٍ الحذف..." : "حذف نهائياً"}
+            </NdButton>
+            <NdButton variant="outline" className="h-11" onClick={() => setDeleteItem(null)}>
+              إلغاء
+            </NdButton>
+          </div>
+        }
+      >
+        <div className="text-center">
+          <i className="ti ti-alert-triangle block text-[40px] text-danger" />
+          <h3 className="mt-3 mb-1.5 text-base font-bold">حذف المشرف</h3>
+          <p className="m-0 text-[13px] text-muted-foreground">
             سيتم حذف حساب المشرف "{deleteItem?.name}" نهائياً. هذا الإجراء لا يمكن التراجع عنه.
           </p>
         </div>
-        <div style={{ display: "flex", gap: 10 }}>
-          <button
-            className="topbar-btn btn-primary"
-            style={{ flex: 1, justifyContent: "center", background: "#ef4444", padding: 10 }}
-            onClick={handleDelete}
-            disabled={deleteSupervisor.isPending}
-          >
-            <i className="ti ti-trash" />
-            {deleteSupervisor.isPending ? "جارٍ الحذف..." : "حذف نهائياً"}
-          </button>
-          <button className="topbar-btn btn-ghost" style={{ padding: "10px 20px" }} onClick={() => setDeleteItem(null)}>
-            إلغاء
-          </button>
-        </div>
-      </Modal>
+      </NdModal>
     </>
   );
 }
