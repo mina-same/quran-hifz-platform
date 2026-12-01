@@ -6,8 +6,6 @@ import { AR_LOCALE } from "@/lib/format";
 import { useTableControls } from "../../lib/useTableControls";
 import { Pagination } from "./Pagination";
 import { SortTh, TableToolbar, TableFilter } from "./TableTools";
-import { SkeletonTable } from "./Skeleton";
-import { NdEmpty } from "@/redesign/components";
 
 function pointLabel(p?: RangePoint) {
   return p ? `${surahName(p.surahNumber)} : ${p.ayah}` : "—";
@@ -33,11 +31,13 @@ export function OpenWardLog({ planId, studentId }: { planId: string; studentId?:
   const types = [...new Set(data.map((e) => e.type))];
 
   if (isLoading) {
-    return <SkeletonTable rows={4} cols={showStudent ? 6 : 5} />;
+    return <p style={{ margin: "20px 0", fontSize: 13, color: "var(--text3)", textAlign: "center" }}>جارٍ التحميل…</p>;
   }
   if (data.length === 0) {
     return (
-      <NdEmpty icon="ti-notebook">لم يُسجَّل أي ورد بعد — يُسجَّل من شاشة الحضور والتقييم.</NdEmpty>
+      <p style={{ margin: "20px 0", fontSize: 13, color: "var(--text3)", textAlign: "center" }}>
+        لم يُسجَّل أي ورد بعد — يُسجَّل من شاشة الحضور والتقييم.
+      </p>
     );
   }
   return (
@@ -75,7 +75,7 @@ export function OpenWardLog({ planId, studentId }: { planId: string; studentId?:
               {showStudent && <td>{studentName(e)}</td>}
               <td><Badge tone={e.type === "حفظ" ? "green" : "gold"}>{e.type}</Badge></td>
               {e.status === "none" ? (
-                <td colSpan={3} className="text-muted-foreground">لم يُسمِّع</td>
+                <td colSpan={3} style={{ color: "var(--text3)" }}>لم يُسمِّع</td>
               ) : (
                 <>
                   <td>{pointLabel(e.from)}</td>

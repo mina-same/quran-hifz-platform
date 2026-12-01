@@ -6,7 +6,7 @@ import { useTopbar } from "../../context/useTopbar";
 import { useAuth } from "../../context/AuthContext";
 import { Card } from "../../components/common/Card";
 import { Alert } from "../../components/common/Alert";
-import { NdButton, NdField, NdInput, NdSkeleton } from "@/redesign/components";
+import { Skeleton } from "../../components/common/Skeleton";
 import { useMe, useUpdateProfile, useChangePassword } from "../../api/account";
 import { ApiError } from "../../../lib/api";
 
@@ -27,8 +27,9 @@ const passwordSchema = z
   });
 type PasswordForm = z.infer<typeof passwordSchema>;
 
-function Req() {
-  return <span className="text-danger">*</span>;
+function FieldError({ msg }: { msg?: string }) {
+  if (!msg) return null;
+  return <div style={{ color: "var(--red, #c0392b)", fontSize: 12, marginTop: 4 }}>{msg}</div>;
 }
 
 export function AccountSettings() {
@@ -87,69 +88,94 @@ export function AccountSettings() {
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
         <Card icon="ti-id-badge" title="البيانات الشخصية">
-          <div className="flex flex-col gap-4">
-            <NdSkeleton className="h-11" />
-            <NdSkeleton className="h-11" />
-          </div>
+          <Skeleton height={38} style={{ marginBottom: 14 }} />
+          <Skeleton height={38} />
         </Card>
         <Card icon="ti-lock" title="تغيير كلمة المرور">
-          <div className="flex flex-col gap-4">
-            <NdSkeleton className="h-11" />
-            <NdSkeleton className="h-11" />
-            <NdSkeleton className="h-11" />
-          </div>
+          <Skeleton height={38} style={{ marginBottom: 14 }} />
+          <Skeleton height={38} style={{ marginBottom: 14 }} />
+          <Skeleton height={38} />
         </Card>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+    <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
       <Card icon="ti-id-badge" title="البيانات الشخصية">
-        <form onSubmit={handleProfileSubmit(onProfileSubmit)} noValidate className="flex flex-col gap-4">
-          <NdField label="البريد الإلكتروني">
-            {(id) => <NdInput id={id} value={me?.email ?? ""} disabled ltr />}
-          </NdField>
-          <NdField label={<>الاسم الكامل <Req /></>} error={profileErrors.name?.message}>
-            {(id) => <NdInput id={id} aria-invalid={!!profileErrors.name} {...registerProfile("name")} />}
-          </NdField>
+        <form onSubmit={handleProfileSubmit(onProfileSubmit)} noValidate>
+          <div className="form-group">
+            <label className="form-label">البريد الإلكتروني</label>
+            <input className="form-input" value={me?.email ?? ""} disabled dir="ltr" />
+          </div>
+          <div className="form-group">
+            <label className="form-label">الاسم الكامل <span>*</span></label>
+            <input className="form-input" {...registerProfile("name")} />
+            <FieldError msg={profileErrors.name?.message} />
+          </div>
 
-          <NdButton type="submit" size="lg" icon="ti-device-floppy" className="mt-1 w-full" disabled={profileSubmitting}>
+          <button
+            type="submit"
+            className="topbar-btn btn-primary"
+            style={{ width: "100%", justifyContent: "center", padding: 11, marginTop: 6 }}
+            disabled={profileSubmitting}
+          >
+            <i className="ti ti-device-floppy" />
             {profileSubmitting ? "جارٍ الحفظ..." : "حفظ الاسم"}
-          </NdButton>
+          </button>
 
           {profileSaved && (
-            <Alert tone="success" icon="ti-circle-check">تم تحديث الاسم بنجاح</Alert>
+            <div style={{ marginTop: 12 }}>
+              <Alert tone="success" icon="ti-circle-check">تم تحديث الاسم بنجاح</Alert>
+            </div>
           )}
           {updateProfile.isError && (
-            <Alert tone="warning">{(updateProfile.error as ApiError).message}</Alert>
+            <div style={{ marginTop: 12 }}>
+              <Alert tone="warning">{(updateProfile.error as ApiError).message}</Alert>
+            </div>
           )}
         </form>
       </Card>
 
       <Card icon="ti-lock" title="تغيير كلمة المرور">
-        <form onSubmit={handlePasswordSubmit(onPasswordSubmit)} noValidate className="flex flex-col gap-4">
-          <NdField label={<>كلمة المرور الحالية <Req /></>} error={passwordErrors.currentPassword?.message}>
-            {(id) => <NdInput id={id} type="password" ltr aria-invalid={!!passwordErrors.currentPassword} {...registerPassword("currentPassword")} />}
-          </NdField>
-          <NdField label={<>كلمة المرور الجديدة <Req /></>} error={passwordErrors.newPassword?.message}>
-            {(id) => <NdInput id={id} type="password" ltr placeholder="٦ أحرف على الأقل" aria-invalid={!!passwordErrors.newPassword} {...registerPassword("newPassword")} />}
-          </NdField>
-          <NdField label={<>تأكيد كلمة المرور الجديدة <Req /></>} error={passwordErrors.confirmPassword?.message}>
-            {(id) => <NdInput id={id} type="password" ltr aria-invalid={!!passwordErrors.confirmPassword} {...registerPassword("confirmPassword")} />}
-          </NdField>
+        <form onSubmit={handlePasswordSubmit(onPasswordSubmit)} noValidate>
+          <div className="form-group">
+            <label className="form-label">كلمة المرور الحالية <span>*</span></label>
+            <input className="form-input" type="password" dir="ltr" {...registerPassword("currentPassword")} />
+            <FieldError msg={passwordErrors.currentPassword?.message} />
+          </div>
+          <div className="form-group">
+            <label className="form-label">كلمة المرور الجديدة <span>*</span></label>
+            <input className="form-input" type="password" dir="ltr" placeholder="٦ أحرف على الأقل" {...registerPassword("newPassword")} />
+            <FieldError msg={passwordErrors.newPassword?.message} />
+          </div>
+          <div className="form-group">
+            <label className="form-label">تأكيد كلمة المرور الجديدة <span>*</span></label>
+            <input className="form-input" type="password" dir="ltr" {...registerPassword("confirmPassword")} />
+            <FieldError msg={passwordErrors.confirmPassword?.message} />
+          </div>
 
-          <NdButton type="submit" size="lg" icon="ti-key" className="mt-1 w-full" disabled={passwordSubmitting}>
+          <button
+            type="submit"
+            className="topbar-btn btn-primary"
+            style={{ width: "100%", justifyContent: "center", padding: 11, marginTop: 6 }}
+            disabled={passwordSubmitting}
+          >
+            <i className="ti ti-key" />
             {passwordSubmitting ? "جارٍ التغيير..." : "تغيير كلمة المرور"}
-          </NdButton>
+          </button>
 
           {passwordSaved && (
-            <Alert tone="success" icon="ti-circle-check">تم تغيير كلمة المرور بنجاح</Alert>
+            <div style={{ marginTop: 12 }}>
+              <Alert tone="success" icon="ti-circle-check">تم تغيير كلمة المرور بنجاح</Alert>
+            </div>
           )}
           {changePassword.isError && (
-            <Alert tone="warning">{(changePassword.error as ApiError).message}</Alert>
+            <div style={{ marginTop: 12 }}>
+              <Alert tone="warning">{(changePassword.error as ApiError).message}</Alert>
+            </div>
           )}
         </form>
       </Card>

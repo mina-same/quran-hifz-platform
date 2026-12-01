@@ -5,16 +5,6 @@ import { ProgressBar } from "../../components/common/ProgressBar";
 import { useKpis, KPI_STATUS } from "../../api/kpis";
 import { downloadCsv } from "../../../lib/csv";
 import { toAr } from "../../../lib/format";
-import { cn } from "@/lib/utils";
-import { NdAlert, NdSkeleton } from "@/redesign/components";
-
-/** Token text colour per status (the shared status map carries raw hex). */
-const KPI_TEXT: Record<string, string> = {
-  achieved: "text-success",
-  near: "text-gold-ink",
-  below: "text-danger",
-  nodata: "text-muted-foreground",
-};
 
 /**
  * «مؤشرات الأداء» — this month's indicators, computed by the server from real
@@ -48,52 +38,50 @@ export function AdminKpis() {
   };
 
   return (
-    <>
+    <div className="kp-page">
       {!isLoading && !error && kpis.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-bold text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-success" /> محقق {toAr(counts.achieved)}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-gold-400" /> قريب من الهدف {toAr(counts.near)}</span>
-          <span className="inline-flex items-center gap-1.5"><span className="size-2.5 rounded-full bg-danger" /> دون الهدف {toAr(counts.below)}</span>
-          <span className="text-xs font-medium sm:ms-auto">تُحسب تلقائياً من الحضور والتقييمات والتقارير منذ بداية الشهر</span>
-        </div>
+        <p className="kp-summary">
+          <span className="kp-dot achieved" /> محقق {toAr(counts.achieved)}
+          <span className="kp-dot near" /> قريب من الهدف {toAr(counts.near)}
+          <span className="kp-dot below" /> دون الهدف {toAr(counts.below)}
+          <span className="kp-note">تُحسب تلقائياً من الحضور والتقييمات والتقارير منذ بداية الشهر</span>
+        </p>
       )}
 
-      {error && <NdAlert tone="danger">تعذّر تحميل المؤشرات</NdAlert>}
+      {error && <div className="card kp-error">تعذّر تحميل المؤشرات</div>}
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="kp-grid">
         {isLoading
           ? [0, 1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5" aria-hidden="true">
-                <NdSkeleton className="h-3.5 w-3/5" />
-                <NdSkeleton className="h-8 w-24" />
-                <NdSkeleton className="h-2 w-full" />
-                <NdSkeleton className="h-3 w-4/5" />
+              <div key={i} className="card kp-card" aria-hidden="true">
+                <span className="skl" style={{ width: "60%", height: 14 }} />
+                <span className="skl" style={{ width: 90, height: 34 }} />
+                <span className="skl" style={{ width: "100%", height: 8 }} />
+                <span className="skl" style={{ width: "80%", height: 12 }} />
               </div>
             ))
           : kpis.map((k) => {
               const st = KPI_STATUS[k.status];
               return (
-                <section key={k._id} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-border bg-card p-5">
-                  <header className="flex items-start justify-between gap-3">
-                    <h3 className="min-w-0 text-[15px] font-extrabold leading-relaxed">{k.indicator}</h3>
-                    <span className="shrink-0 whitespace-nowrap">
-                      <Badge tone={st.tone}>
-                        <i className={`ti ${st.icon}`} /> {st.label}
-                      </Badge>
-                    </span>
+                <section key={k._id} className={`card kp-card ${k.status}`}>
+                  <header className="kp-head">
+                    <h3>{k.indicator}</h3>
+                    <Badge tone={st.tone}>
+                      <i className={`ti ${st.icon}`} /> {st.label}
+                    </Badge>
                   </header>
-                  <div className="flex flex-wrap items-baseline gap-2.5">
-                    <b className={cn("text-3xl font-extrabold leading-none tabular-nums", KPI_TEXT[k.status])}>{k.actual}</b>
-                    <span className="text-sm font-semibold text-muted-foreground">المستهدف {k.target}</span>
+                  <div className="kp-values">
+                    <b style={{ color: st.color }}>{k.actual}</b>
+                    <span>المستهدف {k.target}</span>
                   </div>
                   <ProgressBar pct={k.progress} />
-                  <p className="flex gap-1.5 text-xs leading-6 text-muted-foreground">
-                    <i className="ti ti-info-circle mt-1" /> {k.hint}
+                  <p className="kp-hint">
+                    <i className="ti ti-info-circle" /> {k.hint}
                   </p>
                 </section>
               );
             })}
       </div>
-    </>
+    </div>
   );
 }

@@ -130,10 +130,10 @@ export function ParentAttendance() {
                         <td>
                           <Badge tone={STATUS_TONE[r.status] ?? "green"}>{r.status}</Badge>
                         </td>
-                        <td className="font-bold text-brand tabular-nums">
+                        <td style={{ fontWeight: 700, color: "var(--green)" }}>
                           {evalForDay ? `${evalForDay.total}/10` : "—"}
                         </td>
-                        <td className="text-xs text-muted-foreground">
+                        <td style={{ fontSize: 12, color: "var(--text2)" }}>
                           {(r as { note?: string }).note ?? "—"}
                         </td>
                       </tr>
@@ -141,7 +141,7 @@ export function ParentAttendance() {
                   })}
                   {rows.length > 0 && t.total === 0 && (
                     <tr>
-                      <td colSpan={6} className="p-6 text-center text-muted-foreground">
+                      <td colSpan={6} style={{ textAlign: "center", color: "var(--text3)", padding: 24 }}>
                         لا توجد نتائج مطابقة لبحثك
                       </td>
                     </tr>

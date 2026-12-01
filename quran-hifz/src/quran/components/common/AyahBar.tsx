@@ -1,5 +1,3 @@
-import { NdAyahBar } from "@/redesign/components";
-
 export function AyahBar() {
-  return <NdAyahBar />;
+  return <div className="ayah-bar">﴿ وَلَقَدْ يَسَّرْنَا الْقُرْآنَ لِلذِّكْرِ فَهَلْ مِن مُّدَّكِرٍ ﴾</div>;
 }

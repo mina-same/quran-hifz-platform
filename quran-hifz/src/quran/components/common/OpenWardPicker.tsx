@@ -48,7 +48,7 @@ export function OpenWardPicker({
   const spansSurahs = value?.status === "recorded" && value.from.surahNumber !== value.to.surahNumber;
 
   return (
-    <div className="mb-2.5 min-w-0 rounded-xl border border-dashed border-border bg-card px-3 py-2.5">
+    <div style={{ border: "1px dashed var(--border)", borderRadius: 10, padding: "10px 12px", marginBottom: 10 }}>
       <label style={{ fontSize: 11, fontWeight: 700, color: "var(--text2)", display: "block", marginBottom: 6 }}>
         <i className="ti ti-pencil" style={{ marginLeft: 4, color: "var(--green)" }} /> ماذا حفظ الطالب اليوم؟
         {showType && (
@@ -72,7 +72,7 @@ export function OpenWardPicker({
       )}
 
       {!value && !disabled && (
-        <div className="mt-1.5 text-[11px] text-warning">
+        <div style={{ fontSize: 11, color: "#b45309", marginTop: 6 }}>
           <i className="ti ti-alert-circle" style={{ marginLeft: 3 }} />
           حدّد المقطع أو اختر «لم يُسمِّع اليوم» قبل الحفظ
         </div>
@@ -100,7 +100,7 @@ export function OpenWardPicker({
         </div>
       )}
       {invalid && (
-        <div className="mt-1.5 text-[11px] text-danger">
+        <div style={{ fontSize: 11, color: "#ef4444", marginTop: 6 }}>
           <i className="ti ti-alert-triangle" style={{ marginLeft: 3 }} />
           داخل السورة الواحدة يجب أن تكون آية البداية قبل آية النهاية
         </div>

@@ -11,7 +11,6 @@ import { AR_LOCALE } from "@/lib/format";
 import { Pagination } from "../../components/common/Pagination";
 import { SortTh, TableToolbar, TableFilter } from "../../components/common/TableTools";
 import { useTableControls } from "../../lib/useTableControls";
-import { NdEmpty } from "@/redesign/components";
 
 function getName(v: unknown): string {
   if (v && typeof v === "object" && "name" in v) return (v as { name: string }).name;
@@ -92,12 +91,12 @@ export function TeacherHomework() {
                 <tbody>
                   {t.pageRows.map((hw) => (
                     <tr key={hw._id}>
-                      <td className="font-semibold">{getName(hw.student)}</td>
+                      <td style={{ fontWeight: 600 }}>{getName(hw.student)}</td>
                       <td>
                         <Badge tone="blue">{hw.type}</Badge>
                       </td>
-                      <td className="text-xs">{hw.segment}</td>
-                      <td className="text-xs text-muted-foreground tabular-nums">
+                      <td style={{ fontSize: 12 }}>{hw.segment}</td>
+                      <td style={{ fontSize: 12, color: "var(--text2)" }}>
                         {hw.dueDate ? new Date(hw.dueDate).toLocaleDateString(AR_LOCALE) : "—"}
                       </td>
                       <td>
@@ -105,7 +104,8 @@ export function TeacherHomework() {
                       </td>
                       <td>
                         <select
-                          className="form-input h-8 w-auto min-w-[120px] px-2 py-1 text-xs"
+                          className="form-input"
+                          style={{ padding: "4px 8px", fontSize: 11, width: 120 }}
                           value={hw.rating ?? ""}
                           onChange={(e) => {
                             if (!e.target.value) return;
@@ -123,15 +123,15 @@ export function TeacherHomework() {
                   ))}
                   {homework.length === 0 && (
                     <tr>
-                      <td colSpan={6}>
-                        <NdEmpty icon="ti-microphone-off">لا توجد واجبات. تظهر هنا الواجبات الصوتية فور إرسالها من الطلاب.</NdEmpty>
+                      <td colSpan={6} style={{ textAlign: "center", color: "var(--text3)", padding: 24 }}>
+                        لا توجد واجبات
                       </td>
                     </tr>
                   )}
                   {homework.length > 0 && t.total === 0 && (
                     <tr>
-                      <td colSpan={6}>
-                        <NdEmpty icon="ti-search">لا توجد نتائج مطابقة لبحثك. جرّب كلمة أخرى أو امسح عوامل التصفية.</NdEmpty>
+                      <td colSpan={6} style={{ textAlign: "center", color: "var(--text3)", padding: 24 }}>
+                        لا توجد نتائج مطابقة لبحثك
                       </td>
                     </tr>
                   )}
@@ -139,7 +139,7 @@ export function TeacherHomework() {
               </table>
             </div>
 
-            <div className="mt-3">
+            <div className="tbl-pager">
               <Pagination page={t.page} pageSize={t.pageSize} total={t.total} onChange={t.setPage} />
             </div>
           </>

@@ -1,5 +1,4 @@
 import type { Track } from "../../api/tracks";
-import { NdEmpty } from "@/redesign/components";
 
 /** Unified shape for "teaching context" — always a Track now that Halqa is
  * gone and every track has direct students via `Student.track`. */
@@ -46,7 +45,7 @@ export function ContextPicker({
   actionIcon?: string;
 }) {
   if (contexts.length === 0) {
-    return <NdEmpty icon="ti-route-off">{emptyLabel ?? "لا توجد مسارات مسجلة"}</NdEmpty>;
+    return <div className="page-loading">{emptyLabel ?? "لا توجد مسارات مسجلة"}</div>;
   }
 
   return (
@@ -54,11 +53,14 @@ export function ContextPicker({
       {heading && (
         <p style={{ margin: "0 0 14px", fontSize: 13, color: "var(--text2)" }}>{heading}</p>
       )}
-      <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2">
+      <div
+        className="grid-collapse"
+        style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}
+      >
         {contexts.map((ctx) => (
           <div
             key={ctx.id}
-            className="card min-w-0"
+            className="card"
             style={{
               cursor: "pointer",
               border: "2px solid transparent",
@@ -70,7 +72,7 @@ export function ContextPicker({
           >
             <div className="card-header">
               <div className="card-title">
-                <i className="ti ti-calendar-event" /> <span className="min-w-0 truncate">{ctx.title}</span>
+                <i className="ti ti-calendar-event" /> {ctx.title}
               </div>
             </div>
             {ctx.subtitle && (

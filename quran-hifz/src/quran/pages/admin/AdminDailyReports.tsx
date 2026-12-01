@@ -10,8 +10,6 @@ import { Modal } from "../../components/common/Modal";
 import { Alert } from "../../components/common/Alert";
 import { downloadReportPdf, gregorianAr, hijriDate, shiftDay, todayKey, weekdayAr } from "../../lib/dailyReport";
 import { toAr } from "../../../lib/format";
-import { cn } from "@/lib/utils";
-import { NdEmpty } from "@/redesign/components";
 
 function masjidOf(t: Track): { id: string; name: string } {
   return typeof t.masjid === "string" ? { id: t.masjid, name: "" } : { id: t.masjid._id, name: t.masjid.name };
@@ -21,38 +19,30 @@ function teacherNamesOf(t: Track): string[] {
   return t.teachers.flatMap((x) => (typeof x === "string" || !x.name ? [] : [x.name]));
 }
 
-const COUNT_PILL = "rounded-full px-2 py-0.5 tabular-nums";
-
 /** One line per report — opens the full sheet on click. */
 function ReportSummary({ report: r, onOpen }: { report: DailyReport; onOpen: () => void }) {
   return (
-    <button
-      type="button"
-      className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-card px-4 py-3.5 text-start transition-[border-color,box-shadow,transform] hover:-translate-y-px hover:border-gold-400 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400"
-      onClick={onOpen}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <b className="min-w-0 truncate text-[15px] font-extrabold">{r.trackTitle}</b>
-        <i className="ti ti-chevron-left text-muted-foreground" aria-hidden="true" />
+    <button type="button" className="drl-item" onClick={onOpen}>
+      <div className="drl-item-head">
+        <b>{r.trackTitle}</b>
+        <i className="ti ti-chevron-left" aria-hidden="true" />
       </div>
       {r.changes && (
-        <span className="inline-flex w-fit items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[11.5px] font-extrabold text-gold-ink"><i className="ti ti-alert-triangle" /> عُدّل بعد الإرسال</span>
+        <span className="drl-item-edited"><i className="ti ti-alert-triangle" /> عُدّل بعد الإرسال</span>
       )}
-      <div className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        {r.masjidName && <span className="min-w-0 truncate"><i className="ti ti-building-mosque" /> {r.masjidName}</span>}
-        {r.teacherName && <span className="min-w-0 truncate"><i className="ti ti-user" /> {r.teacherName}</span>}
+      <div className="drl-item-meta">
+        {r.masjidName && <span><i className="ti ti-building-mosque" /> {r.masjidName}</span>}
+        {r.teacherName && <span><i className="ti ti-user" /> {r.teacherName}</span>}
       </div>
-      <div className="flex flex-wrap gap-1.5 text-xs font-bold">
-        <span className={cn(COUNT_PILL, "bg-surface-2 font-semibold text-muted-foreground")}>الحضور {toAr(r.presentCount)}/{toAr(r.totalCount)}</span>
-        <span className={cn(COUNT_PILL, "bg-secondary text-gold-ink", !r.struggling.length && "opacity-45")}>⚠️ {toAr(r.struggling.length)}</span>
-        <span className={cn(COUNT_PILL, "bg-danger-soft text-danger", !r.absent.length && "opacity-45")}>❌ {toAr(r.absent.length)}</span>
-        <span className={cn(COUNT_PILL, "bg-info-soft text-info", !r.excused.length && "opacity-45")}>🙋 {toAr(r.excused.length)}</span>
+      <div className="drl-item-counts">
+        <span className="present">الحضور {toAr(r.presentCount)}/{toAr(r.totalCount)}</span>
+        <span className={`warn ${r.struggling.length ? "" : "zero"}`}>⚠️ {toAr(r.struggling.length)}</span>
+        <span className={`absent ${r.absent.length ? "" : "zero"}`}>❌ {toAr(r.absent.length)}</span>
+        <span className={`excused ${r.excused.length ? "" : "zero"}`}>🙋 {toAr(r.excused.length)}</span>
       </div>
     </button>
   );
 }
-
-const TILE = "flex min-w-0 flex-col gap-0.5 rounded-2xl border border-border bg-card p-4";
 
 /**
  * «التقارير اليومية» — the supervisor's / admin's view of the reports teachers
@@ -117,22 +107,22 @@ export function AdminDailyReports() {
   }
 
   return (
-    <>
-      <div className="card flex flex-wrap items-center gap-3">
-        <div className="flex min-w-0 items-center gap-1.5 max-sm:w-full">
+    <div className="drl-page">
+      <div className="card drl-bar">
+        <div className="dre-date">
           <button type="button" className="topbar-btn btn-ghost" onClick={() => setDate(shiftDay(date, -1))} aria-label="اليوم السابق"><i className="ti ti-chevron-right" /></button>
-          <input className="form-input min-w-0 flex-1 sm:w-40! sm:flex-none" type="date" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          <input className="form-input" type="date" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} />
           <button type="button" className="topbar-btn btn-ghost" onClick={() => setDate(shiftDay(date, 1))} disabled={date >= today} aria-label="اليوم التالي"><i className="ti ti-chevron-left" /></button>
           {date !== today && <button type="button" className="topbar-btn btn-ghost" onClick={() => setDate(today)}>اليوم</button>}
         </div>
-        <div className="min-w-0 flex-1 text-sm text-muted-foreground sm:min-w-52">
-          <b className="font-bold text-foreground">{weekdayAr(date)}</b> {toAr(hijriDate(date))} هـ <span className="text-muted-foreground/80">· {gregorianAr(date)}</span>
+        <div className="drl-day">
+          <b>{weekdayAr(date)}</b> {toAr(hijriDate(date))} هـ <span>· {gregorianAr(date)}</span>
         </div>
-        <select className="form-input sm:w-auto! sm:min-w-44" value={masjid} onChange={(e) => setMasjid(e.target.value)} aria-label="تصفية حسب المسجد">
+        <select className="form-input drl-masjid" value={masjid} onChange={(e) => setMasjid(e.target.value)} aria-label="تصفية حسب المسجد">
           <option value="">كل المساجد</option>
           {masajid.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
-        <select className="form-input sm:w-auto! sm:min-w-44" value={teacher} onChange={(e) => setTeacher(e.target.value)} aria-label="تصفية حسب المعلم">
+        <select className="form-input drl-masjid" value={teacher} onChange={(e) => setTeacher(e.target.value)} aria-label="تصفية حسب المعلم">
           <option value="">كل المعلمين</option>
           {teachers.map((n) => <option key={n} value={n}>{n}</option>)}
         </select>
@@ -148,48 +138,48 @@ export function AdminDailyReports() {
         )}
         {visible.length > 0 && !combined && (
           <button type="button" className="topbar-btn btn-ghost" onClick={downloadAll} disabled={pdfBusy}>
-            <i className={`ti ${pdfBusy ? "ti-loader-2 inline-block animate-spin" : "ti-file-type-pdf"}`} /> تحميل الكل PDF
+            <i className={`ti ${pdfBusy ? "ti-loader-2 lp-spin" : "ti-file-type-pdf"}`} /> تحميل الكل PDF
           </button>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className={TILE}><b className="text-2xl font-extrabold text-brand tabular-nums">{toAr(visible.length)}</b><span className="text-xs text-muted-foreground">تقرير مُرسل من {toAr(visible.length + missing.length)} حلقة</span></div>
-        <div className={cn(TILE, "border-s-4 border-s-gold-400")}><b className="text-2xl font-extrabold text-gold-ink tabular-nums">{toAr(totals.s)}</b><span className="text-xs text-muted-foreground">⚠️ متعثرون</span></div>
-        <div className={cn(TILE, "border-s-4 border-s-danger")}><b className="text-2xl font-extrabold text-danger tabular-nums">{toAr(totals.ab)}</b><span className="text-xs text-muted-foreground">❌ غائبون</span></div>
-        <div className={cn(TILE, "border-s-4 border-s-info")}><b className="text-2xl font-extrabold text-info tabular-nums">{toAr(totals.ex)}</b><span className="text-xs text-muted-foreground">🙋 معتذرون</span></div>
+      <div className="drl-tiles">
+        <div className="drl-tile"><b>{toAr(visible.length)}</b><span>تقرير مُرسل من {toAr(visible.length + missing.length)} حلقة</span></div>
+        <div className="drl-tile warn"><b>{toAr(totals.s)}</b><span>⚠️ متعثرون</span></div>
+        <div className="drl-tile absent"><b>{toAr(totals.ab)}</b><span>❌ غائبون</span></div>
+        <div className="drl-tile excused"><b>{toAr(totals.ex)}</b><span>🙋 معتذرون</span></div>
       </div>
 
       {isError && <Alert tone="danger">{(error as Error).message}</Alert>}
 
       {missing.length > 0 && (
-        <div className="card">
-          <b className="mb-2.5 flex items-center gap-1.5 text-sm font-extrabold text-brand"><i className="ti ti-clock-exclamation" /> لم تُرسل تقريرها بعد ({toAr(missing.length)})</b>
-          <div className="flex flex-wrap gap-1.5">
+        <div className="card drl-missing">
+          <b><i className="ti ti-clock-exclamation" /> لم تُرسل تقريرها بعد ({toAr(missing.length)})</b>
+          <div className="drl-missing-list">
             {missing.map((t) => (
-              <span key={t._id} className="max-w-full truncate rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-gold-ink">{t.title}{masjidOf(t).name ? ` — ${masjidOf(t).name}` : ""}</span>
+              <span key={t._id} className="drl-pill">{t.title}{masjidOf(t).name ? ` — ${masjidOf(t).name}` : ""}</span>
             ))}
           </div>
         </div>
       )}
 
       {isLoading ? (
-        <div className="flex items-center justify-center gap-2 rounded-2xl border border-border bg-card px-5 py-8 text-sm text-muted-foreground"><i className="ti ti-loader-2 inline-block animate-spin" /> جارٍ التحميل…</div>
+        <div className="card dre-loading"><i className="ti ti-loader-2 lp-spin" /> جارٍ التحميل…</div>
       ) : visible.length === 0 ? (
-        <div className="card"><NdEmpty icon="ti-report-off">لا توجد تقارير مرسلة في هذا اليوم</NdEmpty></div>
+        <div className="card drl-empty"><i className="ti ti-report-off" /> لا توجد تقارير مرسلة في هذا اليوم</div>
       ) : combined ? (
-        <div className="mx-auto w-full max-w-[760px]">
+        <div className="drl-combined">
           <DailyReportCombinedCard teacher={teacher} date={date} reports={visible} pending={missing.map((t) => t.title)} />
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="drl-grid">
           {visible.map((r) => <ReportSummary key={r._id ?? r.track} report={r} onOpen={() => setOpenId(r._id ?? r.track)} />)}
         </div>
       )}
 
-      {/* Full sheets, off-screen — the source for «تحميل الكل PDF». Fixed 720px width = the PDF page width. */}
+      {/* Full sheets, off-screen — the source for «تحميل الكل PDF». */}
       {visible.length > 0 && !combined && (
-        <div className="pointer-events-none fixed top-0 -left-[10000px] flex w-[720px] flex-col gap-4" ref={allRef} aria-hidden="true">
+        <div className="drl-pdf-source" ref={allRef} aria-hidden="true">
           {visible.map((r) => <DailyReportSheet key={r._id ?? r.track} report={r} />)}
         </div>
       )}
@@ -198,6 +188,6 @@ export function AdminDailyReports() {
         {opened?.changes && <ReportChangesBox changes={opened.changes} />}
         {opened && <DailyReportCard report={opened} />}
       </Modal>
-    </>
+    </div>
   );
 }

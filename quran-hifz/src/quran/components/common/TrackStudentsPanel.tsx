@@ -2,7 +2,16 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useAssignStudent, type Track } from "../../api/tracks";
 import { useStudents } from "../../api/students";
-import { NdAvatar, NdEmpty } from "@/redesign/components";
+
+function avatarInitials(name: string) {
+  return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? "").join("");
+}
+const AVATAR_COLORS = [
+  { bg: "var(--green-pale)", fg: "var(--green)" },
+  { bg: "var(--gold-pale)",  fg: "#92400e" },
+  { bg: "#eff6ff",           fg: "#1d4ed8" },
+  { bg: "#fde8f0",           fg: "#9d174d" },
+];
 
 /** Track roster management — transfer-only, since a student's track is
  * exclusive: shows who's currently on the track (a live query, not a stored
@@ -24,7 +33,7 @@ export function TrackStudentsPanel({ track, canTransfer = true }: { track: Track
   });
   const enrolledCnt = enrolledStudents.length;
   const capPct = Math.min(100, Math.round((enrolledCnt / track.maxStudents) * 100));
-  const barClr = capPct >= 90 ? "var(--nd-danger)" : capPct >= 70 ? "var(--nd-warning)" : "var(--green)";
+  const barClr = capPct >= 90 ? "#ef4444" : capPct >= 70 ? "#f59e0b" : "var(--green)";
   const isFull = enrolledCnt >= track.maxStudents;
   // Students in other halqas, searchable by name or by their current halqa.
   const available = allStudents.filter((s) => {
@@ -46,7 +55,7 @@ export function TrackStudentsPanel({ track, canTransfer = true }: { track: Track
         <div style={{ height: 8, background: "var(--border)", borderRadius: 99, overflow: "hidden" }}>
           <div style={{ height: "100%", width: `${capPct}%`, background: barClr, borderRadius: 99, transition: "width .4s" }} />
         </div>
-        {isFull && <p className="mt-2 mb-0 text-[11px] font-semibold text-danger"><i className="ti ti-alert-circle" style={{ marginLeft: 4 }} />وصل المسار للحد الأقصى</p>}
+        {isFull && <p style={{ margin: "8px 0 0", fontSize: 11, color: "#ef4444", fontWeight: 600 }}><i className="ti ti-alert-circle" style={{ marginLeft: 4 }} />وصل المسار للحد الأقصى</p>}
       </div>
 
       {canTransfer && !isFull && (
@@ -105,29 +114,40 @@ export function TrackStudentsPanel({ track, canTransfer = true }: { track: Track
         </div>
       )}
 
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
         <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text2)" }}>الطلاب المسجّلون</span>
         {enrolledCnt > 0 && (
-          <input className="form-input w-full min-w-0 sm:w-[140px]" style={{ fontSize: 12, padding: "5px 10px" }} placeholder="بحث..." value={studentsSearch} onChange={(e) => setStudentsSearch(e.target.value)} />
+          <input className="form-input" style={{ width: 140, fontSize: 12, padding: "5px 10px" }} placeholder="بحث..." value={studentsSearch} onChange={(e) => setStudentsSearch(e.target.value)} />
         )}
       </div>
 
       {enrolledCnt === 0 ? (
-        <div className="rounded-xl bg-surface-2">
-          <NdEmpty icon="ti-user-off">لا يوجد طلاب مسجّلون بعد</NdEmpty>
+        <div style={{ textAlign: "center", padding: "24px 0", background: "var(--cream)", borderRadius: 10 }}>
+          <i className="ti ti-user-off" style={{ fontSize: 28, color: "var(--text3)", display: "block", marginBottom: 8 }} />
+          <p style={{ margin: 0, fontSize: 13, color: "var(--text3)" }}>لا يوجد طلاب مسجّلون بعد</p>
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 260, overflowY: "auto" }}>
           {enrolledStudents
             .filter((s) => !studentsSearch.trim() || s.name.includes(studentsSearch.trim()))
             .map((s, idx) => {
+              const c = AVATAR_COLORS[idx % AVATAR_COLORS.length];
               return (
-                <div key={s._id} className="flex items-center justify-between rounded-xl border border-border bg-card px-3 py-2 transition-colors hover:bg-surface-2">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <NdAvatar name={s.name} className="size-[34px] shrink-0" />
-                    <div className="min-w-0">
-                      <div className="truncate text-[13px] font-bold text-foreground">{s.name}</div>
-                      <div className="text-[10px] text-muted-foreground">#{idx + 1}</div>
+                <div key={s._id} style={{
+                  display: "flex", alignItems: "center", justifyContent: "space-between",
+                  padding: "9px 12px", background: "var(--cream)", borderRadius: 10,
+                  border: "1px solid var(--border)",
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <div style={{
+                      width: 34, height: 34, borderRadius: "50%",
+                      background: c.bg, color: c.fg,
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      fontSize: 11, fontWeight: 800, flexShrink: 0,
+                    }}>{avatarInitials(s.name)}</div>
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text)" }}>{s.name}</div>
+                      <div style={{ fontSize: 10, color: "var(--text3)" }}>#{idx + 1}</div>
                     </div>
                   </div>
                 </div>

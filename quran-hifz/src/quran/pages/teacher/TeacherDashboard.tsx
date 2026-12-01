@@ -2,8 +2,8 @@ import { usePortal } from "../../context/PortalContext";
 import { useTopbar } from "../../context/useTopbar";
 import { StatsRow } from "../../components/common/StatsRow";
 import { Card } from "../../components/common/Card";
+import { Alert } from "../../components/common/Alert";
 import { Badge } from "../../components/common/Badge";
-import { NdBentoTile, NdButton, NdEmpty, Ti } from "@/redesign/components";
 import { useStats } from "../../api/stats";
 import { useTracks } from "../../api/tracks";
 import { useHomework } from "../../api/homework";
@@ -56,50 +56,44 @@ export function TeacherDashboard() {
           { num: toAr(pendingHW.length), label: "واجبات معلقة", icon: "ti-microphone", variant: "red" },
         ]}
       />
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
         <Card icon="ti-school" title="حلقاتي ومساراتي">
           {contexts.length === 0 && (
-            <NdEmpty icon="ti-school-off">لا توجد حلقات أو مسارات مسجلة</NdEmpty>
+            <div className="page-loading">لا توجد حلقات أو مسارات مسجلة</div>
           )}
-          {contexts.length > 0 && (
-            <ul className="-mx-2 flex flex-col">
-              {contexts.map((c) => (
-                <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl px-2 py-3 transition-colors hover:bg-surface-2">
-                  <span className="flex min-w-0 flex-1 basis-40 items-center gap-2 text-sm font-bold">
-                    <Ti name="ti-calendar-event" className="shrink-0 text-gold-ink" />
-                    <span className="truncate">{c.title}</span>
-                  </span>
-                  <Badge tone="gold">{c.subtitle || "—"}</Badge>
-                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                    <Ti name="ti-clock" /> {c.scheduleLabel || "—"}
-                  </span>
-                  <span className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
-                    <Ti name="ti-users" /> {toAr(c.studentCount ?? 0)} طالب
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-        <NdBentoTile feature label="واجبات تحتاج مراجعة" icon="ti-microphone">
-          <div className="flex h-full flex-col justify-between gap-5">
-            <div>
-              <p className="text-5xl font-extrabold text-gold-50 tabular-nums">{toAr(pendingHW.length)}</p>
-              <p className="mt-2 text-sm text-gold-300">
-                {pendingHW.length > 0 ? (
-                  <>
-                    <b className="font-bold text-gold-50">{toAr(pendingHW.length)} واجب</b> صوتي بانتظار المراجعة
-                  </>
-                ) : (
-                  "لا توجد واجبات معلقة"
-                )}
-              </p>
+          {contexts.map((c) => (
+            <div key={c.id} className="halqa-row-item">
+              <span className="h-name">
+                <i className="ti ti-calendar-event" style={{ fontSize: 11 }} /> {c.title}
+              </span>
+              <Badge tone="gold">{c.subtitle || "—"}</Badge>
+              <span className="h-info">
+                <i className="ti ti-clock" style={{ fontSize: 11 }} /> {c.scheduleLabel || "—"}
+              </span>
+              <span className="h-info">
+                <i className="ti ti-users" style={{ fontSize: 11 }} /> {toAr(c.studentCount ?? 0)} طالب
+              </span>
             </div>
-            <NdButton variant="gold" icon="ti-arrow-left" className="w-full" onClick={() => showPage("homework")}>
-              مراجعة الواجبات الآن
-            </NdButton>
-          </div>
-        </NdBentoTile>
+          ))}
+        </Card>
+        <Card icon="ti-microphone" title="واجبات تحتاج مراجعة">
+          {pendingHW.length > 0 ? (
+            <Alert tone="warning" icon="ti-clock" style={{ marginBottom: 10 }}>
+              <b>{toAr(pendingHW.length)} واجب</b> صوتي بانتظار المراجعة
+            </Alert>
+          ) : (
+            <Alert tone="success" style={{ marginBottom: 10 }}>
+              لا توجد واجبات معلقة
+            </Alert>
+          )}
+          <button
+            className="topbar-btn btn-primary"
+            style={{ width: "100%", justifyContent: "center" }}
+            onClick={() => showPage("homework")}
+          >
+            <i className="ti ti-arrow-left" /> مراجعة الواجبات الآن
+          </button>
+        </Card>
       </div>
 
       {/* أفضل الطلاب هذا الأسبوع */}
@@ -118,8 +112,8 @@ export function TeacherDashboard() {
             <tbody>
               {top.rows.map((s) => (
                 <tr key={s.rank}>
-                  <td className="font-bold text-gold-ink tabular-nums">{s.rank}</td>
-                  <td className="font-semibold">{s.name}</td>
+                  <td style={{ fontWeight: 700, color: "var(--gold)" }}>{s.rank}</td>
+                  <td style={{ fontWeight: 600 }}>{s.name}</td>
                   <td>مسار {s.track}</td>
                   <td><Badge tone="gold">{s.pages}</Badge></td>
                   <td>{s.attend}</td>

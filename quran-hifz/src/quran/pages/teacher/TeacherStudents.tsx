@@ -8,7 +8,6 @@ import { SkeletonTable } from "../../components/common/Skeleton";
 import { Pagination } from "../../components/common/Pagination";
 import { SortTh, TableToolbar, TableFilter } from "../../components/common/TableTools";
 import { useTableControls } from "../../lib/useTableControls";
-import { NdButton, NdEmpty } from "@/redesign/components";
 
 const HW_TONE: Record<string, BadgeTone> = {
   submitted: "green",
@@ -83,9 +82,10 @@ export function TeacherStudents() {
   return (
     <Card>
       {!loading && !hasAny && (
-        <NdEmpty icon="ti-school-off">
-          لا توجد مسارات مسندة لهذا المعلم. سيظهر طلابك هنا عندما تُسندك الإدارة إلى مسار.
-        </NdEmpty>
+        <div style={{ textAlign: "center", padding: "32px 0", color: "var(--text3)", fontSize: 13 }}>
+          <i className="ti ti-school-off" style={{ fontSize: 32, display: "block", marginBottom: 10 }} />
+          لا توجد مسارات مسندة لهذا المعلم
+        </div>
       )}
 
       {loading && <SkeletonTable cols={7} rows={5} />}
@@ -138,11 +138,11 @@ export function TeacherStudents() {
               <tbody>
                 {t.pageRows.map((r) => (
                   <tr key={r.id}>
-                    <td className="font-semibold">{r.name}</td>
+                    <td style={{ fontWeight: 600 }}>{r.name}</td>
                     <td>{r.trackName ? <Badge tone="green">{r.trackName}</Badge> : "—"}</td>
-                    <td className="text-xs text-muted-foreground">{r.guardian}</td>
-                    <td className="text-right text-xs text-muted-foreground [direction:ltr]">{r.guardianContact}</td>
-                    <td className="text-xs text-muted-foreground">{r.lastMemorization}</td>
+                    <td style={{ fontSize: 12, color: "var(--text2)" }}>{r.guardian}</td>
+                    <td style={{ fontSize: 12, color: "var(--text2)", direction: "ltr", textAlign: "right" }}>{r.guardianContact}</td>
+                    <td style={{ fontSize: 12, color: "var(--text2)" }}>{r.lastMemorization}</td>
                     <td>
                       {r.homeworkStatus ? (
                         <Badge tone={HW_TONE[r.homeworkStatus] ?? "gold"}>
@@ -151,23 +151,23 @@ export function TeacherStudents() {
                       ) : "—"}
                     </td>
                     <td>
-                      <NdButton size="sm" icon="ti-microphone" className="h-8 px-3 text-xs">
-                        سجّل
-                      </NdButton>
+                      <button className="topbar-btn btn-primary" style={{ fontSize: 11, padding: "5px 10px" }}>
+                        <i className="ti ti-microphone" /> سجّل
+                      </button>
                     </td>
                   </tr>
                 ))}
                 {rows.length === 0 && (
                   <tr>
-                    <td colSpan={7}>
-                      <NdEmpty icon="ti-users">لا توجد بيانات</NdEmpty>
+                    <td colSpan={7} style={{ textAlign: "center", color: "var(--text3)", padding: 24 }}>
+                      لا توجد بيانات
                     </td>
                   </tr>
                 )}
                 {rows.length > 0 && t.total === 0 && (
                   <tr>
-                    <td colSpan={7}>
-                      <NdEmpty icon="ti-search">لا توجد نتائج مطابقة لبحثك. جرّب كلمة أخرى أو امسح عوامل التصفية.</NdEmpty>
+                    <td colSpan={7} style={{ textAlign: "center", color: "var(--text3)", padding: 24 }}>
+                      لا توجد نتائج مطابقة لبحثك
                     </td>
                   </tr>
                 )}
@@ -175,7 +175,7 @@ export function TeacherStudents() {
             </table>
           </div>
 
-          <div className="mt-3">
+          <div className="tbl-pager">
             <Pagination page={t.page} pageSize={t.pageSize} total={t.total} onChange={t.setPage} />
           </div>
         </>

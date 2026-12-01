@@ -12,8 +12,6 @@ import { useMasajid } from "../../api/masajid";
 import { Card } from "../../components/common/Card";
 import { FormSection } from "../../components/common/FormSection";
 import { TrackStudentsPanel } from "../../components/common/TrackStudentsPanel";
-import { cn } from "@/lib/utils";
-import { NdAlert, NdAvatar, NdEmpty } from "@/redesign/components";
 
 function getTeacherId(v: TrackTeacher | string)   { return typeof v === "object" ? v._id  : v; }
 function avatarInitials(name: string) {
@@ -130,25 +128,29 @@ export function AdminTrackForm() {
   const isPending = createTrack.isPending || updateTrack.isPending;
 
   return (
-    <>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <Card>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3.5">
-            <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-soft text-xl text-brand">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <div style={{
+              width: 44, height: 44, borderRadius: 12, flexShrink: 0,
+              background: "var(--green-pale)", color: "var(--green)",
+              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20,
+            }}>
               <i className="ti ti-calendar-event" />
             </div>
-            <div className="min-w-0">
-              <h3 className="text-[17px] font-extrabold text-foreground">
+            <div>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "var(--text)" }}>
                 {trackRecord ? "تعديل المسار" : "مسار جديد"}
               </h3>
-              <p className="text-xs text-muted-foreground">أدخل بيانات المسار بالكامل</p>
+              <p style={{ margin: 0, fontSize: 12, color: "var(--text3)" }}>أدخل بيانات المسار بالكامل</p>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div style={{ display: "flex", gap: 8 }}>
             <button className="topbar-btn btn-ghost" onClick={() => showPage("tracks")}>إلغاء</button>
             <button className="topbar-btn btn-primary" onClick={handleSubmit} disabled={isPending}>
               {isPending
-                ? <><i className="ti ti-loader-2 inline-block animate-spin" /> جارٍ الحفظ...</>
+                ? <><i className="ti ti-loader-2" style={{ animation: "spin 1s linear infinite" }} /> جارٍ الحفظ...</>
                 : <><i className="ti ti-check" /> حفظ المسار</>
               }
             </button>
@@ -156,26 +158,34 @@ export function AdminTrackForm() {
         </div>
 
         {formError && (
-          <div className="mt-4">
-            <NdAlert tone="danger" icon="ti-alert-circle">{formError}</NdAlert>
+          <div style={{
+            display: "flex", alignItems: "center", gap: 8,
+            color: "#ef4444", fontSize: 13, marginTop: 16,
+            padding: "10px 14px", background: "#fef2f2", borderRadius: 10,
+            border: "1px solid rgba(239,68,68,0.2)",
+          }}>
+            <i className="ti ti-alert-circle" style={{ flexShrink: 0 }} /> {formError}
           </div>
         )}
       </Card>
 
       <Card>
         <FormSection label="نوع الجلسة" icon="ti-device-laptop">
-          <div className="flex gap-2">
+          <div style={{ display: "flex", gap: 8 }}>
             {([false, true] as const).map((online) => (
               <button
                 key={String(online)}
                 type="button"
                 onClick={() => sf("isOnline", online)}
-                className={cn(
-                  "flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border-2 py-2.5 text-sm transition-colors",
-                  form.isOnline === online
-                    ? "border-brand bg-brand-soft font-bold text-brand"
-                    : "border-border bg-surface-2 text-muted-foreground hover:border-gold-300",
-                )}
+                style={{
+                  flex: 1, padding: "11px 0", borderRadius: 10, cursor: "pointer",
+                  border: `2px solid ${form.isOnline === online ? "var(--green)" : "var(--border)"}`,
+                  background: form.isOnline === online ? "var(--green-pale)" : "var(--cream)",
+                  color: form.isOnline === online ? "var(--green)" : "var(--text2)",
+                  fontWeight: form.isOnline === online ? 700 : 400,
+                  fontSize: 13, display: "flex", alignItems: "center", justifyContent: "center", gap: 7,
+                  transition: "all .15s",
+                }}
               >
                 <i className={`ti ${online ? "ti-video" : "ti-building-mosque"}`} />
                 {online ? "أونلاين" : "حضوري"}
@@ -186,7 +196,7 @@ export function AdminTrackForm() {
 
         <FormSection label="المعلومات الأساسية" icon="ti-info-circle">
           <div className="form-grid-2">
-            <div className="form-group col-span-full">
+            <div className="form-group" style={{ gridColumn: "1 / -1" }}>
               <label className="form-label">اسم المسار <span>*</span></label>
               <input className="form-input" placeholder="مثال: دورة المراجعة الصيفية ١٤٤٧" value={form.title} onChange={(e) => sf("title", e.target.value)} />
             </div>
@@ -225,51 +235,74 @@ export function AdminTrackForm() {
 
         <FormSection label="المعلمون المسؤولون" icon="ti-chalkboard">
           {form.teachers.length > 0 && (
-            <div className="mb-2.5 flex flex-wrap gap-1.5">
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
               {form.teachers.map((id) => {
                 const t = teachers.find((x) => x._id === id);
                 return (
-                  <div key={id} className="flex max-w-full min-w-0 items-center gap-1.5 rounded-full bg-brand-soft py-1 ps-1.5 pe-2.5 text-xs font-bold text-brand">
-                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-brand text-[8px] font-extrabold text-primary-foreground">
+                  <div key={id} style={{
+                    display: "flex", alignItems: "center", gap: 6,
+                    background: "var(--green-pale)", color: "var(--green)",
+                    borderRadius: 99, padding: "5px 10px 5px 6px", fontSize: 12, fontWeight: 700,
+                  }}>
+                    <div style={{
+                      width: 20, height: 20, borderRadius: "50%",
+                      background: "var(--green)", color: "#fff",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      fontSize: 8, fontWeight: 800,
+                    }}>
                       {avatarInitials(t?.name ?? "")}
-                    </span>
-                    <span className="min-w-0 truncate">{t?.name}</span>
+                    </div>
+                    {t?.name}
                     <button
                       type="button"
                       onClick={() => toggleTeacher(id)}
-                      className="ms-0.5 shrink-0 cursor-pointer leading-none text-current hover:opacity-70"
+                      style={{ background: "none", border: "none", cursor: "pointer", color: "inherit", padding: 0, lineHeight: 1, marginRight: 2 }}
                     >
-                      <i className="ti ti-x text-[11px]" />
+                      <i className="ti ti-x" style={{ fontSize: 11 }} />
                     </button>
                   </div>
                 );
               })}
             </div>
           )}
-          <div className="max-h-44 divide-y divide-border overflow-y-auto rounded-xl border border-border">
+          <div style={{
+            border: "1px solid var(--border)", borderRadius: 10,
+            maxHeight: 160, overflowY: "auto",
+          }}>
             {teachers.length === 0 && (
-              <div className="p-3 text-center text-xs text-muted-foreground">
+              <div style={{ padding: 12, fontSize: 12, color: "var(--text3)", textAlign: "center" }}>
                 لا يوجد معلمون مسجّلون
               </div>
             )}
-            {teachers.map((tc) => {
+            {teachers.map((tc, i) => {
               const selected = form.teachers.includes(tc._id);
               return (
                 <label
                   key={tc._id}
-                  className={cn(
-                    "flex cursor-pointer items-center gap-2.5 px-3 py-2 transition-colors",
-                    selected ? "bg-brand-soft" : "hover:bg-surface-2",
-                  )}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 10,
+                    padding: "9px 12px", cursor: "pointer",
+                    borderBottom: i < teachers.length - 1 ? "1px solid var(--border)" : "none",
+                    background: selected ? "var(--green-pale)" : "transparent",
+                    transition: "background .12s",
+                  }}
                 >
                   <input
                     type="checkbox"
                     checked={selected}
                     onChange={() => toggleTeacher(tc._id)}
-                    className="size-4 shrink-0 accent-brand"
+                    style={{ accentColor: "var(--green)", width: 15, height: 15, flexShrink: 0 }}
                   />
-                  <NdAvatar name={tc.name} className="size-7 shrink-0 [&>span]:text-[10px]" />
-                  <span className={cn("min-w-0 truncate text-sm", selected ? "font-bold text-brand" : "text-foreground")}>
+                  <div style={{
+                    width: 28, height: 28, borderRadius: "50%",
+                    background: selected ? "var(--green)" : "var(--cream)",
+                    color: selected ? "#fff" : "var(--text2)",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    fontSize: 10, fontWeight: 800, flexShrink: 0,
+                  }}>
+                    {avatarInitials(tc.name)}
+                  </div>
+                  <span style={{ fontSize: 13, fontWeight: selected ? 700 : 400, color: selected ? "var(--green)" : "var(--text)" }}>
                     {tc.name}
                   </span>
                 </label>
@@ -285,7 +318,7 @@ export function AdminTrackForm() {
               <input className="form-input" placeholder="بعد الفجر | ٦:١٠ – ٧:٣٠" value={form.timeSlot} onChange={(e) => sf("timeSlot", e.target.value)} />
             </div>
             {form.isOnline && (
-              <div className="form-group col-span-full">
+              <div className="form-group" style={{ gridColumn: "1 / -1" }}>
                 <label className="form-label">رابط الجلسة <span>*</span></label>
                 <input className="form-input" dir="ltr" placeholder="https://meet.google.com/xxx-xxxx-xxx" value={form.meetLink} onChange={(e) => sf("meetLink", e.target.value)} />
               </div>
@@ -296,11 +329,13 @@ export function AdminTrackForm() {
 
       <Card icon="ti-users" title="طلاب المسار">
         {!trackRecord ? (
-          <NdEmpty icon="ti-users-plus">احفظ المسار أولاً لتتمكن من إضافة الطلاب إليه</NdEmpty>
+          <div style={{ padding: "10px 14px", borderRadius: 10, background: "var(--cream)", fontSize: 12, color: "var(--text3)" }}>
+            احفظ المسار أولاً لتتمكن من إضافة الطلاب إليه
+          </div>
         ) : (
           <TrackStudentsPanel track={trackRecord} />
         )}
       </Card>
-    </>
+    </div>
   );
 }

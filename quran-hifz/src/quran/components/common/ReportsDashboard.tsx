@@ -26,7 +26,6 @@ import { downloadPagesPdf } from "../../lib/pdfPages";
 import { useTableControls } from "../../lib/useTableControls";
 import { Pagination } from "./Pagination";
 import { SortTh, TableToolbar } from "./TableTools";
-import { NdEmpty } from "@/redesign/components";
 
 /* ── helpers ──────────────────────────────────────────────────────────── */
 
@@ -75,13 +74,13 @@ const BUCKET_SLICES = (b: ReturnType<typeof bucket>): DonutSlice[] => [
   { name: "ممتاز (٩٠٪+)", value: b.high, color: "var(--green)" },
   { name: "جيد (٧٥–٩٠٪)", value: b.mid, color: "var(--green3)" },
   { name: "متوسط (٥٠–٧٥٪)", value: b.low, color: "var(--gold)" },
-  { name: "دون ٥٠٪", value: b.risk, color: "var(--nd-danger)" },
+  { name: "دون ٥٠٪", value: b.risk, color: "#ef4444" },
 ];
 
 const DIM_META = [
   { key: "attendance", label: "حضور", icon: "ti-calendar-check", color: "var(--brown)" },
   { key: "hifz", label: "حفظ", icon: "ti-book-2", color: "var(--green)" },
-  { key: "tajweed", label: "تجويد", icon: "ti-microphone-2", color: "var(--nd-info)" },
+  { key: "tajweed", label: "تجويد", icon: "ti-microphone-2", color: "#3b82f6" },
   { key: "talawah", label: "تلاوة", icon: "ti-writing", color: "var(--gold)" },
 ] as const;
 
@@ -616,17 +615,23 @@ export function ReportsDashboard({
 
       {empty ? (
         <Card icon="ti-chart-bar" title="لا توجد بيانات">
-          <NdEmpty icon="ti-chart-dots-3">
-            {scope
-              ? "لا يوجد طلاب في هذا النطاق بعد"
-              : showAdmin
-                ? "لا يوجد طلاب مسجلون بعد — أضف طلابًا لعرض التقارير"
-                : "لا يوجد طلاب في مساراتك بعد"}
-          </NdEmpty>
+          <div className="page-loading" style={{ padding: "40px 0" }}>
+            <i className="ti ti-chart-dots-3" />
+            <span>
+              {scope
+                ? "لا يوجد طلاب في هذا النطاق بعد"
+                : showAdmin
+                  ? "لا يوجد طلاب مسجلون بعد — أضف طلابًا لعرض التقارير"
+                  : "لا يوجد طلاب في مساراتك بعد"}
+            </span>
+          </div>
         </Card>
       ) : !evalStats ? (
         <Card icon="ti-star" title="لوحة التقييم">
-          <NdEmpty icon="ti-clipboard-off">لا توجد تقييمات مسجّلة بعد لهذا النطاق</NdEmpty>
+          <div className="page-loading" style={{ padding: "40px 0" }}>
+            <i className="ti ti-clipboard-off" />
+            <span>لا توجد تقييمات مسجّلة بعد لهذا النطاق</span>
+          </div>
         </Card>
       ) : (
         <>
@@ -685,7 +690,9 @@ export function ReportsDashboard({
             {/* Trend: full-width gradient area chart */}
             <BentoTile span="4" icon="ti-trending-up" label="تطور متوسط التقييم عبر الزمن">
               {trendData.length < 2 ? (
-                <NdEmpty icon="ti-chart-line">يلزم أكثر من جلسة تقييم واحدة لعرض الاتجاه</NdEmpty>
+                <div className="page-loading" style={{ padding: "24px 0" }}>
+                  <span>يلزم أكثر من جلسة تقييم واحدة لعرض الاتجاه</span>
+                </div>
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <AreaChart data={trendData}>

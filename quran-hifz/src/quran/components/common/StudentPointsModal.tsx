@@ -6,7 +6,6 @@ import { AR_LOCALE, toAr } from "../../../lib/format";
 import { useTableControls } from "../../lib/useTableControls";
 import { Pagination } from "./Pagination";
 import { SortTh, TableToolbar, TableFilter } from "./TableTools";
-import { NdBadge, NdEmpty } from "@/redesign/components";
 
 function dayLabel(date: string): string {
   return new Date(date).toLocaleDateString(AR_LOCALE, {
@@ -82,7 +81,7 @@ export function StudentPointsModal({
               ))}
             </div>
           ) : days.length === 0 ? (
-            <NdEmpty icon="ti-clipboard-off">لا توجد تقييمات في هذه الفترة</NdEmpty>
+            <p className="spm-empty">لا توجد تقييمات في هذه الفترة</p>
           ) : (
             <>
             <TableToolbar
@@ -122,7 +121,7 @@ export function StudentPointsModal({
                     return (
                       <tr key={d._id} className={d.attendanceStatus !== "حاضر" ? "off" : ""}>
                         <td>{dayLabel(d.date)}</td>
-                        <td><NdBadge tone={d.attendanceStatus === "حاضر" ? "success" : d.attendanceStatus === "غائب" ? "danger" : "warning"}>{d.attendanceStatus}</NdBadge></td>
+                        <td>{d.attendanceStatus}</td>
                         {criteria.map((c) => (
                           <td key={c.key}>{byKey.has(c.key) ? num(byKey.get(c.key)!) : "—"}</td>
                         ))}

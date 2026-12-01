@@ -1,7 +1,5 @@
 import type { ReactNode, CSSProperties } from "react";
-import { NdCard } from "@/redesign/components";
 
-/** Section card — new design. Same props as before. */
 export function Card({
   title,
   icon,
@@ -18,8 +16,16 @@ export function Card({
   className?: string;
 }) {
   return (
-    <NdCard title={title} icon={icon} headerExtra={headerExtra} style={style} className={className}>
+    <div className={`card ${className ?? ""}`} style={style}>
+      {title !== undefined && (
+        <div className="card-header">
+          <div className="card-title">
+            {icon && <i className={`ti ${icon}`} />} {title}
+          </div>
+          {headerExtra}
+        </div>
+      )}
       {children}
-    </NdCard>
+    </div>
   );
 }

@@ -4,8 +4,8 @@ import { useChildHifz } from "../../api/parent";
 import { AyahBar } from "../../components/common/AyahBar";
 import { StatsRow } from "../../components/common/StatsRow";
 import { Card } from "../../components/common/Card";
-import { NdBadge, NdBentoTile, NdProgress, Ti } from "@/redesign/components";
-import { cn } from "@/lib/utils";
+import { ProgressBar } from "../../components/common/ProgressBar";
+import { HalqaRow } from "../../components/common/HalqaRow";
 import { toAr, pct } from "../../../lib/format";
 
 const NOTIFICATIONS = [
@@ -55,49 +55,54 @@ export function ParentDashboard() {
           { num: level, label: "المستوى", icon: "ti-award" },
         ]}
       />
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div
+        className="grid-collapse"
+        style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}
+      >
         {/* خطة الحفظ الفردية */}
-        <NdBentoTile feature label="خطة الحفظ الفردية" icon="ti-book">
-          <div className="flex h-full flex-col justify-between gap-5">
-            <div>
-              <p className="text-sm text-gold-50/70">التقدم نحو هدف السنة: ٣٠ جزءاً</p>
-              <p className="mt-1 text-5xl font-extrabold text-gold-50 tabular-nums">{pct(progressPct)}</p>
-              <p className="mt-2">
-                <NdBadge tone="gold" dot={false}>{toAr(totalJuz)} جزء من ٣٠</NdBadge>
-              </p>
+        <Card icon="ti-book" title="خطة الحفظ الفردية">
+          <div style={{ textAlign: "center", padding: "8px 0" }}>
+            <div style={{ fontSize: 11, color: "var(--text2)", marginBottom: 4 }}>
+              التقدم نحو هدف السنة: ٣٠ جزءاً
             </div>
-            <NdProgress pct={progressPct} variant="gold" className="bg-white/15" />
-            <div className="grid grid-cols-1 gap-2 rounded-xl bg-white/[0.06] p-3 text-sm sm:grid-cols-2">
-              <div className="min-w-0">
-                <span className="block text-xs text-gold-50/60">المسار</span>
-                <b className="block truncate font-bold text-gold-50">{trackName}</b>
-              </div>
-              <div className="min-w-0">
-                <span className="block text-xs text-gold-50/60">الجلسة القادمة</span>
-                <b className="block font-bold text-gold-300">الثلاثاء بعد الفجر</b>
-              </div>
+            <div style={{ fontSize: 36, fontWeight: 700, color: "var(--green)" }}>
+              {pct(progressPct)}
             </div>
+            <div style={{ margin: "10px auto", maxWidth: 220 }}>
+              <ProgressBar pct={progressPct} />
+            </div>
+            <span className="badge badge-green">{toAr(totalJuz)} جزء من ٣٠</span>
           </div>
-        </NdBentoTile>
+          <hr className="divider" />
+          <div style={{ fontSize: 12 }}>
+            <HalqaRow label="المسار" value={trackName} />
+            <HalqaRow
+              label="الجلسة القادمة"
+              value="الثلاثاء بعد الفجر"
+              valueStyle={{ color: "var(--green)", fontWeight: 700 }}
+            />
+          </div>
+        </Card>
 
         {/* آخر إشعارات */}
         <Card icon="ti-bell" title="آخر الإشعارات">
-          <ul className="-mx-2 flex flex-col">
-            {NOTIFICATIONS.map((n, i) => (
-              <li key={i} className="flex items-start gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-surface-2">
-                <span
-                  className={cn(
-                    "grid size-8 shrink-0 place-items-center rounded-full text-[15px]",
-                    n.tone === "gold" ? "bg-secondary text-gold-ink" : n.tone === "blue" ? "bg-info-soft text-info" : "bg-success-soft text-success",
-                  )}
-                >
-                  <Ti name={n.tone === "gold" ? "ti-star" : n.tone === "blue" ? "ti-calendar-event" : "ti-check"} />
-                </span>
-                <span className="min-w-0 flex-1 pt-1 text-sm">{n.text}</span>
-                <time className="shrink-0 pt-1.5 text-xs text-muted-foreground">{n.date}</time>
-              </li>
-            ))}
-          </ul>
+          {NOTIFICATIONS.map((n, i) => (
+            <div
+              key={i}
+              style={{
+                display: "flex",
+                gap: 10,
+                alignItems: "flex-start",
+                padding: "8px 0",
+                borderTop: i > 0 ? "1px solid var(--border)" : "none",
+              }}
+            >
+              <span style={{ color: "var(--text3)", fontSize: 11, minWidth: 42, marginTop: 2 }}>
+                {n.date}
+              </span>
+              <span style={{ fontSize: 12, flex: 1 }}>{n.text}</span>
+            </div>
+          ))}
         </Card>
       </div>
     </>

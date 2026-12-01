@@ -1,6 +1,4 @@
 import "./quran.css";
-import "../redesign/theme.css";
-import "./brand-bridge.css";
 import { useEffect, useState } from "react";
 import { Toaster } from "sonner";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -22,7 +20,7 @@ const getContent = () => (typeof document === "undefined" ? null : document.body
 
 function AppShell() {
   const { user } = useAuth();
-  const { portal, enterPortal } = usePortal();
+  const { portal, enterPortal, isSidebarOpen } = usePortal();
 
   useEffect(() => {
     if (user && !portal) {
@@ -35,13 +33,13 @@ function AppShell() {
   if (!portal) return null;
 
   return (
-    <div className="flex min-h-[100svh] bg-background md:bg-deeper">
+    <div id="app" className={isSidebarOpen ? "sidebar-open" : ""} style={{ display: "block" }}>
       <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col bg-background md:my-3 md:me-3 md:overflow-clip md:rounded-[28px]">
+      <div className="main">
         <Topbar />
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
+        <div className="content">
           <PageOutlet />
-        </main>
+        </div>
       </div>
     </div>
   );
@@ -104,7 +102,7 @@ function AuthGate() {
 export default function QuranApp() {
   return (
     <ThemeProvider>
-      <div dir="rtl" lang="ar" className="quran-root nd-root">
+      <div dir="rtl" lang="ar" className="quran-root">
         <AuthProvider>
           <ParentProvider>
             <AuthGate />

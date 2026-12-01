@@ -5,8 +5,6 @@ import { Alert } from "../../components/common/Alert";
 import { SkeletonList } from "../../components/common/Skeleton";
 import { useMessages, useMarkRead, useSendNoteToSupervisors } from "../../api/messages";
 import { AR_LOCALE } from "@/lib/format";
-import { cn } from "@/lib/utils";
-import { NdBadge, NdButton, NdEmpty, NdTextarea } from "@/redesign/components";
 
 export function StudentMessages() {
   return <MessagesInbox compose={<NoteToSupervisors />} />;
@@ -36,45 +34,66 @@ export function MessagesInbox({ compose }: { compose?: ReactNode }) {
     {compose}
     <Card>
       {messages.length === 0 && (
-        <NdEmpty icon="ti-message">لا توجد رسائل بعد</NdEmpty>
+        <div style={{ textAlign: "center", color: "var(--text3)", padding: 32, fontSize: 14 }}>
+          لا توجد رسائل بعد
+        </div>
       )}
-      {messages.length > 0 && (
-        <ul className="-mx-2 flex flex-col">
-          {messages.map((msg) => (
-            <li
-              key={msg._id}
-              onClick={() => { if (!msg.readAt) markRead.mutate(msg._id); }}
-              className={cn(
-                "flex gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface-2",
-                msg.readAt ? "cursor-default opacity-85" : "cursor-pointer",
-              )}
-            >
-              <span
-                className={cn(
-                  "grid size-10 shrink-0 place-items-center rounded-full text-sm font-extrabold",
-                  msg.readAt ? "bg-surface-2 text-muted-foreground" : "border border-gold-300/80 bg-secondary text-gold-ink",
-                )}
-              >
-                {msg.senderInitials}
+      {messages.map((msg, i) => (
+        <div
+          key={msg._id}
+          onClick={() => { if (!msg.readAt) markRead.mutate(msg._id); }}
+          style={{
+            display: "flex",
+            gap: 12,
+            padding: "12px 0",
+            borderTop: i > 0 ? "1px solid var(--border)" : undefined,
+            cursor: msg.readAt ? "default" : "pointer",
+            opacity: msg.readAt ? 0.85 : 1,
+          }}
+        >
+          <div
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: "50%",
+              background: msg.readAt ? "var(--border)" : "var(--green-pale)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+              color: msg.readAt ? "var(--text3)" : "var(--green)",
+              fontSize: 14,
+              fontWeight: 700,
+            }}
+          >
+            {msg.senderInitials}
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 3 }}>
+              <span style={{ fontWeight: 700, fontSize: 13 }}>{msg.senderName}</span>
+              <span style={{ fontSize: 11, color: "var(--text3)" }}>
+                {new Date(msg.createdAt).toLocaleDateString(AR_LOCALE)}
               </span>
-              <div className="min-w-0 flex-1">
-                <div className="mb-0.5 flex flex-wrap items-baseline justify-between gap-x-3">
-                  <span className="min-w-0 truncate text-sm font-bold">{msg.senderName}</span>
-                  <time className="text-xs text-muted-foreground tabular-nums">
-                    {new Date(msg.createdAt).toLocaleDateString(AR_LOCALE)}
-                  </time>
-                </div>
-                <p className="text-[13px] leading-6 break-words whitespace-pre-wrap text-muted-foreground">{msg.body}</p>
-                {!msg.readAt && (
-                  <div className="mt-1.5">
-                    <NdBadge tone="brand">جديد</NdBadge>
-                  </div>
-                )}
+            </div>
+            <div style={{ fontSize: 12, color: "var(--text2)" }}>{msg.body}</div>
+            {!msg.readAt && (
+              <div style={{ marginTop: 4 }}>
+                <span
+                  style={{
+                    fontSize: 10,
+                    background: "var(--green)",
+                    color: "white",
+                    borderRadius: 4,
+                    padding: "1px 6px",
+                  }}
+                >
+                  جديد
+                </span>
               </div>
-            </li>
-          ))}
-        </ul>
-      )}
+            )}
+          </div>
+        </div>
+      ))}
     </Card>
     </>
   );
@@ -101,23 +120,23 @@ function NoteToSupervisors() {
   };
 
   return (
-    <Card title="إرسال ملاحظة للمشرف" icon="ti-send">
-      <NdTextarea
+    <Card title="إرسال ملاحظة للمشرف" icon="ti-send" style={{ marginBottom: 16 }}>
+      <textarea
+        className="form-input"
         rows={3}
         maxLength={NOTE_MAX}
         placeholder="اكتب ملاحظتك هنا..."
         value={body}
         onChange={(e) => { setBody(e.target.value); if (status) setStatus(null); }}
-        aria-label="إرسال ملاحظة للمشرف"
-        className="w-full resize-y"
+        style={{ width: "100%", resize: "vertical" }}
       />
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground tabular-nums">{body.length}/{NOTE_MAX}</span>
-        <NdButton icon="ti-send" onClick={submit} disabled={!trimmed || send.isPending}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+        <span style={{ fontSize: 11, color: "var(--text3)" }}>{body.length}/{NOTE_MAX}</span>
+        <button className="topbar-btn btn-primary" onClick={submit} disabled={!trimmed || send.isPending}>
           {send.isPending ? "جارٍ الإرسال..." : "إرسال"}
-        </NdButton>
+        </button>
       </div>
-      {status && <div className="mt-3"><Alert tone={status.tone}>{status.text}</Alert></div>}
+      {status && <Alert tone={status.tone} style={{ marginTop: 10 }}>{status.text}</Alert>}
     </Card>
   );
 }

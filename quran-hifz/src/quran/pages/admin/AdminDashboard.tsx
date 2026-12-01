@@ -8,25 +8,15 @@ import { Alert } from "../../components/common/Alert";
 import { SkeletonStatsRow, SkeletonCard } from "../../components/common/Skeleton";
 import { useDashboardAlerts, useStats, type DashboardAlerts } from "../../api/stats";
 import { useStudents } from "../../api/students";
-import { useKpis } from "../../api/kpis";
+import { useKpis, KPI_STATUS } from "../../api/kpis";
 import { toAr, pct } from "../../../lib/format";
 import { matchesGenderScope } from "../../lib/genderScope";
-import { cn } from "@/lib/utils";
-import { NdEmpty } from "@/redesign/components";
-
-/** Token text colour per KPI status (the shared status map carries raw hex). */
-const KPI_TEXT: Record<string, string> = {
-  achieved: "text-success",
-  near: "text-gold-ink",
-  below: "text-danger",
-  nodata: "text-muted-foreground",
-};
 
 function PageLoading() {
   return (
     <>
       <SkeletonStatsRow />
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
         <SkeletonCard lines={4} />
         <SkeletonCard lines={4} />
       </div>
@@ -83,38 +73,34 @@ export function AdminDashboard() {
           { num: pct(stats?.avgAttendancePct ?? 0), label: "نسبة الحضور", icon: "ti-calendar-check" },
         ]}
       />
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
         <Card icon="ti-chart-pie" title="توزيع المسارات">
           {masarRows.length === 0 ? (
-            <NdEmpty icon="ti-chart-pie">لا توجد بيانات</NdEmpty>
+            <div className="page-loading">لا توجد بيانات</div>
           ) : (
-            <ul className="-mx-2 flex flex-col">
-              {masarRows.map((r) => (
-                <li key={r.name} className="flex items-center gap-3 rounded-xl px-2 py-2.5 text-sm transition-colors hover:bg-surface-2">
-                  <span className="min-w-0 flex-1 truncate text-muted-foreground">{r.name}</span>
-                  <div className="w-24 shrink-0 sm:w-32">
-                    <ProgressBar pct={r.pct} />
-                  </div>
-                  <span className="min-w-6 text-left font-extrabold text-brand tabular-nums">{toAr(r.count)}</span>
-                </li>
-              ))}
-            </ul>
+            masarRows.map((r) => (
+              <div key={r.name} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10, fontSize: 12 }}>
+                <span style={{ flex: 1, color: "var(--text2)" }}>{r.name}</span>
+                <div style={{ width: 100 }}>
+                  <ProgressBar pct={r.pct} />
+                </div>
+                <span style={{ fontWeight: 700, color: "var(--green)", minWidth: 22 }}>{toAr(r.count)}</span>
+              </div>
+            ))
           )}
         </Card>
         <Card icon="ti-target" title="مؤشرات الأداء">
-          <div className="flex flex-col gap-4">
-            {(kpis ?? []).slice(0, 4).map((k) => (
-              <div key={k._id} className="flex flex-col gap-1.5">
-                <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="min-w-0 truncate text-muted-foreground">{k.indicator}</span>
-                  <span className={cn("shrink-0 font-extrabold tabular-nums", KPI_TEXT[k.status])}>
-                    {k.actual} <small className="font-semibold text-muted-foreground">/ {k.target}</small>
-                  </span>
-                </div>
-                <ProgressBar pct={k.progress} />
+          {(kpis ?? []).slice(0, 4).map((k) => (
+            <div key={k._id} style={{ marginBottom: 12 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4, fontSize: 12 }}>
+                <span style={{ color: "var(--text2)" }}>{k.indicator}</span>
+                <span style={{ fontWeight: 700, color: KPI_STATUS[k.status].color }}>
+                  {k.actual} <small style={{ color: "var(--text3)", fontWeight: 600 }}>/ {k.target}</small>
+                </span>
               </div>
-            ))}
-          </div>
+              <ProgressBar pct={k.progress} />
+            </div>
+          ))}
         </Card>
       </div>
       <Card icon="ti-bell" title="آخر التنبيهات">
@@ -143,10 +129,10 @@ function DashboardAlertList({ alerts, onOpenChanges }: { alerts?: DashboardAlert
   if (!alerts) return <SkeletonCard lines={2} />;
   const { absent, nearCapacity, excellent, reportMissing } = alerts;
   if (!absent.length && !nearCapacity.length && !excellent.length && !reportMissing.length && !alerts.gradeEdits) {
-    return <NdEmpty icon="ti-bell">لا توجد تنبيهات حالياً</NdEmpty>;
+    return <p style={{ margin: 0, color: "var(--text3)", fontSize: 13 }}>لا توجد تنبيهات حالياً</p>;
   }
   return (
-    <div className="flex flex-col gap-3">
+    <>
       {absent.length > 0 && (
         <Alert tone="warning">
           <b>{countOf(absent.length, STUDENTS)}</b> تجاوزت نسبة غيابهم ٢٥٪ — يُنصح بالتواصل
@@ -156,7 +142,7 @@ function DashboardAlertList({ alerts, onOpenChanges }: { alerts?: DashboardAlert
       {alerts.gradeEdits > 0 && (
         <Alert tone="info" icon="ti-history">
           <b>{toAr(alerts.gradeEdits)}</b> {alerts.gradeEdits === 1 ? "تعديل" : "تعديلات"} على درجات أو حضور بعد إرسال تقرير اليوم —{" "}
-          <button type="button" className="font-bold text-info underline underline-offset-4 hover:no-underline" onClick={onOpenChanges}>عرض التقارير اليومية</button>
+          <button type="button" className="dre-link" onClick={onOpenChanges}>عرض التقارير اليومية</button>
         </Alert>
       )}
       {reportMissing.length > 0 && (
@@ -176,6 +162,6 @@ function DashboardAlertList({ alerts, onOpenChanges }: { alerts?: DashboardAlert
           {namesPreview(excellent)})
         </Alert>
       )}
-    </div>
+    </>
   );
 }
