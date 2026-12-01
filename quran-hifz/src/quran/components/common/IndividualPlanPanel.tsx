@@ -199,7 +199,7 @@ export function IndividualPlanPanel({
 
   if (!progress.progressIsPersisted) {
     return (
-      <div style={{ border: "1px dashed var(--border)", borderRadius: 10, padding: "12px 14px", marginBottom: 10 }}>
+      <div className="mb-2.5 min-w-0 rounded-xl border border-dashed border-border bg-card px-3.5 py-3">
         <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text2)", marginBottom: 8 }}>
           <i className="ti ti-target" style={{ marginLeft: 4, color: "var(--green)" }} />
           إنشاء خطة فردية لـ{studentName}
@@ -232,9 +232,9 @@ export function IndividualPlanPanel({
   }
 
   return (
-    <div style={{ border: "1px solid var(--border)", borderRadius: 10, padding: "12px 14px", marginBottom: 10 }}>
+    <div className="mb-2.5 min-w-0 rounded-xl border border-border bg-card px-3.5 py-3">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, flexWrap: "wrap", gap: 8 }}>
-        <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
+        <span className="flex flex-wrap items-center gap-1.5">
           <Badge tone="green">توزيع فردي محفوظ</Badge>
           {segType && <Badge tone={segType === "حفظ" ? "green" : "gold"}>{segType}</Badge>}
         </span>
@@ -362,9 +362,7 @@ export function IndividualPlanPanel({
       </div>
 
       {error && (
-        <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#ef4444", fontSize: 13, marginTop: 10, padding: "10px 14px", background: "#fef2f2", borderRadius: 10, border: "1px solid rgba(239,68,68,0.2)" }}>
-          <i className="ti ti-alert-circle" style={{ flexShrink: 0 }} /> {error}
-        </div>
+        <Alert tone="danger" icon="ti-alert-circle" style={{ marginTop: 10 }}>{error}</Alert>
       )}
     </div>
   );
