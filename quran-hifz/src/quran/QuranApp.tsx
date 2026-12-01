@@ -35,9 +35,9 @@ function AppShell() {
   if (!portal) return null;
 
   return (
-    <div className="flex min-h-[100svh] bg-background">
+    <div className="flex min-h-[100svh] bg-background md:bg-deeper">
       <Sidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col bg-background md:my-3 md:me-3 md:overflow-clip md:rounded-[28px]">
         <Topbar />
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
           <PageOutlet />

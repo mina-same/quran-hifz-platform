@@ -91,12 +91,13 @@ export function NdSidebar({
                   aria-current={on ? "page" : undefined}
                   onClick={() => onSelect(item.id)}
                   className={cn(
-                    "relative flex h-10 w-full items-center gap-3 rounded-xl px-3 text-start text-sm transition-colors",
-                    on ? "bg-gold-400/15 font-bold text-gold-50" : "text-gold-50/75 hover:bg-gold-400/10 hover:text-gold-50",
+                    "relative flex h-11 items-center gap-3 px-4 text-start text-sm transition-colors",
+                    on
+                      ? "nd-nav-tab my-1 -me-3 w-[calc(100%+0.75rem)] rounded-s-full bg-background font-extrabold text-brand"
+                      : "w-full rounded-full text-gold-50/75 hover:bg-gold-400/10 hover:text-gold-50",
                   )}
                 >
-                  {on && <span className="absolute inset-y-2 -right-3 w-[3px] rounded-l bg-gold-400" />}
-                  <Ti name={item.icon} className={cn("text-[19px]", on ? "text-gold-400" : "text-gold-400/70")} />
+                  <Ti name={item.icon} className={cn("text-[19px]", on ? "text-gold-ink" : "text-gold-400/70")} />
                   <span>{item.label}</span>
                   {item.dot && <span className="ms-auto size-[7px] rounded-full bg-gold-400 ring-3 ring-gold-400/20" aria-label="جديد" />}
                 </button>

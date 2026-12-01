@@ -99,7 +99,7 @@ html.dark:has(.nd-root) {
   --nd-info-soft: #232d3a;
 
   --nd-deep: #3d1d26;
-  --nd-deeper: #140a0d;
+  --nd-deeper: #36161e; /* sidebar/hero in dark: burgundy, so the wine-black content panel and active tab read against it */
   --nd-deep-glow: #4f2430;
 
   --nd-series-1: #d06781;
