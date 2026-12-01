@@ -123,6 +123,7 @@ export function TeacherTrackDetail() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [studentSearch, setStudentSearch] = useState("");
   const [studentSheetOpen, setStudentSheetOpen] = useState(false);
+  const [manageStudentsOpen, setManageStudentsOpen] = useState(false);
   const [advanceAfter, setAdvanceAfter] = useState<{ id: string; at: number } | null>(null);
   // Only one of the plan tab's expandable sections (link-another-plan /
   // schedule table) can be open at once — opening one closes the others.
@@ -393,7 +394,7 @@ export function TeacherTrackDetail() {
   );
   const savedById: Record<string, StudentEval> = {};
   for (const r of savedForDay) {
-    const id = typeof r.student === "string" ? r.student : r.student._id;
+    const id = typeof r.student === "string" ? r.student : (r.student?._id ?? "");
     savedById[id] = {
       attendanceStatus: r.attendanceStatus,
       scores: Object.fromEntries((r.criteria ?? []).map((c) => [c.key, c.value])),
@@ -1229,7 +1230,43 @@ export function TeacherTrackDetail() {
             title="طلاب المسار"
             className="mb-4"
             headerExtra={
-              <span className="text-sm text-muted-foreground">{fmtDayLabel(effectiveDate)}</span>
+              <span className="flex flex-wrap items-center justify-end gap-2">
+                <span className="text-sm text-muted-foreground">{fmtDayLabel(effectiveDate)}</span>
+                <span
+                  className={`rounded-full bg-surface-2 px-2.5 py-1 text-xs font-bold ${pct >= 90 ? "text-danger" : pct >= 70 ? "text-gold-ink" : "text-success"}`}
+                >
+                  {enrolled} / {track.maxStudents}
+                </span>
+                {!readOnly && roster.length > 0 && (
+                  <button
+                    type="button"
+                    className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-border bg-surface-2 px-3 text-sm font-bold text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
+                    onClick={() => setMessageParentsOpen(true)}
+                  >
+                    <i className="ti ti-message-2" /> مراسلة أولياء الأمور
+                  </button>
+                )}
+                {isAdmin && (
+                  <Sheet open={manageStudentsOpen} onOpenChange={setManageStudentsOpen}>
+                    <SheetTrigger asChild>
+                      <button
+                        type="button"
+                        className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
+                      >
+                        <i className="ti ti-arrows-exchange" /> نقل / إضافة طالب
+                      </button>
+                    </SheetTrigger>
+                    <SheetContent side="left" className="w-full overflow-y-auto sm:max-w-md">
+                      <SheetHeader>
+                        <SheetTitle>نقل / إضافة طالب</SheetTitle>
+                      </SheetHeader>
+                      <div className="px-4 pb-6">
+                        <TrackStudentsPanel track={track} canTransfer={isAdmin} />
+                      </div>
+                    </SheetContent>
+                  </Sheet>
+                )}
+              </span>
             }
           >
             {roster.length === 0 ? (
@@ -1272,32 +1309,6 @@ export function TeacherTrackDetail() {
                 })}
               </ul>
             )}
-          </NdCard>
-
-          <NdCard
-            icon="ti-user-check"
-            title="عدد الطلاب"
-            className="mb-4"
-            headerExtra={
-              <span className="flex flex-wrap items-center justify-end gap-2">
-                <span
-                  className={`rounded-full bg-surface-2 px-2.5 py-1 text-xs font-bold ${pct >= 90 ? "text-danger" : pct >= 70 ? "text-gold-ink" : "text-success"}`}
-                >
-                  {enrolled} / {track.maxStudents}
-                </span>
-                {!readOnly && roster.length > 0 && (
-                  <button
-                    type="button"
-                    className="inline-flex h-11 items-center gap-1.5 rounded-xl border border-border bg-surface-2 px-3 text-sm font-bold text-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
-                    onClick={() => setMessageParentsOpen(true)}
-                  >
-                    <i className="ti ti-message-2" /> مراسلة أولياء الأمور
-                  </button>
-                )}
-              </span>
-            }
-          >
-            <TrackStudentsPanel track={track} canTransfer={isAdmin} />
           </NdCard>
         </>
       )}
