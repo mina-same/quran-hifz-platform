@@ -13,7 +13,7 @@ function pointLabel(p?: RangePoint) {
   return p ? `${surahName(p.surahNumber)} : ${p.ayah}` : "—";
 }
 function studentName(e: OpenWardEntry) {
-  return typeof e.student === "string" ? "" : e.student.name;
+  return typeof e.student === "string" ? "" : (e.student?.name ?? "طالب محذوف");
 }
 function fmtDate(d: string) {
   return new Date(`${d}T00:00:00`).toLocaleDateString(AR_LOCALE, { year: "numeric", month: "short", day: "numeric" });
