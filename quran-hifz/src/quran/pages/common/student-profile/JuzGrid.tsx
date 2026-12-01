@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { toAr } from "@/lib/format";
-import type { computeJuzRows } from "../../../components/common/StudentReportPanel";
+import type { computeJuzRows } from "../../../lib/studentReport";
 
 type JuzRow = ReturnType<typeof computeJuzRows>[number];
 

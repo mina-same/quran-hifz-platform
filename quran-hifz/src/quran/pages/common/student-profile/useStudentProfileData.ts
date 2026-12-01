@@ -11,7 +11,7 @@ import { openWardQueryOptions } from "../../../api/open-ward";
 import { openPlanIdsForReport } from "../../../lib/openWard";
 import { coveredFlatRanges } from "../../../lib/quranRange";
 import { planCoversStudent } from "../../../components/common/IndividualPlanPanel";
-import { computeJuzRows } from "../../../components/common/StudentReportPanel";
+import { computeJuzRows } from "../../../lib/studentReport";
 import { summarizeEvaluations } from "./profileStats";
 
 /** Everything the profile page reads — existing hooks only; the server scopes

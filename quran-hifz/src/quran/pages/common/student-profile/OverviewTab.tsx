@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { EvaluationRecord } from "../../../api/evaluations";
-import type { computeJuzRows } from "../../../components/common/StudentReportPanel";
+import type { computeJuzRows } from "../../../lib/studentReport";
 import {
   NdAreaTrend,
   NdCard,
