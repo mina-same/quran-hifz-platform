@@ -10,6 +10,8 @@ import {
   useThread,
 } from "../../api/messages";
 import { AR_LOCALE, toAr } from "../../../lib/format";
+import { cn } from "@/lib/utils";
+import { NdButton, NdEmpty, NdInput, NdTextarea, Ti } from "@/redesign/components";
 
 const MAX = 1000;
 
@@ -82,61 +84,68 @@ export function ConversationsPage() {
     (c) => !q.trim() || c.name.includes(q.trim()) || c.subtitle.includes(q.trim()),
   );
 
+  const rowCls = "flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-right transition-colors hover:bg-surface-2";
+  const avatarCls = (system?: boolean) =>
+    cn(
+      "grid size-10 shrink-0 place-items-center rounded-full border text-sm font-extrabold",
+      system ? "border-transparent bg-brand-soft text-lg text-brand" : "border-gold-300/80 bg-secondary text-gold-ink",
+    );
+
   return (
-    <div className={`conv-page ${openId ? "has-open" : ""}`}>
-      <aside className="card conv-list">
-        <div className="conv-list-head">
-          <b>المحادثات</b>
-          <button
-            type="button"
-            className="topbar-btn btn-primary"
+    <div className="grid grid-cols-1 gap-5 lg:h-[calc(100vh-120px)] lg:min-h-[460px] lg:grid-cols-[320px_minmax(0,1fr)]">
+      <aside className={cn("flex min-w-0 flex-col overflow-y-auto rounded-2xl border border-border bg-card p-2.5", openId && "hidden lg:flex")}>
+        <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-border px-1 pt-1 pb-2.5">
+          <b className="text-base font-extrabold">المحادثات</b>
+          <NdButton
+            size="sm"
+            icon="ti-edit"
             onClick={() => {
               setPicking(true);
               setQ("");
             }}
           >
-            <i className="ti ti-edit" /> رسالة جديدة
-          </button>
+            رسالة جديدة
+          </NdButton>
         </div>
 
         {picking && (
-          <div className="conv-picker">
-            <div className="conv-picker-head">
-              <input
-                className="form-input"
+          <div className="flex flex-col">
+            <div className="mb-1.5 flex gap-1.5">
+              <NdInput
+                className="min-w-0 flex-1"
                 autoFocus
                 placeholder={isTeacher ? "ابحث عن ولي أمر أو طالب…" : "ابحث عن معلم…"}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />
-              <button
-                type="button"
-                className="topbar-btn btn-ghost"
+              <NdButton
+                variant="ghost"
+                iconOnly
+                icon="ti-x"
+                className="size-11"
                 onClick={() => setPicking(false)}
                 aria-label="إغلاق"
-              >
-                <i className="ti ti-x" />
-              </button>
+              />
             </div>
             {filtered.length === 0 ? (
-              <p className="conv-empty">
+              <NdEmpty icon="ti-user-search">
                 {isTeacher ? "لا يوجد أولياء أمور مرتبطون بطلابك" : "لا يوجد معلمون لأبنائك"}
-              </p>
+              </NdEmpty>
             ) : (
               filtered.map((c) => (
                 <button
                   key={c.userId}
                   type="button"
-                  className="conv-row"
+                  className={rowCls}
                   onClick={() => {
                     setOpenId(c.userId);
                     setPicking(false);
                   }}
                 >
-                  <span className="conv-avatar">{initials(c.name)}</span>
-                  <span className="conv-row-main">
-                    <b>{c.name}</b>
-                    <span>{c.subtitle}</span>
+                  <span className={avatarCls()}>{initials(c.name)}</span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <b className="truncate text-sm font-bold">{c.name}</b>
+                    <span className="truncate text-xs text-muted-foreground">{c.subtitle}</span>
                   </span>
                 </button>
               ))
@@ -146,86 +155,98 @@ export function ConversationsPage() {
 
         {!picking &&
           (isLoading ? (
-            <p className="conv-empty">
-              <i className="ti ti-loader-2 lp-spin" /> جارٍ التحميل…
+            <p className="flex items-center justify-center gap-2 px-2 py-5 text-sm text-muted-foreground">
+              <Ti name="ti-loader-2" className="animate-spin" /> جارٍ التحميل…
             </p>
           ) : rows.length === 0 ? (
-            <p className="conv-empty">لا توجد محادثات بعد — ابدأ بـ «رسالة جديدة»</p>
+            <NdEmpty icon="ti-messages">لا توجد محادثات بعد — ابدأ بـ «رسالة جديدة»</NdEmpty>
           ) : (
             rows.map((r) => (
               <button
                 key={r.userId}
                 type="button"
-                className={`conv-row ${r.userId === openId ? "active" : ""}`}
+                aria-current={r.userId === openId ? "true" : undefined}
+                className={cn(rowCls, r.userId === openId && "bg-brand-soft shadow-[inset_-3px_0_0_var(--primary)] hover:bg-brand-soft")}
                 onClick={() => setOpenId(r.userId)}
               >
-                <span className={`conv-avatar ${r.role === "system" ? "system" : ""}`}>
-                  {r.role === "system" ? <i className="ti ti-bell" /> : initials(r.name)}
+                <span className={avatarCls(r.role === "system")}>
+                  {r.role === "system" ? <Ti name="ti-bell" /> : initials(r.name)}
                 </span>
-                <span className="conv-row-main">
-                  <span className="conv-row-top">
-                    <b>{r.name}</b>
-                    <time>{timeLabel(r.last.createdAt)}</time>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="flex items-baseline justify-between gap-1.5">
+                    <b className="min-w-0 truncate text-sm font-bold">{r.name}</b>
+                    <time className="shrink-0 text-[11px] text-muted-foreground tabular-nums">{timeLabel(r.last.createdAt)}</time>
                   </span>
-                  <span className="conv-snippet">
+                  <span className="truncate text-xs text-muted-foreground">
                     {r.last.fromMe ? "أنت: " : ""}
                     {r.last.body}
                   </span>
                 </span>
-                {r.unread > 0 && <span className="conv-unread">{toAr(r.unread)}</span>}
+                {r.unread > 0 && (
+                  <span className="inline-flex h-[22px] min-w-[22px] shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-extrabold text-primary-foreground tabular-nums">
+                    {toAr(r.unread)}
+                  </span>
+                )}
               </button>
             ))
           ))}
       </aside>
 
-      <section className="card conv-thread">
+      <section className={cn("flex min-h-[70vh] min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card lg:min-h-0", !openId && "hidden lg:flex")}>
         {!openId ? (
-          <div className="conv-placeholder">
-            <i className="ti ti-messages" />
-            اختر محادثة أو ابدأ «رسالة جديدة»
+          <div className="m-auto">
+            <NdEmpty icon="ti-messages">اختر محادثة أو ابدأ «رسالة جديدة»</NdEmpty>
           </div>
         ) : (
           <>
-            <header className="conv-thread-head">
-              <button
-                type="button"
-                className="topbar-btn btn-ghost conv-back"
+            <header className="flex items-center gap-3 border-b border-border px-4 py-3">
+              <NdButton
+                variant="ghost"
+                iconOnly
+                icon="ti-arrow-right"
+                className="lg:hidden"
                 onClick={() => setOpenId(null)}
                 aria-label="رجوع"
-              >
-                <i className="ti ti-arrow-right" />
-              </button>
-              <span className={`conv-avatar ${openRow?.role === "system" ? "system" : ""}`}>
-                {openRow?.role === "system" ? <i className="ti ti-bell" /> : initials(openName)}
+              />
+              <span className={avatarCls(openRow?.role === "system")}>
+                {openRow?.role === "system" ? <Ti name="ti-bell" /> : initials(openName)}
               </span>
-              <b>{openName}</b>
+              <b className="min-w-0 truncate text-base font-extrabold">{openName}</b>
             </header>
-            <div className="conv-messages">
+            <div className="flex flex-1 flex-col gap-2 overflow-y-auto bg-background p-4">
               {(thread?.messages ?? []).map((m) => {
                 const mine = String(m.sender) === user?.id;
                 return (
-                  <div key={m._id} className={`conv-bubble ${mine ? "mine" : "theirs"}`}>
-                    <p>{m.body}</p>
-                    <time>{timeLabel(m.createdAt)}</time>
+                  <div
+                    key={m._id}
+                    className={cn(
+                      "max-w-[85%] rounded-2xl px-3.5 py-2 text-sm leading-7 lg:max-w-[72%]",
+                      mine
+                        ? "self-start rounded-br-md bg-primary text-primary-foreground"
+                        : "self-end rounded-bl-md border border-border bg-surface-2",
+                    )}
+                  >
+                    <p className="break-words whitespace-pre-wrap">{m.body}</p>
+                    <time className="mt-0.5 block text-[10.5px] opacity-65 tabular-nums">{timeLabel(m.createdAt)}</time>
                   </div>
                 );
               })}
               {thread && thread.messages.length === 0 && (
-                <p className="conv-empty">لا توجد رسائل بعد — اكتب أول رسالة</p>
+                <NdEmpty icon="ti-message">لا توجد رسائل بعد — اكتب أول رسالة</NdEmpty>
               )}
               <div ref={endRef} />
             </div>
             {thread && !thread.canReply ? (
-              <p className="conv-readonly">
-                <i className="ti ti-lock" />{" "}
+              <p className="flex items-center justify-center gap-2 border-t border-border p-3 text-center text-[13px] text-muted-foreground">
+                <Ti name="ti-lock" className="text-gold-ink" />{" "}
                 {openRow?.role === "system"
                   ? "إشعارات تلقائية من النظام — لا يمكن الرد عليها"
                   : "لا يمكنك مراسلة هذا المستخدم حالياً"}
               </p>
             ) : (
-              <div className="conv-compose">
-                <textarea
-                  className="form-input"
+              <div className="flex items-end gap-2 border-t border-border px-3 py-2.5">
+                <NdTextarea
+                  className="min-h-0 min-w-0 flex-1 resize-none"
                   rows={2}
                   maxLength={MAX}
                   placeholder="اكتب رسالتك…"
@@ -239,15 +260,15 @@ export function ConversationsPage() {
                   }}
                   aria-label="نص الرسالة"
                 />
-                <button
-                  type="button"
-                  className="topbar-btn btn-primary"
+                <NdButton
+                  iconOnly
+                  className="size-11 shrink-0"
                   disabled={!draft.trim() || send.isPending}
                   onClick={submit}
                   aria-label="إرسال"
                 >
-                  <i className={`ti ${send.isPending ? "ti-loader-2 lp-spin" : "ti-send"}`} />
-                </button>
+                  <Ti name={send.isPending ? "ti-loader-2" : "ti-send"} className={cn("text-lg", send.isPending && "animate-spin")} />
+                </NdButton>
               </div>
             )}
           </>

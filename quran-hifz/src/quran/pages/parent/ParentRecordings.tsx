@@ -91,18 +91,18 @@ export function ParentRecordings() {
                 <tbody>
                   {t.pageRows.map((r) => (
                     <tr key={r._id}>
-                      <td style={{ fontSize: 12, color: "var(--text2)" }}>
+                      <td className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
                         {new Date(r.recordedAt).toLocaleDateString(AR_LOCALE)}
                       </td>
                       <td><Badge tone="blue">{r.type}</Badge></td>
-                      <td style={{ fontSize: 12 }}>{r.segment}</td>
-                      <td style={{ fontWeight: 700, color: "var(--gold)" }}>{r.points}</td>
-                      <td style={{ fontSize: 12, color: "var(--text2)" }}>{r.teacherNote ?? "—"}</td>
+                      <td className="text-xs">{r.segment}</td>
+                      <td className="font-bold text-gold-ink tabular-nums">{r.points}</td>
+                      <td className="text-xs text-muted-foreground">{r.teacherNote ?? "—"}</td>
                     </tr>
                   ))}
                   {rows.length > 0 && t.total === 0 && (
                     <tr>
-                      <td colSpan={5} style={{ textAlign: "center", color: "var(--text3)", padding: 24 }}>
+                      <td colSpan={5} className="p-6 text-center text-muted-foreground">
                         لا توجد نتائج مطابقة لبحثك
                       </td>
                     </tr>

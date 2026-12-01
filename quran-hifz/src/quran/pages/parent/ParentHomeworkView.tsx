@@ -6,6 +6,7 @@ import { Card } from "../../components/common/Card";
 import { Badge } from "../../components/common/Badge";
 import { SkeletonList } from "../../components/common/Skeleton";
 import { AR_LOCALE } from "@/lib/format";
+import { NdEmpty, Ti } from "@/redesign/components";
 
 export function ParentHomeworkView() {
   const { activeChild } = useParentContext();
@@ -24,61 +25,43 @@ export function ParentHomeworkView() {
         {isLoading ? (
           <SkeletonList rows={4} avatar={true} />
         ) : groupHWs.length === 0 ? (
-          <p style={{ color: "var(--text2)", padding: 16, textAlign: "center", fontSize: 12 }}>
-            لا توجد واجبات جماعية
-          </p>
+          <NdEmpty icon="ti-list-check">لا توجد واجبات جماعية</NdEmpty>
         ) : (
-          groupHWs.map((hw, i) => (
-            <div
-              key={i}
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: 12,
-                padding: "12px 0",
-                borderTop: i ? "1px solid var(--border)" : undefined,
-              }}
-            >
-              <div style={{ width: 38, height: 38, borderRadius: 10, background: "var(--green-pale)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <i className="ti ti-list-check" style={{ color: "var(--green)" }} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 3 }}>{hw.title}</div>
-                <div style={{ fontSize: 12, color: "var(--text2)", marginBottom: 5 }}>{hw.description}</div>
-                <Badge tone="gold" style={{ fontSize: 10 }}>الموعد: {hw.dueDay}</Badge>
-              </div>
-            </div>
-          ))
+          <ul className="-mx-2 flex flex-col">
+            {groupHWs.map((hw, i) => (
+              <li key={i} className="flex items-start gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface-2">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+                  <Ti name="ti-list-check" className="text-lg" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold break-words">{hw.title}</p>
+                  <p className="mt-0.5 mb-1.5 text-[13px] leading-6 break-words text-muted-foreground">{hw.description}</p>
+                  <Badge tone="gold">الموعد: {hw.dueDay}</Badge>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
 
       <Card icon="ti-user" title={`واجبات خاصة بـ ${activeChild?.name ?? "—"}`}>
         {individualHWs.length === 0 ? (
-          <p style={{ color: "var(--text2)", padding: 16, textAlign: "center", fontSize: 12 }}>
-            لا توجد واجبات فردية حالياً — ممتاز!
-          </p>
+          <NdEmpty icon="ti-circle-check">لا توجد واجبات فردية حالياً — ممتاز!</NdEmpty>
         ) : (
-          individualHWs.map((hw, i) => (
-            <div
-              key={i}
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: 12,
-                padding: "12px 0",
-                borderTop: i ? "1px solid var(--border)" : undefined,
-              }}
-            >
-              <div style={{ width: 38, height: 38, borderRadius: 10, background: "var(--gold-pale)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <i className="ti ti-star" style={{ color: "var(--gold)" }} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 3 }}>{hw.segment}</div>
-                <div style={{ fontSize: 12, color: "var(--text2)", marginBottom: 5 }}>{hw.notes ?? hw.type}</div>
-                <Badge tone="gold" style={{ fontSize: 10 }}>الموعد: {new Date(hw.dueDate).toLocaleDateString(AR_LOCALE)}</Badge>
-              </div>
-            </div>
-          ))
+          <ul className="-mx-2 flex flex-col">
+            {individualHWs.map((hw, i) => (
+              <li key={i} className="flex items-start gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface-2">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-secondary text-gold-ink">
+                  <Ti name="ti-star" className="text-lg" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold break-words">{hw.segment}</p>
+                  <p className="mt-0.5 mb-1.5 text-[13px] leading-6 break-words text-muted-foreground">{hw.notes ?? hw.type}</p>
+                  <Badge tone="gold">الموعد: {new Date(hw.dueDate).toLocaleDateString(AR_LOCALE)}</Badge>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
     </>

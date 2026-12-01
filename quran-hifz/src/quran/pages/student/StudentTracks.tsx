@@ -10,6 +10,8 @@ import { useQuranPlans, segmentReversed, planScheduleRangeLabel, isSlice } from 
 import { SURAHS } from "../../data/surahs";
 import { isReversedRange, orientSlice } from "../../lib/quranRange";
 import { AR_LOCALE } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { NdBadge, NdEmpty, NdProgress, Ti } from "@/redesign/components";
 
 function surahName(n: number) {
   return SURAHS.find((s) => s.number === n)?.name ?? "";
@@ -55,123 +57,65 @@ function TrackCard({ track }: { track: Track }) {
     ? daysLeft(linkedPlan.endDate)
     : null;
 
-  return (
-    <div className="track-card">
-      {/* Colored top bar */}
-      <div style={{
-        height: 5,
-        background: track.status === "active"
-          ? "linear-gradient(90deg, var(--green), var(--green2))"
-          : track.status === "upcoming"
-          ? "linear-gradient(90deg, #f59e0b, #fbbf24)"
-          : "var(--border)",
-      }} />
+  const infoItems: { icon: string; label: string; value: string }[] = [
+    { icon: "ti-user", label: "المعلمون", value: track.teachers.map(teacherName).join(" · ") || "—" },
+    { icon: "ti-clock", label: "الوقت", value: track.timeSlot },
+    { icon: "ti-calendar-repeat", label: "الجدول", value: linkedPlan ? (linkedPlan.days.join("، ") || "—") : "لم تُحدَّد خطة بعد" },
+    { icon: track.isOnline ? "ti-video" : "ti-map-pin", label: "المكان", value: track.isOnline ? "أونلاين" : getName(track.masjid) },
+  ];
+  const hasToday = !!linkedPlan && linkedPlan.todayAssignments.length > 0;
 
-      <div style={{ padding: "18px 20px" }}>
+  return (
+    <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card">
+      {/* Coloured top bar */}
+      <div
+        aria-hidden
+        className={cn(
+          "h-1.5",
+          track.status === "active" ? "bg-brand" : track.status === "upcoming" ? "bg-gold-400" : "bg-border",
+        )}
+      />
+
+      <div className="flex flex-col gap-3 p-5">
         {/* Badges row */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
+        <div className="flex flex-wrap gap-1.5">
           <Badge tone={STATUS_TONE[track.status] ?? "gold"}>
             {STATUS_LABEL[track.status] ?? track.status}
           </Badge>
-          <span style={{
-            fontSize: 11, background: "var(--cream)", color: "var(--text2)",
-            borderRadius: 6, padding: "2px 8px",
-          }}>
-            {TYPE_LABEL[track.type] ?? track.type}
-          </span>
+          <NdBadge tone="neutral" dot={false}>{TYPE_LABEL[track.type] ?? track.type}</NdBadge>
           {track.isOnline && (
-            <span style={{
-              fontSize: 11, background: "#eff6ff", color: "#1d4ed8",
-              borderRadius: 6, padding: "2px 8px",
-            }}>
-              <i className="ti ti-wifi" style={{ marginLeft: 3 }} />أونلاين
-            </span>
+            <NdBadge tone="info" dot={false}>
+              <Ti name="ti-wifi" />أونلاين
+            </NdBadge>
           )}
         </div>
 
         {/* Title */}
-        <h3 style={{ margin: "0 0 14px", fontSize: 16, fontWeight: 800, color: "var(--text)" }}>
-          {track.title}
-        </h3>
+        <h3 className="text-base font-extrabold break-words">{track.title}</h3>
 
         {/* Info grid */}
-        <div className="grid-collapse" style={{
-          display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px 16px",
-          fontSize: 13, color: "var(--text2)",
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-            <span style={{
-              width: 28, height: 28, borderRadius: 8,
-              background: "var(--green-pale)", color: "var(--green)",
-              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, flexShrink: 0,
-            }}>
-              <i className="ti ti-user" />
-            </span>
-            <div>
-              <div style={{ fontSize: 10, color: "var(--text3)", lineHeight: 1 }}>المعلمون</div>
-              <div style={{ fontWeight: 600 }}>{track.teachers.map(teacherName).join(" · ") || "—"}</div>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-            <span style={{
-              width: 28, height: 28, borderRadius: 8,
-              background: "var(--gold-pale)", color: "#92400e",
-              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, flexShrink: 0,
-            }}>
-              <i className="ti ti-clock" />
-            </span>
-            <div>
-              <div style={{ fontSize: 10, color: "var(--text3)", lineHeight: 1 }}>الوقت</div>
-              <div style={{ fontWeight: 600 }}>{track.timeSlot}</div>
-            </div>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-            <span style={{
-              width: 28, height: 28, borderRadius: 8,
-              background: "#eff6ff", color: "#1d4ed8",
-              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, flexShrink: 0,
-            }}>
-              <i className="ti ti-calendar-repeat" />
-            </span>
-            <div>
-              <div style={{ fontSize: 10, color: "var(--text3)", lineHeight: 1 }}>الجدول</div>
-              <div style={{ fontWeight: 600 }}>
-                {linkedPlan ? (linkedPlan.days.join("، ") || "—") : "لم تُحدَّد خطة بعد"}
+        <dl className="grid grid-cols-1 gap-x-4 gap-y-2.5 text-[13px] sm:grid-cols-2">
+          {infoItems.map((it) => (
+            <div key={it.label} className="flex min-w-0 items-center gap-2.5">
+              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-gold-ink">
+                <Ti name={it.icon} className="text-[15px]" />
+              </span>
+              <div className="min-w-0">
+                <dt className="text-[11px] leading-none text-muted-foreground">{it.label}</dt>
+                <dd className="mt-1 font-bold break-words">{it.value}</dd>
               </div>
             </div>
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-            <span style={{
-              width: 28, height: 28, borderRadius: 8,
-              background: track.isOnline ? "#eff6ff" : "var(--green-pale)",
-              color: track.isOnline ? "#1d4ed8" : "var(--green)",
-              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, flexShrink: 0,
-            }}>
-              <i className={`ti ${track.isOnline ? "ti-video" : "ti-map-pin"}`} />
-            </span>
-            <div>
-              <div style={{ fontSize: 10, color: "var(--text3)", lineHeight: 1 }}>المكان</div>
-              <div style={{ fontWeight: 600 }}>{track.isOnline ? "أونلاين" : getName(track.masjid)}</div>
-            </div>
-          </div>
-        </div>
+          ))}
+        </dl>
 
         {/* Date range */}
-        <div style={{
-          marginTop: 14, padding: "10px 12px",
-          background: "var(--cream)", borderRadius: 10,
-          display: "flex", justifyContent: "space-between", alignItems: "center",
-          fontSize: 12, color: "var(--text2)",
-        }}>
-          <span>
-            <i className="ti ti-calendar-event" style={{ marginLeft: 4, color: "var(--green)" }} />
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-xs text-muted-foreground">
+          <span className="inline-flex min-w-0 items-center gap-1.5">
+            <Ti name="ti-calendar-event" className="text-sm text-gold-ink" />
             {linkedPlan ? planScheduleRangeLabel(linkedPlan, fmtDate) : "لم تُحدَّد خطة بعد"}
           </span>
           {track.status !== "ended" && days !== null && (
-            <span style={{ fontWeight: 700, color: days <= 7 ? "#ef4444" : "var(--text2)" }}>
+            <span className={cn("font-bold tabular-nums", days <= 7 ? "text-danger" : "text-foreground")}>
               {days > 0 ? `${days} يوم متبقي` : "ينتهي اليوم"}
             </span>
           )}
@@ -179,33 +123,28 @@ function TrackCard({ track }: { track: Track }) {
 
         {/* Linked Quran plan (collapsible) */}
         {linkedPlan && (
-          <div style={{
-            marginTop: 12, borderRadius: 10, padding: "10px 12px",
-            background: linkedPlan.todayAssignments.length > 0 ? "var(--green-pale)" : "var(--cream)",
-          }}>
+          <div className={cn("rounded-xl px-3 py-2.5", hasToday ? "bg-brand-soft" : "bg-surface-2")}>
             <div
               onClick={() => setPlanOpen((o) => !o)}
-              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, cursor: "pointer" }}
+              className="flex cursor-pointer flex-wrap items-center justify-between gap-2"
             >
-              <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, fontWeight: 700, color: linkedPlan.todayAssignments.length > 0 ? "var(--green)" : "var(--text3)" }}>
-                <i className="ti ti-target" />{linkedPlan.name}
+              <span className={cn("flex min-w-0 items-center gap-2 text-xs font-bold", hasToday ? "text-brand" : "text-muted-foreground")}>
+                <Ti name="ti-target" />{linkedPlan.name}
                 {linkedPlan.progress && (
-                  <span style={{ background: "var(--green)", color: "#fff", borderRadius: 99, padding: "1px 8px", fontSize: 10 }}>
+                  <span className="rounded-full bg-primary px-2 py-px text-[10px] text-primary-foreground tabular-nums">
                     {linkedPlan.progress.percent}%
                   </span>
                 )}
               </span>
-              <i className={`ti ti-chevron-${planOpen ? "up" : "down"}`} style={{ fontSize: 13, color: "var(--text3)" }} />
+              <Ti name={`ti-chevron-${planOpen ? "up" : "down"}`} className="text-sm text-muted-foreground" />
             </div>
 
             {planOpen && (
-              <div style={{ marginTop: 8 }}>
+              <div className="mt-2.5">
                 {linkedPlan.progress && (
-                  <div style={{ marginBottom: 6 }}>
-                    <div className="progress-bar">
-                      <div className="progress-fill" style={{ width: `${linkedPlan.progress.percent}%` }} />
-                    </div>
-                    <div style={{ fontSize: 10, color: "var(--text3)", marginTop: 3 }}>
+                  <div className="mb-2">
+                    <NdProgress pct={linkedPlan.progress.percent} className="h-1.5" />
+                    <div className="mt-1 text-[11px] text-muted-foreground tabular-nums">
                       {linkedPlan.juzProgress
                         ? `${linkedPlan.juzProgress.completed} / ${linkedPlan.juzProgress.total} جزء`
                         : ""}
@@ -213,29 +152,29 @@ function TrackCard({ track }: { track: Track }) {
                     </div>
                   </div>
                 )}
-                <div style={{ fontSize: 12, color: "var(--text)", fontWeight: 600 }}>
+                <div className="flex flex-col gap-1 text-xs leading-6 font-bold">
                   {linkedPlan.todayAssignments.length > 0 ? linkedPlan.todayAssignments.map((entry, idx) => {
                     if (!isSlice(entry)) {
                       return (
-                        <div key={idx} style={{ marginTop: idx > 0 ? 4 : 0 }}>
+                        <div key={idx}>
                           مقرَّر اليوم{linkedPlan.todayAssignments.length > 1 ? ` (${entry.type})` : ""}: ورد حر — يُسجَّل في الحلقة
                         </div>
                       );
                     }
                     const a = orientSlice(entry, segmentReversed(linkedPlan, entry.type));
                     return (
-                    <div key={idx} style={{ marginTop: idx > 0 ? 4 : 0 }}>
+                    <div key={idx}>
                       مقرَّر اليوم{linkedPlan.todayAssignments.length > 1 ? ` (${entry.type})` : ""}: {surahName(a.surahStart)} : {a.ayahStart}
                       {" — "}
                       {surahName(a.surahEnd)} : {a.ayahEnd}
-                      <span style={{ fontWeight: 400, color: "var(--text2)" }}>
+                      <span className="font-normal text-muted-foreground">
                         {" "}(صفحة {a.pageStart}
                         {a.pageEnd !== a.pageStart ? ` - ${a.pageEnd}` : ""})
                       </span>
                     </div>
                     );
                   }) : (
-                    <span style={{ fontWeight: 400, color: "var(--text3)" }}>لا يوجد جزء مخصص لليوم</span>
+                    <span className="font-normal text-muted-foreground">لا يوجد جزء مخصص لليوم</span>
                   )}
                 </div>
               </div>
@@ -249,32 +188,37 @@ function TrackCard({ track }: { track: Track }) {
             href={track.meetLink}
             target="_blank"
             rel="noreferrer"
-            style={{
-              marginTop: 12, display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-              padding: "10px 16px", borderRadius: 10, textDecoration: "none",
-              background: "linear-gradient(135deg, #1d4ed8, #3b82f6)",
-              color: "#fff", fontWeight: 700, fontSize: 13,
-              border: "none",
-            }}
+            className="flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground no-underline transition-colors hover:bg-primary/90"
           >
-            <i className="ti ti-video" />
+            <Ti name="ti-video" className="text-lg" />
             انضم للجلسة الآن
           </a>
         )}
 
         {/* Notes */}
         {track.notes && (
-          <div style={{
-            marginTop: 12, padding: "10px 12px",
-            background: "var(--gold-pale)", borderRadius: 10,
-            fontSize: 12, color: "#92400e",
-          }}>
-            <i className="ti ti-info-circle" style={{ marginLeft: 5 }} />
-            {track.notes}
+          <div className="flex gap-2 rounded-xl bg-secondary px-3 py-2.5 text-xs leading-6 text-gold-ink">
+            <Ti name="ti-info-circle" className="mt-1 text-sm" />
+            <span className="min-w-0 break-words">{track.notes}</span>
           </div>
         )}
       </div>
-    </div>
+    </article>
+  );
+}
+
+function TrackGroup({ icon, iconCls, label, countCls, tracks, dim }: { icon: string; iconCls: string; label: string; countCls: string; tracks: Track[]; dim?: boolean }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h4 className="flex items-center gap-2 text-[13px] font-bold text-muted-foreground">
+        <Ti name={icon} className={cn("text-base", iconCls)} />
+        {label}
+        <span className={cn("rounded-full px-2 py-px text-[11px] tabular-nums", countCls)}>{tracks.length}</span>
+      </h4>
+      <div className={cn("grid grid-cols-1 gap-4 lg:grid-cols-2", dim && "opacity-70")}>
+        {tracks.map((t) => <TrackCard key={t._id} track={t} />)}
+      </div>
+    </section>
   );
 }
 
@@ -296,78 +240,24 @@ export function StudentTracks() {
       {isLoading && <SkeletonCardGrid count={3} lines={4} />}
 
       {!isLoading && tracks.length === 0 && (
-        <div style={{ textAlign: "center", padding: "52px 0" }}>
-          <div style={{
-            width: 64, height: 64, borderRadius: 16,
-            background: "var(--green-pale)", color: "var(--green)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: 28, margin: "0 auto 16px",
-          }}>
-            <i className="ti ti-star" />
-          </div>
-          <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--text)" }}>
-            لم تُسجَّل في أي مسار
-          </p>
-          <p style={{ margin: "8px 0 0", fontSize: 13, color: "var(--text3)", maxWidth: 280, marginInline: "auto" }}>
-            تواصل مع معلمك أو الإدارة للانضمام إلى أحد البرامج الاستثنائية
-          </p>
-        </div>
+        <NdEmpty icon="ti-star">
+          <b className="block text-[15px] font-bold text-foreground">لم تُسجَّل في أي مسار</b>
+          <span className="mx-auto mt-1 block max-w-[280px]">تواصل مع معلمك أو الإدارة للانضمام إلى أحد البرامج الاستثنائية</span>
+        </NdEmpty>
       )}
 
       {!isLoading && tracks.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+        <div className="flex flex-col gap-7">
           {active.length > 0 && (
-            <div>
-              <h4 style={{
-                margin: "0 0 12px", fontSize: 13, fontWeight: 700, color: "var(--text2)",
-                display: "flex", alignItems: "center", gap: 8,
-              }}>
-                <i className="ti ti-circle-check" style={{ color: "var(--green)" }} />
-                المسارات النشطة
-                <span style={{ background: "var(--green-pale)", color: "var(--green)", borderRadius: 99, padding: "1px 8px", fontSize: 11 }}>
-                  {active.length}
-                </span>
-              </h4>
-              <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(380px,1fr))", gap: 16 }}>
-                {active.map((t) => <TrackCard key={t._id} track={t} />)}
-              </div>
-            </div>
+            <TrackGroup icon="ti-circle-check" iconCls="text-success" label="المسارات النشطة" countCls="bg-success-soft text-success" tracks={active} />
           )}
 
           {upcoming.length > 0 && (
-            <div>
-              <h4 style={{
-                margin: "0 0 12px", fontSize: 13, fontWeight: 700, color: "var(--text2)",
-                display: "flex", alignItems: "center", gap: 8,
-              }}>
-                <i className="ti ti-clock" style={{ color: "#f59e0b" }} />
-                المسارات القادمة
-                <span style={{ background: "var(--gold-pale)", color: "#92400e", borderRadius: 99, padding: "1px 8px", fontSize: 11 }}>
-                  {upcoming.length}
-                </span>
-              </h4>
-              <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(380px,1fr))", gap: 16 }}>
-                {upcoming.map((t) => <TrackCard key={t._id} track={t} />)}
-              </div>
-            </div>
+            <TrackGroup icon="ti-clock" iconCls="text-gold-ink" label="المسارات القادمة" countCls="bg-secondary text-gold-ink" tracks={upcoming} />
           )}
 
           {ended.length > 0 && (
-            <div>
-              <h4 style={{
-                margin: "0 0 12px", fontSize: 13, fontWeight: 700, color: "var(--text2)",
-                display: "flex", alignItems: "center", gap: 8,
-              }}>
-                <i className="ti ti-circle-x" style={{ color: "var(--text3)" }} />
-                المسارات المنتهية
-                <span style={{ background: "var(--cream)", color: "var(--text3)", borderRadius: 99, padding: "1px 8px", fontSize: 11 }}>
-                  {ended.length}
-                </span>
-              </h4>
-              <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(380px,1fr))", gap: 16, opacity: 0.7 }}>
-                {ended.map((t) => <TrackCard key={t._id} track={t} />)}
-              </div>
-            </div>
+            <TrackGroup icon="ti-circle-x" iconCls="text-muted-foreground" label="المسارات المنتهية" countCls="bg-surface-2 text-muted-foreground" tracks={ended} dim />
           )}
         </div>
       )}
