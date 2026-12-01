@@ -6,22 +6,14 @@ import { Card } from "../../components/common/Card";
 import { Badge } from "../../components/common/Badge";
 import { Alert } from "../../components/common/Alert";
 import { SkeletonCard } from "../../components/common/Skeleton";
-import {
-  useTracks,
-  useAddTeacherToTrack,
-  TRACK_DETAIL_ID_KEY,
-  type Track,
-  type TrackTeacher,
-} from "../../api/tracks";
+import { useTracks, useAddTeacherToTrack, TRACK_DETAIL_ID_KEY } from "../../api/tracks";
 import { useTeachers } from "../../api/teachers";
 import { useStudents, type Student } from "../../api/students";
 import {
   useQuranPlans,
-  useUpdateQuranPlan,
   useGenerateSchedule,
   useUpdateScheduleEntry,
   PLAN_FORM_HANDOFF_KEY,
-  type QuranPlan,
   type RangePoint,
   type ScheduleEntry,
   type PlanType,
@@ -73,11 +65,8 @@ import {
   legacyScoresOf,
   totalMaxOf,
   DEFAULT_GRADE_RUBRIC,
-  type GradeCriterion,
 } from "../../lib/evaluationRubric";
-import { SURAHS } from "../../data/surahs";
 import {
-  fractionalPage,
   toFlatIndex,
   fromFlatIndex,
   isReversedRange,
@@ -88,312 +77,27 @@ import {
   planFinishPoint,
   nextWardStart,
 } from "../../lib/quranRange";
-import { toAr, AR_LOCALE } from "../../../lib/format";
+import { toAr } from "../../../lib/format";
+import { NdAvatar, NdBadge, NdCard, NdProgress, NdSegmented, NdAlert } from "@/redesign/components";
 import {
-  NdLoader,
-  NdAvatar,
-  NdBadge,
-  NdCard,
-  NdProgress,
-  NdSegmented,
-  NdAlert,
-} from "@/redesign/components";
-
-/** Formats a schedule day's page position: a clean page boundary shows as a
- * plain integer, a partial (mid-page) position shows one decimal, e.g. `٢.٧`
- * for a day that only covers 70% of page 2. */
-function pageLabel(point: { surahNumber: number; ayah: number }, edge: "start" | "end"): string {
-  const { value, isPartial } = fractionalPage(point, edge);
-  return isPartial ? toAr(value.toFixed(1)) : toAr(value);
-}
-
-const compactInputStyle = { fontSize: 12, padding: "6px 8px" };
-
-/** Compact surah+ayah picker for the schedule table's inline row edit — no
- * built-in label (the table column header already says "من"/"إلى"), just the
- * two selects side by side, sized to sit comfortably inside a table cell.
- *
- * `bounds`, when given (the "actual completion" usage below), restricts BOTH
- * selects to only the surahs/ayat that actually fall inside the day's
- * assigned slice. Without this, the surah select listed all 114 surahs but
- * any pick outside the assignment's own range was silently snapped back by
- * the caller's clamp — on a day whose whole slice sits inside a single surah
- * (the common case), every surah except that one appeared to do nothing when
- * picked, since the value bounced straight back on the next render. The raw
- * schedule row edit (rangeStart/rangeEnd, further below) has no such bound
- * and keeps offering the full list. */
-function CompactSurahAyah({
-  value,
-  onChange,
-  disabled,
-  bounds,
-}: {
-  value: RangePoint;
-  onChange: (v: RangePoint) => void;
-  disabled?: boolean;
-  bounds?: { lo: RangePoint; hi: RangePoint };
-}) {
-  const surah = SURAHS.find((s) => s.number === value.surahNumber) ?? SURAHS[0];
-  const loFlat = bounds ? toFlatIndex(bounds.lo) : undefined;
-  const hiFlat = bounds ? toFlatIndex(bounds.hi) : undefined;
-  function ayahsOf(s: typeof surah): number[] {
-    const all = Array.from({ length: s.ayahCount }, (_, i) => i + 1);
-    if (loFlat == null || hiFlat == null) return all;
-    return all.filter((n) => {
-      const f = toFlatIndex({ surahNumber: s.number, ayah: n });
-      return f >= loFlat && f <= hiFlat;
-    });
-  }
-  const surahs =
-    loFlat == null || hiFlat == null ? SURAHS : SURAHS.filter((s) => ayahsOf(s).length > 0);
-  const ayahs = ayahsOf(surah);
-  function setSurah(surahNumber: number) {
-    const s = SURAHS.find((x) => x.number === surahNumber) ?? SURAHS[0];
-    const opts = ayahsOf(s);
-    const ayah = opts.length
-      ? opts.includes(value.ayah)
-        ? value.ayah
-        : opts[0]
-      : Math.min(value.ayah, s.ayahCount);
-    onChange({ surahNumber, ayah });
-  }
-  function setAyah(ayah: number) {
-    onChange({ ...value, ayah: Math.max(1, Math.min(ayah || 1, surah.ayahCount)) });
-  }
-  return (
-    <div style={{ display: "flex", gap: 5 }}>
-      <select
-        className="form-input"
-        style={{ ...compactInputStyle, flex: "1 1 auto", minWidth: 90 }}
-        value={value.surahNumber}
-        disabled={disabled}
-        onChange={(e) => setSurah(Number(e.target.value))}
-      >
-        {surahs.map((s) => (
-          <option key={s.number} value={s.number}>
-            {s.number}. {s.name}
-          </option>
-        ))}
-      </select>
-      <select
-        className="form-input"
-        style={{ ...compactInputStyle, width: 62, flexShrink: 0 }}
-        value={value.ayah}
-        disabled={disabled}
-        onChange={(e) => setAyah(Number(e.target.value))}
-      >
-        {ayahs.map((n) => (
-          <option key={n} value={n}>
-            {n}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
-}
-
-function surahName(n: number) {
-  return SURAHS.find((s) => s.number === n)?.name ?? "";
-}
-function getTeacherName(v: TrackTeacher | string) {
-  return typeof v === "object" ? v.name : v;
-}
-function getTeacherId(v: TrackTeacher | string) {
-  return typeof v === "object" ? v._id : v;
-}
-function fmtTrackDate(d: string) {
-  return new Date(d).toLocaleDateString(AR_LOCALE, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
-}
-function avatarInitials(name: string) {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0] ?? "")
-    .join("");
-}
-const AV = [
-  { bg: "var(--green-pale)", fg: "var(--green)" },
-  { bg: "var(--gold-pale)", fg: "#92400e" },
-  { bg: "#eff6ff", fg: "#1d4ed8" },
-  { bg: "#fde8f0", fg: "#9d174d" },
-];
-const STATUS_CFG = {
-  active: { label: "نشط", tone: "green" as const, color: "var(--nd-success)" },
-  upcoming: { label: "قادم", tone: "gold" as const, color: "var(--nd-warning)" },
-  ended: { label: "منتهي", tone: "gray" as const, color: "var(--muted-foreground)" },
-};
-
-/* ─── day-slider helpers, mirrored from TeacherAttendance.tsx ─── */
-const ARABIC_WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
-function weekdayOf(iso: string): string {
-  return ARABIC_WEEKDAYS[new Date(iso + "T00:00:00").getDay()];
-}
-function addDays(iso: string, n: number): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().split("T")[0];
-}
-function toDateOnly(s: string): string {
-  return String(s).slice(0, 10);
-}
-function fmtDayLabel(iso: string): string {
-  return toAr(
-    new Date(iso + "T00:00:00").toLocaleDateString(AR_LOCALE, {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-    }),
-  );
-}
-type DayChip = { iso: string; weekday: string; dayNum: number; isToday: boolean };
-function buildDayChips(minIso: string, maxIso: string, today: string): DayChip[] {
-  const out: DayChip[] = [];
-  let cur = minIso;
-  let guard = 0;
-  while (cur <= maxIso && guard < 1095) {
-    const d = new Date(cur + "T00:00:00");
-    out.push({ iso: cur, weekday: weekdayOf(cur), dayNum: d.getDate(), isToday: cur === today });
-    cur = addDays(cur, 1);
-    guard++;
-  }
-  return out;
-}
-
-/** Scores are keyed by the active plan's rubric — categories are not known at
- *  compile time any more. */
-type StudentEval = {
-  attendanceStatus: "حاضر" | "غائب" | "مستأذن";
-  scores: Record<string, number>;
-};
-/** A never-touched row starts at full marks for `auto` criteria (حضور) — same
- * default as the old forced-max behavior — but the teacher can still lower it
- * like any other chip; it's just a starting point now, not enforced. */
-function blankEval(rubric: GradeCriterion[]): StudentEval {
-  return {
-    attendanceStatus: "حاضر",
-    scores: Object.fromEntries(rubric.filter((c) => c.auto).map((c) => [c.key, c.max])),
-  };
-}
-/** Absent → 0. Every criterion (`auto` included) takes whatever the teacher
- * entered, bounded by its max — mirrors the server's bulkEvaluate. */
-function totalOf(e: StudentEval, rubric: GradeCriterion[]): number {
-  if (e.attendanceStatus !== "حاضر") return 0;
-  // Rounded: fractional grades (2.5 + 1.1) mustn't show float noise.
-  return (
-    Math.round(rubric.reduce((a, c) => a + Math.min(e.scores[c.key] ?? 0, c.max), 0) * 100) / 100
-  );
-}
-
-type TabKey = "teachers" | "students" | "plan";
-const TABS: { value: TabKey; label: string; icon: string }[] = [
-  { value: "students", label: "الطلاب", icon: "ti-users" },
-  { value: "teachers", label: "المعلمون", icon: "ti-users-group" },
-  { value: "plan", label: "الخطة", icon: "ti-target" },
-];
-
-/* ─── inline panel (no popup): pick an already-existing plan (of this teacher's) to link to a track ─── */
-function LinkPlanPanel({
-  track,
-  teacherId,
-  onLinked,
-  onCreateNew,
-}: {
-  track: Track;
-  teacherId?: string;
-  onLinked: () => void;
-  onCreateNew: () => void;
-}) {
-  const { data: myPlans = [], isLoading } = useQuranPlans({ teacher: teacherId });
-  const updatePlan = useUpdateQuranPlan();
-
-  const linkable = myPlans.filter(
-    (p) => p.track !== track._id && (typeof p.track !== "object" || p.track?._id !== track._id),
-  );
-
-  function link(plan: QuranPlan) {
-    updatePlan.mutate(
-      { id: plan._id, targetType: "track", track: track._id },
-      { onSuccess: onLinked },
-    );
-  }
-
-  return (
-    <div
-      style={{
-        border: "1px solid var(--border)",
-        borderRadius: 12,
-        padding: "14px 16px",
-        marginTop: 12,
-      }}
-    >
-      <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text)", marginBottom: 10 }}>
-        <i className="ti ti-link" style={{ marginLeft: 4 }} />
-        ربط خطة موجودة بـ"{track.title}"
-      </div>
-
-      {isLoading && <NdLoader size={28} className="py-2" />}
-
-      {!isLoading && linkable.length === 0 && (
-        <p style={{ margin: "0 0 12px", fontSize: 12, color: "var(--text3)" }}>
-          لا توجد خطط أخرى يمكن ربطها بهذا المسار.
-        </p>
-      )}
-
-      {!isLoading && linkable.length > 0 && (
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 8,
-            marginBottom: 14,
-            maxHeight: 320,
-            overflowY: "auto",
-          }}
-        >
-          {linkable.map((p) => (
-            <div
-              key={p._id}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 10,
-                border: "1px solid var(--border)",
-                borderRadius: 10,
-                padding: "10px 12px",
-              }}
-            >
-              <div>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text)" }}>{p.name}</div>
-                <div style={{ fontSize: 11, color: "var(--text3)" }}>{p.type}</div>
-              </div>
-              <button
-                className="topbar-btn btn-primary"
-                style={{ fontSize: 11, padding: "5px 12px" }}
-                disabled={updatePlan.isPending}
-                onClick={() => link(p)}
-              >
-                {updatePlan.isPending ? "جارٍ الربط..." : "ربط"}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <button
-        className="topbar-btn btn-ghost"
-        style={{ width: "100%", justifyContent: "center", fontSize: 12 }}
-        onClick={onCreateNew}
-      >
-        <i className="ti ti-plus" /> إنشاء خطة جديدة بدلاً من ذلك
-      </button>
-    </div>
-  );
-}
+  pageLabel,
+  compactInputStyle,
+  surahName,
+  getTeacherName,
+  getTeacherId,
+  fmtTrackDate,
+  STATUS_CFG,
+  toDateOnly,
+  fmtDayLabel,
+  buildDayChips,
+  type StudentEval,
+  blankEval,
+  totalOf,
+  type TabKey,
+  TABS,
+} from "./track-detail/helpers";
+import { CompactSurahAyah } from "./track-detail/CompactSurahAyah";
+import { LinkPlanPanel } from "./track-detail/LinkPlanPanel";
 
 export function TeacherTrackDetail() {
   const { user, showPage, readOnly } = usePortal();
