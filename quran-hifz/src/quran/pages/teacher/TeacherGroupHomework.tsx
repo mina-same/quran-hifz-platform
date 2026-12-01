@@ -9,6 +9,7 @@ import { Alert } from "../../components/common/Alert";
 import { Badge } from "../../components/common/Badge";
 import { ContextPicker, trackToContext, type TeachingContext } from "../../components/common/ContextPicker";
 import { SkeletonCard, SkeletonList } from "../../components/common/Skeleton";
+import { NdAvatar, NdButton, NdEmpty, Ti } from "@/redesign/components";
 
 const STUDENTS = ["عبدالله الحميداني", "يوسف الزهراني", "أحمد الشهري", "فارس العسيري", "سالم الدوسري"];
 
@@ -31,14 +32,14 @@ function IndividualHomeworkCard() {
       icon="ti-user"
       title="الواجبات الفردية"
       headerExtra={
-        <button className="topbar-btn btn-ghost" style={{ fontSize: 11 }} onClick={() => setShowForm((v) => !v)}>
-          <i className="ti ti-plus" /> واجب فردي
-        </button>
+        <NdButton variant="outline" size="sm" icon="ti-plus" onClick={() => setShowForm((v) => !v)}>
+          واجب فردي
+        </NdButton>
       }
     >
       {showForm && (
-        <div style={{ padding: 12, background: "var(--cream, #f9f6f2)", borderRadius: 8, marginBottom: 12 }}>
-          <div className="form-grid-2">
+        <div className="mb-4 rounded-xl border border-border bg-surface-2 p-4">
+          <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
             <div className="form-group">
               <label className="form-label">الطالب</label>
               <select className="form-input" value={form.student} onChange={(e) => setForm((f) => ({ ...f, student: e.target.value }))}>
@@ -50,7 +51,7 @@ function IndividualHomeworkCard() {
               <input className="form-input" placeholder="مثال: الثلاثاء" value={form.dueDay} onChange={(e) => setForm((f) => ({ ...f, dueDay: e.target.value }))} />
             </div>
           </div>
-          <div className="form-grid-2">
+          <div className="grid grid-cols-1 gap-x-4 md:grid-cols-2">
             <div className="form-group">
               <label className="form-label">الواجب</label>
               <input className="form-input" placeholder="عنوان الواجب الفردي" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
@@ -60,29 +61,29 @@ function IndividualHomeworkCard() {
               <input className="form-input" placeholder="سبب الواجب الفردي..." value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} />
             </div>
           </div>
-          <button className="topbar-btn btn-primary" style={{ marginTop: 8 }} onClick={add}>
-            <i className="ti ti-send" /> إرسال للطالب وولي أمره
-          </button>
+          <NdButton icon="ti-send" className="mt-2" onClick={add}>
+            إرسال للطالب وولي أمره
+          </NdButton>
         </div>
       )}
       {list.length === 0 ? (
-        <p style={{ color: "var(--text2)", textAlign: "center", padding: 20, fontSize: 13 }}>لا توجد واجبات فردية حتى الآن</p>
+        <NdEmpty icon="ti-user">لا توجد واجبات فردية حتى الآن. اضغط «واجب فردي» لإسناد واجب لطالب بعينه.</NdEmpty>
       ) : (
-        list.map((hw, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 0", borderTop: i ? "1px solid var(--border)" : undefined }}>
-            <div style={{ width: 40, height: 40, borderRadius: 10, background: "var(--gold-pale, #fef9ec)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-              <i className="ti ti-user" style={{ color: "var(--gold)" }} />
-            </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 2 }}>{hw.student}</div>
-              <div style={{ fontSize: 12, marginBottom: 3 }}>{hw.title}</div>
-              <div style={{ display: "flex", gap: 8 }}>
-                {hw.dueDay && <Badge tone="gold">موعد: {hw.dueDay}</Badge>}
-                {hw.note && <Badge tone="gray">{hw.note}</Badge>}
+        <ul className="-mx-2 flex flex-col">
+          {list.map((hw, i) => (
+            <li key={i} className="flex items-start gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface-2">
+              <NdAvatar name={hw.student} className="shrink-0" />
+              <div className="min-w-0 flex-1">
+                <div className="mb-0.5 truncate text-sm font-bold">{hw.student}</div>
+                <div className="mb-1.5 text-xs">{hw.title}</div>
+                <div className="flex flex-wrap gap-2">
+                  {hw.dueDay && <Badge tone="gold">موعد: {hw.dueDay}</Badge>}
+                  {hw.note && <Badge tone="gray">{hw.note}</Badge>}
+                </div>
               </div>
-            </div>
-          </div>
-        ))
+            </li>
+          ))}
+        </ul>
       )}
     </Card>
   );
@@ -111,7 +112,7 @@ export function TeacherGroupHomework() {
     "ti-list-check",
     selected ? `الواجبات الجماعية — ${selected.title}` : "الواجبات الجماعية",
     selected ? (
-      <div style={{ display: "flex", gap: 8 }}>
+      <div className="flex flex-wrap gap-2">
         <button className="topbar-btn btn-ghost" onClick={() => setSelected(null)}>
           <i className="ti ti-arrow-right" /> المسارات
         </button>
@@ -165,25 +166,25 @@ export function TeacherGroupHomework() {
 
       {showForm && (
         <Card icon="ti-plus" title="إضافة واجب جماعي">
-          <div className="form-group" style={{ marginBottom: 12 }}>
+          <div className="form-group mb-3">
             <label className="form-label">عنوان الواجب <span>*</span></label>
             <input className="form-input" placeholder="مثال: مراجعة سورة البقرة" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
           </div>
-          <div className="form-group" style={{ marginBottom: 12 }}>
+          <div className="form-group mb-3">
             <label className="form-label">وصف الواجب <span>*</span></label>
             <textarea className="form-input" rows={2} placeholder="تفاصيل ما يجب على الطلاب فعله..." value={form.desc} onChange={(e) => setForm((f) => ({ ...f, desc: e.target.value }))} />
           </div>
-          <div className="form-group" style={{ marginBottom: 16 }}>
+          <div className="form-group mb-4">
             <label className="form-label">موعد التسليم</label>
             <select className="form-input" value={form.dueDay} onChange={(e) => setForm((f) => ({ ...f, dueDay: e.target.value }))}>
               {DAYS.map((d) => <option key={d}>{d}</option>)}
             </select>
           </div>
-          <div style={{ display: "flex", gap: 10 }}>
-            <button className="topbar-btn btn-primary" onClick={handleAdd} disabled={createHW.isPending}>
-              <i className="ti ti-check" /> {createHW.isPending ? "جارٍ الحفظ..." : "إضافة"}
-            </button>
-            <button className="topbar-btn btn-ghost" onClick={() => setShowForm(false)}>إلغاء</button>
+          <div className="flex flex-wrap gap-2.5">
+            <NdButton icon="ti-check" onClick={handleAdd} disabled={createHW.isPending}>
+              {createHW.isPending ? "جارٍ الحفظ..." : "إضافة"}
+            </NdButton>
+            <NdButton variant="ghost" onClick={() => setShowForm(false)}>إلغاء</NdButton>
           </div>
         </Card>
       )}
@@ -192,34 +193,31 @@ export function TeacherGroupHomework() {
         {isLoading ? (
           <SkeletonList rows={4} avatar={false} />
         ) : (homeworks ?? []).length === 0 ? (
-          <p style={{ color: "var(--text2)", padding: 16, textAlign: "center", fontSize: 13 }}>لا توجد واجبات جماعية بعد</p>
+          <NdEmpty icon="ti-list-check">لا توجد واجبات جماعية بعد. اضغط «واجب جديد» لإسناد أول واجب للحلقة.</NdEmpty>
         ) : (
-          (homeworks ?? []).map((hw, i) => (
-            <div
-              key={hw._id}
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: 12,
-                padding: "12px 0",
-                borderTop: i ? "1px solid var(--border)" : undefined,
-              }}
-            >
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 3 }}>{hw.title}</div>
-                <div style={{ fontSize: 12, color: "var(--text2)", marginBottom: 6 }}>{hw.description}</div>
-                <Badge tone="gold">موعد التسليم: {hw.dueDay}</Badge>
-              </div>
-              <button
-                className="topbar-btn btn-danger"
-                style={{ padding: "5px 10px", fontSize: 12 }}
-                onClick={() => deleteHW.mutate(hw._id, { onError: (e) => toast.error((e as Error).message) })}
-                disabled={deleteHW.isPending}
-              >
-                <i className="ti ti-trash" />
-              </button>
-            </div>
-          ))
+          <ul className="-mx-2 flex flex-col">
+            {(homeworks ?? []).map((hw) => (
+              <li key={hw._id} className="flex items-start gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface-2">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+                  <Ti name="ti-list-check" className="text-lg" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="mb-0.5 text-sm font-bold break-words">{hw.title}</div>
+                  <div className="mb-1.5 text-xs leading-6 text-muted-foreground break-words">{hw.description}</div>
+                  <Badge tone="gold">موعد التسليم: {hw.dueDay}</Badge>
+                </div>
+                <NdButton
+                  variant="danger"
+                  size="sm"
+                  iconOnly
+                  icon="ti-trash"
+                  aria-label="حذف"
+                  onClick={() => deleteHW.mutate(hw._id, { onError: (e) => toast.error((e as Error).message) })}
+                  disabled={deleteHW.isPending}
+                />
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
       <IndividualHomeworkCard />

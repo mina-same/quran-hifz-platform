@@ -19,6 +19,7 @@ import { Pagination } from "../../components/common/Pagination";
 import { SortTh, TableToolbar, TableFilter } from "../../components/common/TableTools";
 import { useTableControls } from "../../lib/useTableControls";
 import type { QuranPlan } from "../../api/quran-plans";
+import { NdEmpty } from "@/redesign/components";
 
 function surahName(n: number) {
   return SURAHS.find((s) => s.number === n)?.name ?? "";
@@ -35,7 +36,7 @@ function fmtDate(d: string) {
 
 const PLAN_TYPE_CFG: Record<string, { icon: string; fg: string; bg: string }> = {
   "حفظ":    { icon: "ti-book-2",     fg: "var(--green)", bg: "var(--green-pale)" },
-  "مراجعة": { icon: "ti-refresh",    fg: "#1d4ed8",       bg: "#eff6ff" },
+  "مراجعة": { icon: "ti-refresh",    fg: "var(--nd-info)", bg: "var(--nd-info-soft)" },
 };
 
 export function TeacherPlanDetail() {
@@ -75,10 +76,7 @@ export function TeacherPlanDetail() {
   if (!planId) {
     return (
       <Card>
-        <div style={{ textAlign: "center", padding: "40px 0", color: "var(--text3)" }}>
-          <i className="ti ti-alert-circle" style={{ fontSize: 28, display: "block", marginBottom: 10 }} />
-          لم يتم تحديد خطة
-        </div>
+        <NdEmpty icon="ti-alert-circle">لم يتم تحديد خطة</NdEmpty>
       </Card>
     );
   }
@@ -99,7 +97,7 @@ export function TeacherPlanDetail() {
       {/* ── Header card ── */}
       <Card>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div className="flex min-w-0 items-center gap-3.5">
             <div style={{
               width: 52, height: 52, borderRadius: 14, flexShrink: 0,
               background: typeCfg.bg, color: typeCfg.fg,
@@ -107,8 +105,8 @@ export function TeacherPlanDetail() {
             }}>
               <i className={`ti ${typeCfg.icon}`} />
             </div>
-            <div>
-              <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: "var(--text)" }}>{plan.name}</h2>
+            <div className="min-w-0">
+              <h2 className="m-0 break-words text-[19px] font-extrabold text-foreground">{plan.name}</h2>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
                 <Badge tone={plan.status === "نشطة" ? "green" : plan.status === "متوقفة" ? "gold" : "gray"}>{plan.status}</Badge>
                 <span style={{ fontSize: 11, background: typeCfg.bg, color: typeCfg.fg, borderRadius: 6, padding: "2px 9px", fontWeight: 600 }}>
@@ -118,7 +116,7 @@ export function TeacherPlanDetail() {
               </div>
             </div>
           </div>
-          <div style={{ display: "flex", gap: 8 }}>
+          <div className="flex flex-wrap gap-2">
             <button className="topbar-btn btn-ghost" onClick={openEdit}>
               <i className="ti ti-pencil" /> تعديل
             </button>
@@ -127,7 +125,7 @@ export function TeacherPlanDetail() {
             </button>
             <button
               className="topbar-btn btn-ghost"
-              style={{ color: "#ef4444", borderColor: "rgba(239,68,68,0.25)" }}
+              style={{ color: "var(--nd-danger)", borderColor: "rgba(239,68,68,0.25)" }}
               onClick={() => setConfirmDelete(true)}
             >
               <i className="ti ti-trash" /> حذف
@@ -137,7 +135,7 @@ export function TeacherPlanDetail() {
 
         {plan.description && <p style={{ margin: "16px 0 0", fontSize: 13, color: "var(--text2)" }}>{plan.description}</p>}
 
-        <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: "14px 20px", marginTop: 20, paddingTop: 18, borderTop: "1px solid var(--border)" }}>
+        <div className="mt-5 grid grid-cols-1 gap-x-5 gap-y-3.5 border-t border-border pt-[18px] sm:grid-cols-2 lg:grid-cols-3">
           <InfoRow icon={targetIcon} label="الهدف" val={targetLabel} />
           {plan.endType === "date" && plan.endDate
             ? <InfoRow icon="ti-calendar-due" label="ينتهي في" val={fmtDate(plan.endDate)} />
@@ -155,10 +153,7 @@ export function TeacherPlanDetail() {
             <div style={{ fontSize: 12, fontWeight: 700, color: "var(--green)", marginBottom: 10 }}>
               {seg.type}
             </div>
-            <div
-              className="grid-collapse"
-              style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: "14px 20px" }}
-            >
+            <div className="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2 lg:grid-cols-4">
               <InfoRow icon="ti-calendar-week" label="الأيام" val={seg.days.join("، ")} />
               {seg.rangeStart && seg.rangeEnd && seg.pageRange ? (
                 <>
@@ -242,9 +237,7 @@ export function TeacherPlanDetail() {
       ) : (
       <Card icon="ti-calendar-stats" title="تقسيم الأجزاء على الأيام">
         {plan.schedule.length === 0 ? (
-          <p style={{ margin: "20px 0", fontSize: 13, color: "var(--text3)", textAlign: "center" }}>
-            لا يوجد جدول محسوب لهذه الخطة
-          </p>
+          <NdEmpty icon="ti-calendar-off">لا يوجد جدول محسوب لهذه الخطة</NdEmpty>
         ) : (
           <PlanScheduleTable plan={plan} />
         )}
@@ -262,13 +255,13 @@ export function TeacherPlanDetail() {
           onClick={() => setConfirmDelete(false)}
         >
           <div
-            style={{ background: "var(--surface)", borderRadius: 16, width: "100%", maxWidth: 360, padding: "28px 24px", boxShadow: "0 20px 60px rgba(0,0,0,0.25)" }}
+            className="w-full max-w-[360px] rounded-2xl border border-border bg-card px-6 py-7 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ textAlign: "center", marginBottom: 22 }}>
               <div style={{
                 width: 56, height: 56, borderRadius: 14,
-                background: "#fef2f2", color: "#ef4444",
+                background: "var(--nd-danger-soft)", color: "var(--nd-danger)",
                 display: "flex", alignItems: "center", justifyContent: "center",
                 fontSize: 26, margin: "0 auto 14px",
               }}>
@@ -280,7 +273,7 @@ export function TeacherPlanDetail() {
             <div style={{ display: "flex", gap: 10 }}>
               <button
                 className="topbar-btn btn-primary"
-                style={{ flex: 1, justifyContent: "center", background: "#ef4444", borderColor: "#ef4444", padding: 11 }}
+                style={{ flex: 1, justifyContent: "center", background: "var(--nd-danger)", borderColor: "var(--nd-danger)", padding: 11 }}
                 onClick={confirmDeletePlan}
                 disabled={deletePlan.isPending}
               >
@@ -298,11 +291,11 @@ export function TeacherPlanDetail() {
 
 function InfoRow({ icon, label, val }: { icon: string; label: string; val: string }) {
   return (
-    <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
+    <div className="flex min-w-0 items-start gap-2">
       <i className={`ti ${icon}`} style={{ color: "var(--green)", marginTop: 2, flexShrink: 0 }} />
-      <div>
-        <div style={{ fontSize: 11, color: "var(--text3)", lineHeight: 1 }}>{label}</div>
-        <div style={{ fontWeight: 600, color: "var(--text)", marginTop: 2, fontSize: 13 }}>{val}</div>
+      <div className="min-w-0">
+        <div className="text-[11px] leading-none text-muted-foreground">{label}</div>
+        <div className="mt-0.5 break-words text-[13px] font-semibold text-foreground">{val}</div>
       </div>
     </div>
   );

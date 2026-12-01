@@ -4,6 +4,7 @@ import { useTopbar } from "../../context/useTopbar";
 import { useTracks } from "../../api/tracks";
 import { DailyReportComposer } from "../../components/common/DailyReportComposer";
 import { Alert } from "../../components/common/Alert";
+import { NdButton } from "@/redesign/components";
 import { shiftDay, todayKey } from "../../lib/dailyReport";
 
 /** «التقرير اليومي» — pick a halqa + day, then edit and send its report. */
@@ -26,20 +27,20 @@ export function TeacherDailyReport() {
   }
 
   return (
-    <div className="dre-page">
-      <div className="card dre-controls">
-        <label>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end gap-4 rounded-2xl border border-border bg-card p-5">
+        <label className="flex w-full min-w-0 flex-col gap-1.5 text-[12.5px] font-bold text-muted-foreground sm:w-auto">
           <span>الحلقة</span>
-          <select className="form-input" value={trackId} onChange={(e) => setTrackId(e.target.value)}>
+          <select className="form-input w-full sm:min-w-[220px]" value={trackId} onChange={(e) => setTrackId(e.target.value)}>
             {tracks.map((t) => <option key={t._id} value={t._id}>{t.title}</option>)}
           </select>
         </label>
-        <label>
+        <label className="flex w-full min-w-0 flex-col gap-1.5 text-[12.5px] font-bold text-muted-foreground sm:w-auto">
           <span>التاريخ</span>
-          <div className="dre-date">
-            <button type="button" className="topbar-btn btn-ghost" onClick={() => setDate(shiftDay(date, -1))} aria-label="اليوم السابق"><i className="ti ti-chevron-right" /></button>
-            <input className="form-input" type="date" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} />
-            <button type="button" className="topbar-btn btn-ghost" onClick={() => setDate(shiftDay(date, 1))} disabled={date >= today} aria-label="اليوم التالي"><i className="ti ti-chevron-left" /></button>
+          <div className="flex items-center gap-1.5">
+            <NdButton variant="outline" iconOnly icon="ti-chevron-right" className="shrink-0" onClick={() => setDate(shiftDay(date, -1))} aria-label="اليوم السابق" />
+            <input className="form-input min-w-0 flex-1 sm:w-40 sm:flex-none" type="date" value={date} max={today} onChange={(e) => e.target.value && setDate(e.target.value)} />
+            <NdButton variant="outline" iconOnly icon="ti-chevron-left" className="shrink-0" onClick={() => setDate(shiftDay(date, 1))} disabled={date >= today} aria-label="اليوم التالي" />
           </div>
         </label>
       </div>

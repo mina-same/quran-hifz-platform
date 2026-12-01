@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { usePortal } from "../../context/PortalContext";
 import { useTopbar } from "../../context/useTopbar";
@@ -10,7 +10,8 @@ import {
 } from "../../api/quran-plans";
 import { SURAHS } from "../../data/surahs";
 import { isReversedRange, orientSlice } from "../../lib/quranRange";
-import { Badge } from "../../components/common/Badge";
+import { NdBadge, NdButton, NdEmpty, NdModal, NdProgress, Ti } from "@/redesign/components";
+import { cn } from "@/lib/utils";
 import { SkeletonCardGrid } from "../../components/common/Skeleton";
 import { AR_LOCALE } from "@/lib/format";
 
@@ -28,23 +29,11 @@ function fmtDate(d: string) {
   return new Date(d).toLocaleDateString(AR_LOCALE, { year: "numeric", month: "short", day: "numeric" });
 }
 
-const PLAN_TYPES: { value: PlanType; label: string; icon: string; fg: string; bg: string }[] = [
-  { value: "حفظ",    label: "حفظ",    icon: "ti-book-2",     fg: "var(--green)", bg: "var(--green-pale)" },
-  { value: "مراجعة", label: "مراجعة", icon: "ti-refresh",    fg: "#1d4ed8",      bg: "#eff6ff" },
-  { value: "ختمة",   label: "ختمة",   icon: "ti-certificate", fg: "var(--gold)",  bg: "var(--gold-pale)" },
+const PLAN_TYPES: { value: PlanType; label: string; icon: string; cls: string; bar: string }[] = [
+  { value: "حفظ",    label: "حفظ",    icon: "ti-book-2",      cls: "bg-success-soft text-success", bar: "bg-success" },
+  { value: "مراجعة", label: "مراجعة", icon: "ti-refresh",     cls: "bg-info-soft text-info",       bar: "bg-info" },
+  { value: "ختمة",   label: "ختمة",   icon: "ti-certificate", cls: "bg-secondary text-gold-ink",   bar: "bg-gold-400" },
 ];
-
-/* ─── overlay / dialog styles (matches AdminSpecialTracks) ──── */
-const OVERLAY: CSSProperties = {
-  position: "fixed", inset: 0, zIndex: 1000,
-  background: "rgba(0,0,0,0.5)", backdropFilter: "blur(2px)",
-  display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
-};
-const DIALOG: CSSProperties = {
-  background: "var(--surface)", borderRadius: 16, width: "100%",
-  maxHeight: "92vh", overflowY: "auto",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.25)",
-};
 
 /* ════════════════════════════════════════════════════════════ */
 export function TeacherPlans() {
@@ -84,25 +73,19 @@ export function TeacherPlans() {
       {isLoading && <SkeletonCardGrid count={3} lines={5} />}
 
       {!isLoading && plans.length === 0 && (
-        <div style={{ textAlign: "center", padding: "56px 0" }}>
-          <div style={{
-            width: 72, height: 72, borderRadius: 18,
-            background: "var(--green-pale)", color: "var(--green)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: 32, margin: "0 auto 16px",
-          }}>
-            <i className="ti ti-target" />
-          </div>
-          <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--text)" }}>لا توجد خطط قرآنية بعد</p>
-          <p style={{ margin: "6px 0 20px", fontSize: 13, color: "var(--text3)" }}>أنشئ أول خطة حفظ أو مراجعة لحلقتك أو لطلابك</p>
-          <button className="topbar-btn btn-primary" style={{ padding: "10px 24px" }} onClick={openAdd}>
-            <i className="ti ti-plus" /> خطة جديدة
-          </button>
+        <div className="rounded-2xl border border-border bg-card">
+          <NdEmpty
+            icon="ti-target"
+            action={<NdButton icon="ti-plus" onClick={openAdd}>خطة جديدة</NdButton>}
+          >
+            <b className="block text-[15px] font-bold text-foreground">لا توجد خطط قرآنية بعد</b>
+            <span className="mt-1 block">أنشئ أول خطة حفظ أو مراجعة لحلقتك أو لطلابك</span>
+          </NdEmpty>
         </div>
       )}
 
       {!isLoading && plans.length > 0 && (
-        <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(340px,1fr))", gap: 14 }}>
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
           {plans.map((p) => (
             <PlanCard
               key={p._id}
@@ -119,24 +102,16 @@ export function TeacherPlans() {
 
       {/* ════════ DELETE CONFIRM ════════ */}
       {deleteId && (
-        <div style={OVERLAY} onClick={() => setDeleteId(null)}>
-          <div style={{ ...DIALOG, maxWidth: 360, padding: "28px 24px" }} onClick={(e) => e.stopPropagation()}>
-            <div style={{ textAlign: "center", marginBottom: 22 }}>
-              <div style={{
-                width: 56, height: 56, borderRadius: 14,
-                background: "#fef2f2", color: "#ef4444",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 26, margin: "0 auto 14px",
-              }}>
-                <i className="ti ti-trash" />
-              </div>
-              <h3 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 800, color: "var(--text)" }}>حذف الخطة</h3>
-              <p style={{ margin: 0, fontSize: 13, color: "var(--text2)" }}>ستُحذف الخطة نهائياً ولا يمكن التراجع.</p>
-            </div>
-            <div style={{ display: "flex", gap: 10 }}>
-              <button
-                className="topbar-btn btn-primary"
-                style={{ flex: 1, justifyContent: "center", background: "#ef4444", borderColor: "#ef4444", padding: 11 }}
+        <NdModal
+          open
+          onClose={() => setDeleteId(null)}
+          maxWidth={360}
+          footer={
+            <>
+              <NdButton
+                variant="danger"
+                icon="ti-trash"
+                className="flex-1"
                 onClick={async () => {
                   try {
                     await deletePlan.mutateAsync(deleteId);
@@ -147,13 +122,20 @@ export function TeacherPlans() {
                 }}
                 disabled={deletePlan.isPending}
               >
-                <i className="ti ti-trash" />
                 {deletePlan.isPending ? "جارٍ الحذف..." : "حذف"}
-              </button>
-              <button className="topbar-btn btn-ghost" style={{ padding: "11px 20px" }} onClick={() => setDeleteId(null)}>إلغاء</button>
-            </div>
+              </NdButton>
+              <NdButton variant="ghost" onClick={() => setDeleteId(null)}>إلغاء</NdButton>
+            </>
+          }
+        >
+          <div className="flex flex-col items-center gap-3 text-center">
+            <span className="grid size-14 place-items-center rounded-2xl bg-danger-soft text-danger">
+              <Ti name="ti-trash" className="text-2xl" />
+            </span>
+            <h3 className="text-base font-extrabold">حذف الخطة</h3>
+            <p className="text-sm text-muted-foreground">ستُحذف الخطة نهائياً ولا يمكن التراجع.</p>
           </div>
-        </div>
+        </NdModal>
       )}
     </>
   );
@@ -183,159 +165,137 @@ function PlanCard({
       tabIndex={0}
       onClick={() => onOpen(plan)}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(plan); } }}
-      style={{
-        background: "var(--surface)", borderRadius: 16,
-        border: "1px solid var(--border)", overflow: "hidden",
-        boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
-        cursor: "pointer", transition: "box-shadow .15s",
-      }}
-      onMouseEnter={(e) => { e.currentTarget.style.boxShadow = "0 4px 16px rgba(0,0,0,0.08)"; }}
-      onMouseLeave={(e) => { e.currentTarget.style.boxShadow = "0 1px 3px rgba(0,0,0,0.04)"; }}
+      className="relative min-w-0 cursor-pointer overflow-hidden rounded-2xl border border-border bg-card p-5 transition-colors hover:border-gold-400 focus-visible:border-gold-400 focus-visible:outline-none"
     >
-      <div style={{ height: 4, background: `linear-gradient(90deg,${typeCfg.fg},${typeCfg.fg}99)` }} />
-      <div style={{ padding: "16px 18px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
-            <div style={{
-              width: 38, height: 38, borderRadius: 11, flexShrink: 0,
-              background: typeCfg.bg, color: typeCfg.fg,
-              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 17,
-            }}>
-              <i className={`ti ${typeCfg.icon}`} />
+      <span className={cn("absolute inset-x-0 top-0 h-1", typeCfg.bar)} />
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl", typeCfg.cls)}>
+            <Ti name={typeCfg.icon} className="text-lg" />
+          </span>
+          <div className="min-w-0">
+            <h3 className="text-[15px] font-extrabold break-words">{plan.name}</h3>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              <NdBadge tone={plan.status === "نشطة" ? "green" : plan.status === "متوقفة" ? "gold" : "gray"}>{plan.status}</NdBadge>
+              <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-bold", typeCfg.cls)}>
+                {typeCfg.label}
+              </span>
+              {isOpenPlan(plan) && <NdBadge tone="gold">ورد حر</NdBadge>}
             </div>
-            <div style={{ minWidth: 0 }}>
-              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: "var(--text)", whiteSpace: "normal", wordBreak: "break-word" }}>{plan.name}</h3>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
-                <Badge tone={plan.status === "نشطة" ? "green" : plan.status === "متوقفة" ? "gold" : "gray"}>{plan.status}</Badge>
-                <span style={{
-                  fontSize: 11, background: typeCfg.bg, color: typeCfg.fg,
-                  borderRadius: 6, padding: "2px 9px", fontWeight: 600,
-                }}>
-                  {typeCfg.label}
-                </span>
-                {isOpenPlan(plan) && <Badge tone="gold">ورد حر</Badge>}
-              </div>
-            </div>
-          </div>
-          <div style={{ display: "flex", gap: 6, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
-            <button className="topbar-btn btn-ghost" style={{ padding: "5px 11px", fontSize: 12 }} onClick={() => onEdit(plan)}>
-              <i className="ti ti-pencil" />
-            </button>
-            <button
-              className="topbar-btn btn-ghost"
-              style={{ padding: "5px 11px", fontSize: 12 }}
-              onClick={() => onDuplicate(plan)}
-              title="نسخ الخطة"
-            >
-              <i className="ti ti-copy" />
-            </button>
-            <button
-              className="topbar-btn btn-ghost"
-              style={{ padding: "5px 11px", fontSize: 12, color: "#ef4444", borderColor: "rgba(239,68,68,0.25)" }}
-              onClick={() => onDelete(plan._id)}
-            >
-              <i className="ti ti-trash" />
-            </button>
           </div>
         </div>
-
-        {plan.description && <p style={{ margin: "12px 0 0", fontSize: 12, color: "var(--text2)" }}>{plan.description}</p>}
-
-        <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px 16px", fontSize: 12, color: "var(--text2)", margin: "12px 0" }}>
-          <InfoRow
-            icon={targetIcon}
-            label="الهدف"
-            val={targetLabel}
-            onClick={plan.targetType === "track" ? onViewTrack : undefined}
+        <div className="flex shrink-0 gap-1" onClick={(e) => e.stopPropagation()}>
+          <NdButton variant="ghost" size="sm" iconOnly icon="ti-pencil" onClick={() => onEdit(plan)} />
+          <NdButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon="ti-copy"
+            onClick={() => onDuplicate(plan)}
+            title="نسخ الخطة"
           />
-
-          {plan.endType === "date" && plan.endDate
-            ? <InfoRow icon="ti-calendar-due" label="ينتهي في" val={fmtDate(plan.endDate)} span />
-            : <InfoRow icon="ti-calendar-due" label="عدد الأيام النشطة" val={String(plan.activeDaysCount ?? "—")} span />
-          }
+          <NdButton
+            variant="ghost"
+            size="sm"
+            iconOnly
+            icon="ti-trash"
+            className="text-danger hover:bg-danger-soft hover:text-danger"
+            onClick={() => onDelete(plan._id)}
+          />
         </div>
+      </div>
 
-        {/* Each type gets its own days, range and page count — independent
-            divisions of different content over one shared window. */}
-        {plan.segments.map((seg) => (
-          <div key={seg.type} style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--green)", marginBottom: 8 }}>{seg.type}</div>
-            <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px 16px", fontSize: 12, color: "var(--text2)" }}>
-              <InfoRow icon="ti-calendar-week" label="الأيام" val={seg.days.join("، ")} span />
-              {seg.rangeStart && seg.rangeEnd && seg.pageRange ? (
-                <>
-                  <InfoRow icon="ti-book" label="من" val={pointLabel(seg.rangeStart)} />
-                  <InfoRow icon="ti-book-2" label="إلى" val={pointLabel(seg.rangeEnd)} />
-                  <InfoRow
-                    icon="ti-files"
-                    label="عدد الصفحات"
-                    val={seg.pageRange.pageCount === 1
-                      ? `صفحة ${seg.pageRange.pageStart}`
-                      : `${seg.pageRange.pageCount} (${seg.pageRange.pageStart}-${seg.pageRange.pageEnd})`}
-                    span
-                  />
-                </>
-              ) : (
-                <InfoRow icon="ti-book" label="الورد" val="يُسجَّل ما حفظه الطالب في الحلقة" span />
-              )}
-            </div>
-          </div>
-        ))}
+      {plan.description && <p className="mt-3 text-xs leading-6 text-muted-foreground">{plan.description}</p>}
 
-        {plan.progress && (
-          <div style={{ marginBottom: 12 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
-              <span style={{ fontSize: 11, color: "var(--text2)", fontWeight: 600 }}>
-                <i className="ti ti-progress" style={{ marginLeft: 4 }} />تقدّم الخطة
-              </span>
-              <span style={{ fontSize: 11, fontWeight: 700, color: "var(--green)" }}>
-                {plan.juzProgress ? `${plan.juzProgress.completed} / ${plan.juzProgress.total} جزء` : `${plan.progress.percent}%`}
-              </span>
-            </div>
-            <div className="progress-bar">
-              <div className="progress-fill" style={{ width: `${plan.progress.percent}%` }} />
-            </div>
-            <div style={{ fontSize: 10, color: "var(--text3)", marginTop: 3 }}>
-              {plan.progress.completed} / {plan.progress.total} يوم ({plan.progress.percent}%)
-            </div>
-          </div>
-        )}
+      <div className="my-3 grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2">
+        <InfoRow
+          icon={targetIcon}
+          label="الهدف"
+          val={targetLabel}
+          onClick={plan.targetType === "track" ? onViewTrack : undefined}
+        />
 
-        <div style={{
-          borderRadius: 10, padding: "10px 12px",
-          background: plan.todayAssignments.length > 0 ? "var(--green-pale)" : "var(--cream)",
-        }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: plan.todayAssignments.length > 0 ? "var(--green)" : "var(--text3)", marginBottom: plan.todayAssignments.length > 0 ? 4 : 0 }}>
-            <i className="ti ti-calendar-star" style={{ marginLeft: 4 }} />
-            الجزء المطلوب اليوم
+        {plan.endType === "date" && plan.endDate
+          ? <InfoRow icon="ti-calendar-due" label="ينتهي في" val={fmtDate(plan.endDate)} span />
+          : <InfoRow icon="ti-calendar-due" label="عدد الأيام النشطة" val={String(plan.activeDaysCount ?? "—")} span />
+        }
+      </div>
+
+      {/* Each type gets its own days, range and page count — independent
+          divisions of different content over one shared window. */}
+      {plan.segments.map((seg) => (
+        <div key={seg.type} className="mt-3 border-t border-dashed border-input pt-3">
+          <div className="mb-2 text-[11px] font-bold text-brand">{seg.type}</div>
+          <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-xs sm:grid-cols-2">
+            <InfoRow icon="ti-calendar-week" label="الأيام" val={seg.days.join("، ")} span />
+            {seg.rangeStart && seg.rangeEnd && seg.pageRange ? (
+              <>
+                <InfoRow icon="ti-book" label="من" val={pointLabel(seg.rangeStart)} />
+                <InfoRow icon="ti-book-2" label="إلى" val={pointLabel(seg.rangeEnd)} />
+                <InfoRow
+                  icon="ti-files"
+                  label="عدد الصفحات"
+                  val={seg.pageRange.pageCount === 1
+                    ? `صفحة ${seg.pageRange.pageStart}`
+                    : `${seg.pageRange.pageCount} (${seg.pageRange.pageStart}-${seg.pageRange.pageEnd})`}
+                  span
+                />
+              </>
+            ) : (
+              <InfoRow icon="ti-book" label="الورد" val="يُسجَّل ما حفظه الطالب في الحلقة" span />
+            )}
           </div>
-          {plan.todayAssignments.length > 0 ? plan.todayAssignments.map((entry, idx) => {
-            if (!isSlice(entry)) {
-              return (
-                <div key={idx} style={{ fontSize: 12, color: "var(--text)", fontWeight: 600, marginTop: idx > 0 ? 4 : 0 }}>
-                  <span style={{ fontWeight: 400, color: "var(--text2)" }}>{entry.type} · </span>
-                  ورد حر — يُسجَّل في الحلقة
-                </div>
-              );
-            }
-            // Direction is per segment — orient by the type actually due today.
-            const a = orientSlice(entry, segmentReversed(plan, entry.type));
+        </div>
+      ))}
+
+      {plan.progress && (
+        <div className="my-3">
+          <div className="mb-1.5 flex justify-between gap-2 text-[11px]">
+            <span className="inline-flex items-center gap-1 font-semibold text-muted-foreground">
+              <Ti name="ti-progress" />تقدّم الخطة
+            </span>
+            <span className="font-bold text-success tabular-nums">
+              {plan.juzProgress ? `${plan.juzProgress.completed} / ${plan.juzProgress.total} جزء` : `${plan.progress.percent}%`}
+            </span>
+          </div>
+          <NdProgress pct={plan.progress.percent} variant="success" />
+          <div className="mt-1 text-[10px] text-muted-foreground tabular-nums">
+            {plan.progress.completed} / {plan.progress.total} يوم ({plan.progress.percent}%)
+          </div>
+        </div>
+      )}
+
+      <div className={cn("mt-3 rounded-xl px-3 py-2.5", plan.todayAssignments.length > 0 ? "bg-success-soft" : "bg-surface-2")}>
+        <div className={cn("inline-flex items-center gap-1 text-[11px] font-bold", plan.todayAssignments.length > 0 ? "mb-1 text-success" : "text-muted-foreground")}>
+          <Ti name="ti-calendar-star" />
+          الجزء المطلوب اليوم
+        </div>
+        {plan.todayAssignments.length > 0 ? plan.todayAssignments.map((entry, idx) => {
+          if (!isSlice(entry)) {
             return (
-            <div key={idx} style={{ fontSize: 12, color: "var(--text)", fontWeight: 600, marginTop: idx > 0 ? 4 : 0 }}>
-              <span style={{ fontWeight: 400, color: "var(--text2)" }}>{entry.type} · </span>
-              {surahName(a.surahStart)} : {a.ayahStart}
-              {" — "}
-              {surahName(a.surahEnd)} : {a.ayahEnd}
-              <span style={{ fontWeight: 400, color: "var(--text2)" }}>
-                {" "}(صفحة {a.pageStart}
-                {a.pageEnd !== a.pageStart ? ` - ${a.pageEnd}` : ""})
-              </span>
-            </div>
+              <div key={idx} className={cn("text-xs font-semibold", idx > 0 && "mt-1")}>
+                <span className="font-normal text-muted-foreground">{entry.type} · </span>
+                ورد حر — يُسجَّل في الحلقة
+              </div>
             );
-          }) : (
-            <div style={{ fontSize: 11, color: "var(--text3)" }}>لا يوجد جزء مخصص لليوم</div>
-          )}
-        </div>
+          }
+          // Direction is per segment — orient by the type actually due today.
+          const a = orientSlice(entry, segmentReversed(plan, entry.type));
+          return (
+          <div key={idx} className={cn("text-xs font-semibold", idx > 0 && "mt-1")}>
+            <span className="font-normal text-muted-foreground">{entry.type} · </span>
+            {surahName(a.surahStart)} : {a.ayahStart}
+            {" — "}
+            {surahName(a.surahEnd)} : {a.ayahEnd}
+            <span className="font-normal text-muted-foreground">
+              {" "}(صفحة {a.pageStart}
+              {a.pageEnd !== a.pageStart ? ` - ${a.pageEnd}` : ""})
+            </span>
+          </div>
+          );
+        }) : (
+          <div className="text-[11px] text-muted-foreground">لا يوجد جزء مخصص لليوم</div>
+        )}
       </div>
     </div>
   );
@@ -343,23 +303,20 @@ function PlanCard({
 
 function InfoRow({ icon, label, val, span, onClick }: { icon: string; label: string; val: string; span?: boolean; onClick?: () => void }) {
   return (
-    <div style={{ display: "flex", alignItems: "flex-start", gap: 6, gridColumn: span ? "1 / -1" : undefined }}>
-      <i className={`ti ${icon}`} style={{ color: "var(--green)", marginTop: 1, flexShrink: 0 }} />
-      <div>
-        <div style={{ fontSize: 10, color: "var(--text3)", lineHeight: 1 }}>{label}</div>
+    <div className={cn("flex min-w-0 items-start gap-1.5", span && "sm:col-span-2")}>
+      <Ti name={icon} className="mt-0.5 shrink-0 text-gold-ink" />
+      <div className="min-w-0">
+        <div className="text-[10px] leading-none text-muted-foreground">{label}</div>
         {onClick ? (
           <button
+            type="button"
             onClick={(e) => { e.stopPropagation(); onClick(); }}
-            style={{
-              background: "none", border: "none", padding: 0, cursor: "pointer",
-              fontWeight: 600, color: "var(--green)", marginTop: 1,
-              display: "flex", alignItems: "center", gap: 3, textDecoration: "underline",
-            }}
+            className="mt-1 inline-flex max-w-full cursor-pointer items-center gap-1 font-semibold text-brand underline underline-offset-2 hover:text-gold-ink"
           >
-            {val} <i className="ti ti-arrow-left" style={{ fontSize: 11 }} />
+            <span className="truncate">{val}</span> <Ti name="ti-arrow-left" className="text-[11px]" />
           </button>
         ) : (
-          <div style={{ fontWeight: 600, color: "var(--text)", marginTop: 1 }}>{val}</div>
+          <div className="mt-1 font-semibold break-words">{val}</div>
         )}
       </div>
     </div>
