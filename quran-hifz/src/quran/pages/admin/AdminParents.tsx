@@ -6,6 +6,8 @@ import { Card } from "../../components/common/Card";
 import { Badge } from "../../components/common/Badge";
 import { SkeletonTable } from "../../components/common/Skeleton";
 import { Modal } from "../../components/common/Modal";
+import { NdField, NdInput, NdButton } from "@/redesign/components";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   useAdminParents, useCreateParent, useUpdateParent, useLinkChild, useUnlinkChild,
   type ParentUser,
@@ -268,79 +270,93 @@ export function AdminParents() {
         )}
       </Card>
 
-      {/* Add Parent Modal */}
-      <Modal open={showAdd} onClose={() => setShowAdd(false)} title="إضافة ولي أمر جديد" maxWidth={440}>
-        {addError && (
-          <div style={{ color: "#ef4444", fontSize: 13, marginBottom: 14, padding: "8px 12px", background: "#fef2f2", borderRadius: 8 }}>
-            {addError}
-          </div>
-        )}
-        <div className="form-grid-2">
-          <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-            <label className="form-label">الاسم الكامل <span>*</span></label>
-            <input className="form-input" placeholder="اسم ولي الأمر" value={addForm.name} onChange={(e) => setAddField("name", e.target.value)} />
-          </div>
-          <div className="form-group">
-            <label className="form-label">البريد الإلكتروني <span>*</span></label>
-            <input className="form-input" type="email" placeholder="parent@example.com" dir="ltr" value={addForm.email} onChange={(e) => setAddField("email", e.target.value)} />
-          </div>
-          <div className="form-group">
-            <label className="form-label">كلمة المرور <span>*</span></label>
-            <input className="form-input" type="password" placeholder="6 أحرف على الأقل" dir="ltr" value={addForm.password} onChange={(e) => setAddField("password", e.target.value)} />
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-          <button
-            className="topbar-btn btn-primary"
-            style={{ flex: 1, justifyContent: "center", padding: 10 }}
-            onClick={handleCreate}
-            disabled={createParent.isPending}
-          >
-            <i className="ti ti-check" />
-            {createParent.isPending ? "جارٍ الإنشاء..." : "إنشاء الحساب"}
-          </button>
-          <button className="topbar-btn btn-ghost" style={{ padding: "10px 20px" }} onClick={() => setShowAdd(false)}>
-            إلغاء
-          </button>
-        </div>
-      </Modal>
+      {/* Add Parent Sheet */}
+      <Sheet open={showAdd} onOpenChange={(o) => { if (!o) setShowAdd(false); }}>
+        <SheetContent
+          side="left"
+          dir="rtl"
+          className="flex w-full flex-col gap-0 p-0 sm:max-w-md [&>button:first-child]:right-auto [&>button:first-child]:left-3 [&>button:first-child]:top-3 [&>button:first-child]:grid [&>button:first-child]:size-11 [&>button:first-child]:place-items-center"
+        >
+          <SheetHeader className="border-b border-border px-5 py-4 pe-16 text-start sm:text-start">
+            <SheetTitle className="text-lg font-extrabold">إضافة ولي أمر جديد</SheetTitle>
+          </SheetHeader>
 
-      {/* Edit Parent Modal */}
-      <Modal open={!!editItem} onClose={() => setEditItem(null)} title="تعديل بيانات ولي الأمر" maxWidth={440}>
-        {editError && (
-          <div style={{ color: "#ef4444", fontSize: 13, marginBottom: 14, padding: "8px 12px", background: "#fef2f2", borderRadius: 8 }}>
-            {editError}
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5">
+            {addError && (
+              <div className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">
+                {addError}
+              </div>
+            )}
+            <NdField label={<>الاسم الكامل <span className="text-danger">*</span></>}>
+              {(id) => <NdInput id={id} placeholder="اسم ولي الأمر" value={addForm.name} onChange={(e) => setAddField("name", e.target.value)} />}
+            </NdField>
+            <NdField label={<>البريد الإلكتروني <span className="text-danger">*</span></>}>
+              {(id) => <NdInput id={id} type="email" placeholder="parent@example.com" ltr value={addForm.email} onChange={(e) => setAddField("email", e.target.value)} />}
+            </NdField>
+            <NdField label={<>كلمة المرور <span className="text-danger">*</span></>}>
+              {(id) => <NdInput id={id} type="password" placeholder="6 أحرف على الأقل" ltr value={addForm.password} onChange={(e) => setAddField("password", e.target.value)} />}
+            </NdField>
           </div>
-        )}
-        <div className="form-grid-2">
-          <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-            <label className="form-label">الاسم الكامل <span>*</span></label>
-            <input className="form-input" value={editForm.name} onChange={(e) => setEditField("name", e.target.value)} />
+
+          <div className="flex gap-2.5 border-t border-border bg-surface-2 px-5 py-4">
+            <NdButton
+              icon="ti-check"
+              className="h-11 flex-1"
+              onClick={handleCreate}
+              disabled={createParent.isPending}
+            >
+              {createParent.isPending ? "جارٍ الإنشاء..." : "إنشاء الحساب"}
+            </NdButton>
+            <NdButton variant="outline" className="h-11" onClick={() => setShowAdd(false)}>
+              إلغاء
+            </NdButton>
           </div>
-          <div className="form-group">
-            <label className="form-label">البريد الإلكتروني</label>
-            <input className="form-input" type="email" dir="ltr" value={editForm.email} onChange={(e) => setEditField("email", e.target.value)} />
+        </SheetContent>
+      </Sheet>
+
+      {/* Edit Parent Sheet */}
+      <Sheet open={!!editItem} onOpenChange={(o) => { if (!o) setEditItem(null); }}>
+        <SheetContent
+          side="left"
+          dir="rtl"
+          className="flex w-full flex-col gap-0 p-0 sm:max-w-md [&>button:first-child]:right-auto [&>button:first-child]:left-3 [&>button:first-child]:top-3 [&>button:first-child]:grid [&>button:first-child]:size-11 [&>button:first-child]:place-items-center"
+        >
+          <SheetHeader className="border-b border-border px-5 py-4 pe-16 text-start sm:text-start">
+            <SheetTitle className="text-lg font-extrabold">تعديل بيانات ولي الأمر</SheetTitle>
+          </SheetHeader>
+
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5">
+            {editError && (
+              <div className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">
+                {editError}
+              </div>
+            )}
+            <NdField label={<>الاسم الكامل <span className="text-danger">*</span></>}>
+              {(id) => <NdInput id={id} value={editForm.name} onChange={(e) => setEditField("name", e.target.value)} />}
+            </NdField>
+            <NdField label="البريد الإلكتروني">
+              {(id) => <NdInput id={id} type="email" ltr value={editForm.email} onChange={(e) => setEditField("email", e.target.value)} />}
+            </NdField>
+            <NdField label="كلمة مرور جديدة">
+              {(id) => <NdInput id={id} type="password" placeholder="اتركه فارغاً إن لم تُرد تغييرها" ltr value={editForm.newPassword} onChange={(e) => setEditField("newPassword", e.target.value)} />}
+            </NdField>
           </div>
-          <div className="form-group">
-            <label className="form-label">كلمة مرور جديدة</label>
-            <input className="form-input" type="password" placeholder="اتركه فارغاً إن لم تُرد تغييرها" dir="ltr" value={editForm.newPassword} onChange={(e) => setEditField("newPassword", e.target.value)} />
+
+          <div className="flex gap-2.5 border-t border-border bg-surface-2 px-5 py-4">
+            <NdButton
+              icon="ti-check"
+              className="h-11 flex-1"
+              onClick={handleUpdate}
+              disabled={updateParent.isPending}
+            >
+              {updateParent.isPending ? "جارٍ الحفظ..." : "حفظ التعديلات"}
+            </NdButton>
+            <NdButton variant="outline" className="h-11" onClick={() => setEditItem(null)}>
+              إلغاء
+            </NdButton>
           </div>
-        </div>
-        <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-          <button
-            className="topbar-btn btn-primary"
-            style={{ flex: 1, justifyContent: "center", padding: 10 }}
-            onClick={handleUpdate}
-            disabled={updateParent.isPending}
-          >
-            <i className="ti ti-check" />
-            {updateParent.isPending ? "جارٍ الحفظ..." : "حفظ التعديلات"}
-          </button>
-          <button className="topbar-btn btn-ghost" style={{ padding: "10px 20px" }} onClick={() => setEditItem(null)}>
-            إلغاء
-          </button>
-        </div>
-      </Modal>
+        </SheetContent>
+      </Sheet>
 
       {/* Credentials Success Modal */}
       <Modal open={!!credentials} onClose={() => setCredentials(null)} maxWidth={400}>
@@ -370,70 +386,80 @@ export function AdminParents() {
         </button>
       </Modal>
 
-      {/* Link Child Modal */}
-      <Modal
-        open={!!linkParent}
-        onClose={() => setLinkParent(null)}
-        title={linkParent ? `ربط طالب بـ ${linkParent.name}` : ""}
-        maxWidth={400}
-      >
-        {linkParent && linkParent.children.length > 0 && (
-          <div style={{ marginBottom: 14 }}>
-            <p style={{ margin: "0 0 8px", fontSize: 12, fontWeight: 600, color: "var(--text2)" }}>الأبناء الحاليون:</p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-              {linkParent.children.map((c) => (
-                <ChildChip key={c._id} name={c.name} onRemove={() => handleUnlink(linkParent._id, c._id)} />
-              ))}
+      {/* Link Child Sheet */}
+      <Sheet open={!!linkParent} onOpenChange={(o) => { if (!o) setLinkParent(null); }}>
+        <SheetContent
+          side="left"
+          dir="rtl"
+          className="flex w-full flex-col gap-0 p-0 sm:max-w-md [&>button:first-child]:right-auto [&>button:first-child]:left-3 [&>button:first-child]:top-3 [&>button:first-child]:grid [&>button:first-child]:size-11 [&>button:first-child]:place-items-center"
+        >
+          <SheetHeader className="border-b border-border px-5 py-4 pe-16 text-start sm:text-start">
+            <SheetTitle className="text-lg font-extrabold">
+              {linkParent ? `ربط طالب بـ ${linkParent.name}` : ""}
+            </SheetTitle>
+          </SheetHeader>
+
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5">
+            {linkParent && linkParent.children.length > 0 && (
+              <div style={{ marginBottom: 14 }}>
+                <p style={{ margin: "0 0 8px", fontSize: 12, fontWeight: 600, color: "var(--text2)" }}>الأبناء الحاليون:</p>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {linkParent.children.map((c) => (
+                    <ChildChip key={c._id} name={c.name} onRemove={() => handleUnlink(linkParent._id, c._id)} />
+                  ))}
+                </div>
+              </div>
+            )}
+            <NdField label="اختر الطالب">
+              {(id) => (
+                <NdInput
+                  id={id}
+                  autoFocus
+                  placeholder="ابحث باسم الطالب أو الحلقة…"
+                  value={linkQuery}
+                  onChange={(e) => setLinkQuery(e.target.value)}
+                  aria-label="بحث عن طالب"
+                />
+              )}
+            </NdField>
+            <div className="link-pick" role="listbox" aria-label="الطلاب">
+              {(() => {
+                const q = linkQuery.trim();
+                const matches = availableStudents.filter((s) =>
+                  !q || s.name.includes(q) || trackTitleOf(s).includes(q));
+                if (!matches.length) return <p className="link-pick-empty">لا يوجد طالب بهذا الاسم</p>;
+                return matches.slice(0, 50).map((s) => (
+                  <button
+                    key={s._id}
+                    type="button"
+                    role="option"
+                    aria-selected={selectedStudent === s._id}
+                    className={`link-pick-row ${selectedStudent === s._id ? "on" : ""}`}
+                    onClick={() => setSelectedStudent(s._id)}
+                  >
+                    <b>{s.name}</b>
+                    {trackTitleOf(s) && <span>{trackTitleOf(s)}</span>}
+                  </button>
+                ));
+              })()}
             </div>
           </div>
-        )}
-        <div className="form-group">
-          <label className="form-label">اختر الطالب</label>
-          <input
-            className="form-input"
-            autoFocus
-            placeholder="ابحث باسم الطالب أو الحلقة…"
-            value={linkQuery}
-            onChange={(e) => setLinkQuery(e.target.value)}
-            aria-label="بحث عن طالب"
-          />
-          <div className="link-pick" role="listbox" aria-label="الطلاب">
-            {(() => {
-              const q = linkQuery.trim();
-              const matches = availableStudents.filter((s) =>
-                !q || s.name.includes(q) || trackTitleOf(s).includes(q));
-              if (!matches.length) return <p className="link-pick-empty">لا يوجد طالب بهذا الاسم</p>;
-              return matches.slice(0, 50).map((s) => (
-                <button
-                  key={s._id}
-                  type="button"
-                  role="option"
-                  aria-selected={selectedStudent === s._id}
-                  className={`link-pick-row ${selectedStudent === s._id ? "on" : ""}`}
-                  onClick={() => setSelectedStudent(s._id)}
-                >
-                  <b>{s.name}</b>
-                  {trackTitleOf(s) && <span>{trackTitleOf(s)}</span>}
-                </button>
-              ));
-            })()}
+
+          <div className="flex gap-2.5 border-t border-border bg-surface-2 px-5 py-4">
+            <NdButton
+              icon="ti-link"
+              className="h-11 flex-1"
+              onClick={handleLink}
+              disabled={!selectedStudent || linkChild.isPending}
+            >
+              {linkChild.isPending ? "جارٍ الربط..." : "ربط"}
+            </NdButton>
+            <NdButton variant="outline" className="h-11" onClick={() => setLinkParent(null)}>
+              إغلاق
+            </NdButton>
           </div>
-        </div>
-        <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
-          <button
-            className="topbar-btn btn-primary"
-            style={{ flex: 1, justifyContent: "center", padding: 10 }}
-            onClick={handleLink}
-            disabled={!selectedStudent || linkChild.isPending}
-          >
-            <i className="ti ti-link" />
-            {linkChild.isPending ? "جارٍ الربط..." : "ربط"}
-          </button>
-          <button className="topbar-btn btn-ghost" style={{ padding: "10px 20px" }} onClick={() => setLinkParent(null)}>
-            إغلاق
-          </button>
-        </div>
-      </Modal>
+        </SheetContent>
+      </Sheet>
     </>
   );
 }
