@@ -2,7 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useTopbar } from "../../context/useTopbar";
 import { NdSelect, NdField, NdInput, NdButton, NdModal } from "@/redesign/components";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { FormSheet } from "../../components/common/FormSheet";
 import { Card } from "../../components/common/Card";
 import { Badge } from "../../components/common/Badge";
 import { SkeletonTable } from "../../components/common/Skeleton";
@@ -292,84 +292,12 @@ export function AdminTeachers() {
       </Card>
 
       {/* Add / Edit Sheet */}
-      <Sheet open={!!modal} onOpenChange={(o) => { if (!o) setModal(null); }}>
-        <SheetContent
-          side="left"
-          dir="rtl"
-          className="flex w-full flex-col gap-0 p-0 sm:max-w-md [&>button:first-child]:right-auto [&>button:first-child]:left-3 [&>button:first-child]:top-3 [&>button:first-child]:grid [&>button:first-child]:size-11 [&>button:first-child]:place-items-center"
-        >
-          <SheetHeader className="border-b border-border px-5 py-4 pe-16 text-start sm:text-start">
-            <SheetTitle className="text-lg font-extrabold">
-              {modal?.mode === "add" ? "إضافة معلم جديد" : "تعديل بيانات المعلم"}
-            </SheetTitle>
-          </SheetHeader>
-
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5">
-            {formError && (
-              <div className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">
-                {formError}
-              </div>
-            )}
-
-            <NdField label={<>الاسم الكامل <span className="text-danger">*</span></>}>
-              {(id) => <NdInput id={id} placeholder="اسم المعلم" value={form.name} onChange={(e) => setField("name", e.target.value)} />}
-            </NdField>
-            <NdField label="التخصص">
-              {(id) => <NdInput id={id} placeholder="تجويد، حفظ، قراءات" value={form.specialty} onChange={(e) => setField("specialty", e.target.value)} />}
-            </NdField>
-            <NdField label="رقم الجوال">
-              {(id) => <NdInput id={id} type="tel" placeholder="05XXXXXXXX" ltr value={form.phone} onChange={(e) => setField("phone", e.target.value)} />}
-            </NdField>
-            <NdField label="التقييم">
-              {(id) => <NdInput id={id} placeholder="مثال: 4.5/5" ltr value={form.rating} onChange={(e) => setField("rating", e.target.value)} />}
-            </NdField>
-            <NdField label="الحالة">
-              {(id) => (
-                <NdSelect
-                  id={id}
-                  value={form.status}
-                  onChange={(v) => setField("status", v as "active" | "inactive")}
-                  options={[
-                    { value: "active", label: "نشط" },
-                    { value: "inactive", label: "غير نشط" },
-                  ]}
-                />
-              )}
-            </NdField>
-
-            {modal?.mode === "add" && (
-              <>
-                <p className="m-0 border-t border-border pt-3 text-xs font-semibold text-muted-foreground">
-                  <i className="ti ti-lock me-1" />
-                  بيانات الدخول (اختياري — لمنح المعلم حساباً في النظام)
-                </p>
-                <NdField label="البريد الإلكتروني">
-                  {(id) => <NdInput id={id} type="email" placeholder="teacher@example.com" ltr value={form.email} onChange={(e) => setField("email", e.target.value)} />}
-                </NdField>
-                <NdField label="كلمة المرور">
-                  {(id) => <NdInput id={id} type="password" placeholder="6 أحرف على الأقل" ltr value={form.password} onChange={(e) => setField("password", e.target.value)} />}
-                </NdField>
-              </>
-            )}
-
-            {modal?.mode === "edit" && (
-              <>
-                <p className="m-0 border-t border-border pt-3 text-xs font-semibold text-muted-foreground">
-                  <i className="ti ti-lock me-1" />
-                  بيانات الدخول
-                  {!form.email && <span className="ms-1.5 font-normal">— لا يوجد حساب بعد</span>}
-                </p>
-                <NdField label="البريد الإلكتروني">
-                  {(id) => <NdInput id={id} type="email" placeholder="teacher@example.com" ltr value={form.email} onChange={(e) => setField("email", e.target.value)} />}
-                </NdField>
-                <NdField label="كلمة مرور جديدة">
-                  {(id) => <NdInput id={id} type="password" placeholder="اتركه فارغاً إن لم تُرد تغييرها" ltr value={form.newPassword} onChange={(e) => setField("newPassword", e.target.value)} />}
-                </NdField>
-              </>
-            )}
-          </div>
-
-          <div className="flex gap-2.5 border-t border-border bg-surface-2 px-5 py-4">
+      <FormSheet
+        open={!!modal}
+        onOpenChange={(o) => { if (!o) setModal(null); }}
+        title={modal?.mode === "add" ? "إضافة معلم جديد" : "تعديل بيانات المعلم"}
+        footer={
+          <>
             <NdButton
               icon="ti-check"
               className="h-11 flex-1"
@@ -381,9 +309,72 @@ export function AdminTeachers() {
             <NdButton variant="outline" className="h-11" onClick={() => setModal(null)}>
               إلغاء
             </NdButton>
+          </>
+        }
+      >
+        {formError && (
+          <div className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">
+            {formError}
           </div>
-        </SheetContent>
-      </Sheet>
+        )}
+
+        <NdField label={<>الاسم الكامل <span className="text-danger">*</span></>}>
+          {(id) => <NdInput id={id} placeholder="اسم المعلم" value={form.name} onChange={(e) => setField("name", e.target.value)} />}
+        </NdField>
+        <NdField label="التخصص">
+          {(id) => <NdInput id={id} placeholder="تجويد، حفظ، قراءات" value={form.specialty} onChange={(e) => setField("specialty", e.target.value)} />}
+        </NdField>
+        <NdField label="رقم الجوال">
+          {(id) => <NdInput id={id} type="tel" placeholder="05XXXXXXXX" ltr value={form.phone} onChange={(e) => setField("phone", e.target.value)} />}
+        </NdField>
+        <NdField label="التقييم">
+          {(id) => <NdInput id={id} placeholder="مثال: 4.5/5" ltr value={form.rating} onChange={(e) => setField("rating", e.target.value)} />}
+        </NdField>
+        <NdField label="الحالة">
+          {(id) => (
+            <NdSelect
+              id={id}
+              value={form.status}
+              onChange={(v) => setField("status", v as "active" | "inactive")}
+              options={[
+                { value: "active", label: "نشط" },
+                { value: "inactive", label: "غير نشط" },
+              ]}
+            />
+          )}
+        </NdField>
+
+        {modal?.mode === "add" && (
+          <>
+            <p className="m-0 border-t border-border pt-3 text-xs font-semibold text-muted-foreground">
+              <i className="ti ti-lock me-1" />
+              بيانات الدخول (اختياري — لمنح المعلم حساباً في النظام)
+            </p>
+            <NdField label="البريد الإلكتروني">
+              {(id) => <NdInput id={id} type="email" placeholder="teacher@example.com" ltr value={form.email} onChange={(e) => setField("email", e.target.value)} />}
+            </NdField>
+            <NdField label="كلمة المرور">
+              {(id) => <NdInput id={id} type="password" placeholder="6 أحرف على الأقل" ltr value={form.password} onChange={(e) => setField("password", e.target.value)} />}
+            </NdField>
+          </>
+        )}
+
+        {modal?.mode === "edit" && (
+          <>
+            <p className="m-0 border-t border-border pt-3 text-xs font-semibold text-muted-foreground">
+              <i className="ti ti-lock me-1" />
+              بيانات الدخول
+              {!form.email && <span className="ms-1.5 font-normal">— لا يوجد حساب بعد</span>}
+            </p>
+            <NdField label="البريد الإلكتروني">
+              {(id) => <NdInput id={id} type="email" placeholder="teacher@example.com" ltr value={form.email} onChange={(e) => setField("email", e.target.value)} />}
+            </NdField>
+            <NdField label="كلمة مرور جديدة">
+              {(id) => <NdInput id={id} type="password" placeholder="اتركه فارغاً إن لم تُرد تغييرها" ltr value={form.newPassword} onChange={(e) => setField("newPassword", e.target.value)} />}
+            </NdField>
+          </>
+        )}
+      </FormSheet>
 
       {/* Credentials Success Modal */}
       {credentials && (

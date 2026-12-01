@@ -12,7 +12,7 @@ import { Pagination } from "../../components/common/Pagination";
 import { SortTh, TableToolbar, TableFilter } from "../../components/common/TableTools";
 import { useTableControls } from "../../lib/useTableControls";
 import { NdLoader, NdField, NdInput, NdSelect, NdCombobox, NdModal, NdButton } from "@/redesign/components";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { FormSheet } from "../../components/common/FormSheet";
 import { StudentNameLink } from "../common/student-profile/StudentNameLink";
 
 const PATH_TONE: Record<string, BadgeTone> = {
@@ -310,129 +310,12 @@ export function AdminStudents() {
       </Card>
 
       {/* Edit side panel */}
-      <Sheet open={!!editItem} onOpenChange={(o) => { if (!o) setEditItem(null); }}>
-        <SheetContent
-          side="left"
-          dir="rtl"
-          className="flex w-full flex-col gap-0 p-0 sm:max-w-md [&>button:first-child]:right-auto [&>button:first-child]:left-3 [&>button:first-child]:top-3 [&>button:first-child]:grid [&>button:first-child]:size-11 [&>button:first-child]:place-items-center"
-        >
-          <SheetHeader className="border-b border-border px-5 py-4 pe-16 text-start sm:text-start">
-            <SheetTitle className="text-lg font-extrabold">تعديل بيانات الطالب</SheetTitle>
-          </SheetHeader>
-
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5">
-            {formError && (
-              <div className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">
-                {formError}
-              </div>
-            )}
-
-            <NdField label={<>الاسم الكامل <span className="text-danger">*</span></>}>
-              {(id) => <NdInput id={id} value={form.name} onChange={(e) => setField("name", e.target.value)} />}
-            </NdField>
-
-            <NdField label="الحالة">
-              {(id) => (
-                <NdSelect
-                  id={id}
-                  value={form.status}
-                  onChange={(v) => setField("status", v as EditFormFields["status"])}
-                  options={[
-                    { value: "active", label: "نشط" },
-                    { value: "new", label: "جديد" },
-                    { value: "inactive", label: "غير نشط" },
-                  ]}
-                />
-              )}
-            </NdField>
-
-            <NdField label="المسار">
-              {(id) => (
-                <NdCombobox
-                  id={id}
-                  value={form.track}
-                  onChange={(v) => setField("track", v)}
-                  placeholder="اختر المسار"
-                  searchPlaceholder="ابحث عن مسار"
-                  options={[
-                    { value: "", label: "اختر المسار" },
-                    ...tracks.map((t) => ({ value: t._id, label: t.title })),
-                  ]}
-                />
-              )}
-            </NdField>
-
-            <NdField label="جوال ولي الأمر">
-              {(id) => <NdInput id={id} type="tel" ltr placeholder="05XXXXXXXX" value={form.guardianPhone} onChange={(e) => setField("guardianPhone", e.target.value)} />}
-            </NdField>
-
-            <NdField label={<>جوال الطالب <small className="font-normal text-muted-foreground">(اختياري)</small></>}>
-              {(id) => <NdInput id={id} type="tel" ltr placeholder="05XXXXXXXX" value={form.phone} onChange={(e) => setField("phone", e.target.value)} />}
-            </NdField>
-
-            <NdField label="رقم الهوية" hint="هوية وطنية (تبدأ بـ ١) أو إقامة (تبدأ بـ ٢)">
-              {(id) => (
-                <NdInput
-                  id={id}
-                  type="text"
-                  inputMode="numeric"
-                  ltr
-                  maxLength={10}
-                  placeholder="١٠ أرقام"
-                  value={form.nationalId}
-                  // Digits only — strips pasted spaces/dashes before they hit validation.
-                  onChange={(e) => setField("nationalId", e.target.value.replace(/[^0-9]/g, ""))}
-                />
-              )}
-            </NdField>
-
-            <div className="border-t border-border pt-3">
-              <p className="m-0 text-xs font-semibold text-muted-foreground">
-                <i className="ti ti-lock ms-0 me-1" />
-                بيانات الدخول
-                {!form.email && <span className="ms-1.5 font-normal">— لا يوجد حساب بعد</span>}
-              </p>
-            </div>
-            <NdField label="البريد الإلكتروني">
-              {(id) => <NdInput id={id} type="email" placeholder="student@example.com" ltr value={form.email} onChange={(e) => setField("email", e.target.value)} />}
-            </NdField>
-            <NdField label={editItem?.email ? "كلمة مرور جديدة" : "كلمة المرور"}>
-              {(id) => <NdInput id={id} type="password" placeholder={editItem?.email ? "اتركه فارغاً إن لم تُرد تغييرها" : "6 أحرف على الأقل"} ltr value={form.password} onChange={(e) => setField("password", e.target.value)} />}
-            </NdField>
-
-            <div className="flex flex-col gap-2 border-t border-border pt-3">
-              <p className="m-0 text-[13px] font-bold text-foreground">
-                <i className="ti ti-user-heart me-1" />
-                ولي الأمر في النظام
-              </p>
-              {parentLoading ? (
-                <NdLoader size={28} className="py-2" />
-              ) : (
-                <>
-                  {currentParent && selectedParentId === "" && (
-                    <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-[13px]">
-                      <i className="ti ti-user-check text-success" />
-                      <span className="min-w-0 break-words">{currentParent.name}</span>
-                      <span dir="ltr" className="min-w-0 break-all text-[11px] text-muted-foreground">({currentParent.email})</span>
-                    </div>
-                  )}
-                  <NdCombobox
-                    aria-label="ولي الأمر في النظام"
-                    value={selectedParentId}
-                    onChange={(v) => setSelectedParentId(v)}
-                    searchPlaceholder="ابحث باسم ولي الأمر أو بريده"
-                    options={[
-                      { value: "", label: `— ${currentParent ? "الإبقاء على الحالي" : "لا يوجد ولي أمر"} —` },
-                      { value: "null", label: "بدون ولي أمر" },
-                      ...parents.map((p) => ({ value: p._id, label: `${p.name} (${p.email})` })),
-                    ]}
-                  />
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="flex gap-2.5 border-t border-border bg-surface-2 px-5 py-4">
+      <FormSheet
+        open={!!editItem}
+        onOpenChange={(o) => { if (!o) setEditItem(null); }}
+        title="تعديل بيانات الطالب"
+        footer={
+          <>
             <NdButton
               icon="ti-check"
               className="h-11 flex-1"
@@ -444,9 +327,119 @@ export function AdminStudents() {
             <NdButton variant="outline" className="h-11" onClick={() => setEditItem(null)}>
               إلغاء
             </NdButton>
+          </>
+        }
+      >
+        {formError && (
+          <div className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">
+            {formError}
           </div>
-        </SheetContent>
-      </Sheet>
+        )}
+
+        <NdField label={<>الاسم الكامل <span className="text-danger">*</span></>}>
+          {(id) => <NdInput id={id} value={form.name} onChange={(e) => setField("name", e.target.value)} />}
+        </NdField>
+
+        <NdField label="الحالة">
+          {(id) => (
+            <NdSelect
+              id={id}
+              value={form.status}
+              onChange={(v) => setField("status", v as EditFormFields["status"])}
+              options={[
+                { value: "active", label: "نشط" },
+                { value: "new", label: "جديد" },
+                { value: "inactive", label: "غير نشط" },
+              ]}
+            />
+          )}
+        </NdField>
+
+        <NdField label="المسار">
+          {(id) => (
+            <NdCombobox
+              id={id}
+              value={form.track}
+              onChange={(v) => setField("track", v)}
+              placeholder="اختر المسار"
+              searchPlaceholder="ابحث عن مسار"
+              options={[
+                { value: "", label: "اختر المسار" },
+                ...tracks.map((t) => ({ value: t._id, label: t.title })),
+              ]}
+            />
+          )}
+        </NdField>
+
+        <NdField label="جوال ولي الأمر">
+          {(id) => <NdInput id={id} type="tel" ltr placeholder="05XXXXXXXX" value={form.guardianPhone} onChange={(e) => setField("guardianPhone", e.target.value)} />}
+        </NdField>
+
+        <NdField label={<>جوال الطالب <small className="font-normal text-muted-foreground">(اختياري)</small></>}>
+          {(id) => <NdInput id={id} type="tel" ltr placeholder="05XXXXXXXX" value={form.phone} onChange={(e) => setField("phone", e.target.value)} />}
+        </NdField>
+
+        <NdField label="رقم الهوية" hint="هوية وطنية (تبدأ بـ ١) أو إقامة (تبدأ بـ ٢)">
+          {(id) => (
+            <NdInput
+              id={id}
+              type="text"
+              inputMode="numeric"
+              ltr
+              maxLength={10}
+              placeholder="١٠ أرقام"
+              value={form.nationalId}
+              // Digits only — strips pasted spaces/dashes before they hit validation.
+              onChange={(e) => setField("nationalId", e.target.value.replace(/[^0-9]/g, ""))}
+            />
+          )}
+        </NdField>
+
+        <div className="border-t border-border pt-3">
+          <p className="m-0 text-xs font-semibold text-muted-foreground">
+            <i className="ti ti-lock ms-0 me-1" />
+            بيانات الدخول
+            {!form.email && <span className="ms-1.5 font-normal">— لا يوجد حساب بعد</span>}
+          </p>
+        </div>
+        <NdField label="البريد الإلكتروني">
+          {(id) => <NdInput id={id} type="email" placeholder="student@example.com" ltr value={form.email} onChange={(e) => setField("email", e.target.value)} />}
+        </NdField>
+        <NdField label={editItem?.email ? "كلمة مرور جديدة" : "كلمة المرور"}>
+          {(id) => <NdInput id={id} type="password" placeholder={editItem?.email ? "اتركه فارغاً إن لم تُرد تغييرها" : "6 أحرف على الأقل"} ltr value={form.password} onChange={(e) => setField("password", e.target.value)} />}
+        </NdField>
+
+        <div className="flex flex-col gap-2 border-t border-border pt-3">
+          <p className="m-0 text-[13px] font-bold text-foreground">
+            <i className="ti ti-user-heart me-1" />
+            ولي الأمر في النظام
+          </p>
+          {parentLoading ? (
+            <NdLoader size={28} className="py-2" />
+          ) : (
+            <>
+              {currentParent && selectedParentId === "" && (
+                <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-[13px]">
+                  <i className="ti ti-user-check text-success" />
+                  <span className="min-w-0 break-words">{currentParent.name}</span>
+                  <span dir="ltr" className="min-w-0 break-all text-[11px] text-muted-foreground">({currentParent.email})</span>
+                </div>
+              )}
+              <NdCombobox
+                aria-label="ولي الأمر في النظام"
+                value={selectedParentId}
+                onChange={(v) => setSelectedParentId(v)}
+                searchPlaceholder="ابحث باسم ولي الأمر أو بريده"
+                options={[
+                  { value: "", label: `— ${currentParent ? "الإبقاء على الحالي" : "لا يوجد ولي أمر"} —` },
+                  { value: "null", label: "بدون ولي أمر" },
+                  ...parents.map((p) => ({ value: p._id, label: `${p.name} (${p.email})` })),
+                ]}
+              />
+            </>
+          )}
+        </div>
+      </FormSheet>
 
       {/* Delete Confirmation */}
       {(() => {
