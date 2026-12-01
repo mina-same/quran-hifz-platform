@@ -4,6 +4,7 @@ import { useGradeChanges } from "../../api/evaluations";
 import { useTracks } from "../../api/tracks";
 import { shiftDay, todayKey } from "../../lib/dailyReport";
 import { AR_LOCALE, toAr } from "../../../lib/format";
+import { NdAlert, NdBadge, NdEmpty, NdSkeleton } from "@/redesign/components";
 
 const ROLE: Record<string, string> = { teacher: "المعلم", admin: "المدير" };
 
@@ -27,64 +28,64 @@ export function AdminGradeChanges() {
   const sortedTracks = useMemo(() => [...tracks].sort((a, b) => a.title.localeCompare(b.title, "ar")), [tracks]);
 
   return (
-    <div className="gc-page">
-      <p className="gc-note">
-        <i className="ti ti-info-circle" /> الدرجات والحضور التي عُدِّلت بعد إرسال التقرير اليومي للحلقة.
+    <>
+      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <i className="ti ti-info-circle text-gold-ink" /> الدرجات والحضور التي عُدِّلت بعد إرسال التقرير اليومي للحلقة.
       </p>
-      <div className="card gc-filters">
-        <label>من <input className="form-input" type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
-        <label>إلى <input className="form-input" type="date" value={to} min={from} max={today} onChange={(e) => e.target.value && setTo(e.target.value)} /></label>
-        <select className="form-input gc-track" value={track} onChange={(e) => setTrack(e.target.value)} aria-label="الحلقة">
+      <div className="card flex flex-wrap items-center gap-x-4 gap-y-2.5">
+        <label className="inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground max-sm:w-full">من <input className="form-input min-w-0 flex-1 sm:w-40! sm:flex-none" type="date" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} /></label>
+        <label className="inline-flex items-center gap-1.5 text-sm font-bold text-muted-foreground max-sm:w-full">إلى <input className="form-input min-w-0 flex-1 sm:w-40! sm:flex-none" type="date" value={to} min={from} max={today} onChange={(e) => e.target.value && setTo(e.target.value)} /></label>
+        <select className="form-input sm:w-auto! sm:min-w-60" value={track} onChange={(e) => setTrack(e.target.value)} aria-label="الحلقة">
           <option value="">كل الحلقات</option>
           {sortedTracks.map((t) => <option key={t._id} value={t._id}>{t.title}</option>)}
         </select>
-        <span className="gc-count">{toAr(rows.length)} تعديل</span>
+        <NdBadge tone="neutral" dot={false}><span className="tabular-nums">{toAr(rows.length)} تعديل</span></NdBadge>
       </div>
 
-      {isError && <div className="card gc-empty">{(error as Error).message}</div>}
+      {isError && <NdAlert tone="danger">{(error as Error).message}</NdAlert>}
 
       {isLoading ? (
-        <div className="card gc-list" aria-label="جارٍ التحميل">
+        <div className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card" aria-label="جارٍ التحميل">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="gc-row">
-              <span className="skl" style={{ width: "40%", height: 14 }} />
-              <span className="skl" style={{ width: "70%", height: 12 }} />
+            <div key={i} className="flex flex-col gap-2 px-4 py-3.5">
+              <NdSkeleton className="h-3.5 w-2/5" />
+              <NdSkeleton className="h-3 w-[70%]" />
             </div>
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <div className="card gc-empty">
-          <i className="ti ti-history-off" /> لا توجد تعديلات بعد إرسال التقرير في هذه الفترة
+        <div className="card">
+          <NdEmpty icon="ti-history-off">لا توجد تعديلات بعد إرسال التقرير في هذه الفترة</NdEmpty>
         </div>
       ) : (
-        <div className="card gc-list">
+        <div className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
           {rows.map((r) => (
-            <article key={r._id} className="gc-row">
-              <header>
-                <b>{r.studentName || "طالب"}</b>
-                <span>
+            <article key={r._id} className="flex min-w-0 flex-col gap-1.5 px-4 py-3.5 transition-colors hover:bg-surface-2">
+              <header className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                <b className="text-[15px] font-extrabold">{r.studentName || "طالب"}</b>
+                <span className="text-xs text-muted-foreground">
                   {r.trackTitle} · يوم{" "}
                   {new Date(r.date).toLocaleDateString(AR_LOCALE, { day: "numeric", month: "long", timeZone: "UTC" })}
                 </span>
               </header>
-              <ul>
+              <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
                 {r.changes.map((c, i) => (
-                  <li key={i}>
-                    <span className="gc-label">{c.label}:</span>
-                    <span className="gc-from">{toAr(c.from)}</span>
-                    <i className="ti ti-arrow-left" aria-label="إلى" />
-                    <span className="gc-to">{toAr(c.to)}</span>
+                  <li key={i} className="inline-flex items-center gap-1.5 text-sm">
+                    <span className="font-bold text-muted-foreground">{c.label}:</span>
+                    <span className="font-bold text-danger line-through tabular-nums">{toAr(c.from)}</span>
+                    <i className="ti ti-arrow-left text-muted-foreground" aria-label="إلى" />
+                    <span className="font-extrabold text-success tabular-nums">{toAr(c.to)}</span>
                   </li>
                 ))}
               </ul>
-              <footer>
+              <footer className="text-xs text-muted-foreground">
                 عدّلها {ROLE[r.editedByRole] ?? ""} {r.editedByName} · {timeOf(r.createdAt)}
-                <span className="gc-sent"> · أُرسل التقرير {timeOf(r.reportSentAt)}</span>
+                <span> · أُرسل التقرير {timeOf(r.reportSentAt)}</span>
               </footer>
             </article>
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 }

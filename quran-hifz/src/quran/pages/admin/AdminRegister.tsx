@@ -33,20 +33,10 @@ type FormData = z.infer<typeof schema>;
 
 type Credentials = { email: string; password: string };
 
-const OVERLAY: React.CSSProperties = {
-  position: "fixed", inset: 0, zIndex: 1000,
-  background: "rgba(0,0,0,0.45)",
-  display: "flex", alignItems: "center", justifyContent: "center",
-  padding: 16,
-};
-const DIALOG: React.CSSProperties = {
-  background: "white", borderRadius: 12, padding: 24, width: "100%", maxWidth: 400,
-  boxShadow: "0 8px 32px rgba(0,0,0,0.2)",
-};
 
 function FieldError({ msg }: { msg?: string }) {
   if (!msg) return null;
-  return <div style={{ color: "var(--red, #c0392b)", fontSize: 12, marginTop: 4 }}>{msg}</div>;
+  return <div className="mt-1 text-xs font-semibold text-danger">{msg}</div>;
 }
 
 export function AdminRegister() {
@@ -109,7 +99,7 @@ export function AdminRegister() {
                 {...register("nationalId")}
               />
               <FieldError msg={errors.nationalId?.message} />
-              <small style={{ fontSize: 11, color: "var(--text3)" }}>
+              <small className="text-[11px] text-muted-foreground">
                 هوية وطنية (تبدأ بـ ١) أو إقامة (تبدأ بـ ٢)
               </small>
             </div>
@@ -119,7 +109,7 @@ export function AdminRegister() {
               <FieldError msg={errors.guardianPhone?.message} />
             </div>
             <div className="form-group">
-              <label className="form-label">جوال الطالب <small style={{ color: "var(--text3)", fontWeight: 400 }}>(اختياري)</small></label>
+              <label className="form-label">جوال الطالب <small className="font-normal text-muted-foreground">(اختياري)</small></label>
               <input className="form-input" type="tel" placeholder="05XXXXXXXX" dir="ltr" {...register("studentPhone")} />
               <FieldError msg={errors.studentPhone?.message} />
             </div>
@@ -140,9 +130,9 @@ export function AdminRegister() {
 
           <hr className="divider" />
 
-          <div style={{ marginBottom: 14 }}>
-            <p style={{ margin: "0 0 12px", fontSize: 12, color: "var(--text2)", fontWeight: 600 }}>
-              <i className="ti ti-lock" style={{ marginLeft: 4 }} />
+          <div className="mb-4">
+            <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+              <i className="ti ti-lock text-gold-ink" />
               بيانات الدخول (اختياري — لمنح الطالب حساباً في النظام)
             </p>
             <div className="form-grid-2">
@@ -159,17 +149,16 @@ export function AdminRegister() {
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: 10 }}>
+          <div className="flex flex-wrap gap-2.5">
             <button
               type="submit"
-              className="topbar-btn btn-primary"
-              style={{ flex: 1, padding: 11, justifyContent: "center", fontSize: 14 }}
+              className="topbar-btn btn-primary min-w-0 flex-1"
               disabled={isSubmitting}
             >
               <i className="ti ti-send" />
               {isSubmitting ? "جارٍ الحفظ..." : "حفظ التسجيل"}
             </button>
-            <button type="reset" className="topbar-btn btn-ghost" style={{ padding: "11px 20px" }} onClick={() => reset()}>
+            <button type="reset" className="topbar-btn btn-ghost" onClick={() => reset()}>
               <i className="ti ti-x" /> إلغاء
             </button>
           </div>
@@ -177,35 +166,34 @@ export function AdminRegister() {
       </form>
 
       {createStudent.isError && (
-        <div style={{ marginTop: 12 }}>
-          <Alert tone="warning">{(createStudent.error as Error).message}</Alert>
-        </div>
+        <Alert tone="warning">{(createStudent.error as Error).message}</Alert>
       )}
 
       {/* Credentials Success Modal */}
       {credentials && (
-        <div style={OVERLAY} onClick={() => setCredentials(null)}>
-          <div style={DIALOG} onClick={(e) => e.stopPropagation()}>
-            <div style={{ textAlign: "center", marginBottom: 20 }}>
-              <i className="ti ti-circle-check" style={{ fontSize: 44, color: "#22c55e", display: "block" }} />
-              <h3 style={{ margin: "12px 0 4px", fontSize: 16 }}>تم تسجيل الطالب وإنشاء حسابه</h3>
-              <p style={{ margin: 0, fontSize: 13, color: "var(--text2)" }}>
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/45 p-4" onClick={() => setCredentials(null)}>
+          <div className="w-full max-w-[400px] rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-5 text-center">
+              <span className="mx-auto grid size-14 place-items-center rounded-full bg-success-soft text-success">
+                <i className="ti ti-circle-check text-4xl" />
+              </span>
+              <h3 className="mt-3 mb-1 text-base font-extrabold">تم تسجيل الطالب وإنشاء حسابه</h3>
+              <p className="text-sm text-muted-foreground">
                 احتفظ ببيانات الدخول وأرسلها للطالب
               </p>
             </div>
-            <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 10, padding: 16, marginBottom: 20 }}>
-              <div style={{ marginBottom: 10 }}>
-                <p style={{ margin: "0 0 4px", fontSize: 11, color: "var(--text2)", fontWeight: 600 }}>البريد الإلكتروني</p>
-                <p style={{ margin: 0, fontSize: 14, fontWeight: 700, direction: "ltr", textAlign: "left" }}>{credentials.email}</p>
+            <div className="mb-5 flex flex-col gap-2.5 rounded-xl border border-success/30 bg-success-soft p-4">
+              <div>
+                <p className="mb-1 text-[11px] font-semibold text-muted-foreground">البريد الإلكتروني</p>
+                <p className="break-all text-left text-sm font-bold" dir="ltr">{credentials.email}</p>
               </div>
               <div>
-                <p style={{ margin: "0 0 4px", fontSize: 11, color: "var(--text2)", fontWeight: 600 }}>كلمة المرور</p>
-                <p style={{ margin: 0, fontSize: 14, fontWeight: 700, direction: "ltr", textAlign: "left" }}>{credentials.password}</p>
+                <p className="mb-1 text-[11px] font-semibold text-muted-foreground">كلمة المرور</p>
+                <p className="break-all text-left text-sm font-bold" dir="ltr">{credentials.password}</p>
               </div>
             </div>
             <button
-              className="topbar-btn btn-primary"
-              style={{ width: "100%", justifyContent: "center", padding: 10 }}
+              className="topbar-btn btn-primary w-full"
               onClick={() => setCredentials(null)}
             >
               <i className="ti ti-check" /> حسناً
