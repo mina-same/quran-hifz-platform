@@ -2,7 +2,7 @@ import { usePortal } from "../../context/PortalContext";
 import { useTopbar } from "../../context/useTopbar";
 import { Card } from "../../components/common/Card";
 import { Alert } from "../../components/common/Alert";
-import { HalqaRow } from "../../components/common/HalqaRow";
+import { NdInfoRow, Ti } from "@/redesign/components";
 import { SkeletonCard } from "../../components/common/Skeleton";
 import { useStudent } from "../../api/students";
 import { useTrack, type TrackTeacher } from "../../api/tracks";
@@ -42,53 +42,28 @@ export function StudentSchedule() {
     <>
       <Card icon="ti-calendar-event" title={track?.title ?? "مساري"}>
         {days.length > 0 && (
-          <div
-            className="grid-collapse"
-            style={{
-              display: "grid",
-              gridTemplateColumns: `repeat(${Math.min(days.length, 3)}, 1fr)`,
-              gap: 12,
-              marginBottom: 16,
-            }}
-          >
+          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {days.map((day) => (
-              <div
-                key={day}
-                style={{
-                  background: "var(--green-pale)",
-                  borderRadius: 8,
-                  padding: 14,
-                  textAlign: "center",
-                }}
-              >
-                <div style={{ fontSize: 15, fontWeight: 700, color: "var(--green)" }}>{day}</div>
+              <div key={day} className="arch-top flex flex-col items-center gap-1 rounded-b-xl border border-gold-400/40 bg-secondary px-3 pt-7 pb-4 text-center">
+                <Ti name="ti-calendar" className="text-lg text-gold-ink" />
+                <b className="text-base font-extrabold text-brand">{day}</b>
                 {track?.timeSlot && (
                   <>
-                    <div style={{ fontSize: 12, color: "var(--text2)", marginTop: 4 }}>
-                      بعد صلاة الفجر
-                    </div>
-                    <div style={{ fontSize: 13, color: "var(--text)", marginTop: 2, fontWeight: 600 }} dir="ltr">
-                      {track.timeSlot}
-                    </div>
+                    <span className="text-xs text-muted-foreground">بعد صلاة الفجر</span>
+                    <span className="text-sm font-bold tabular-nums" dir="ltr">{track.timeSlot}</span>
                   </>
                 )}
               </div>
             ))}
           </div>
         )}
-        <HalqaRow label="الموقع" value={getName(track?.masjid)} />
-        <HalqaRow label="المعلم" value={teacherNames(track?.teachers)} />
-        <HalqaRow
-          label="الموعد القادم"
-          value="الثلاثاء — بعد غد"
-          valueStyle={{ color: "var(--green)", fontWeight: 700 }}
-        />
+        <NdInfoRow icon="ti-building-mosque" label="الموقع" value={getName(track?.masjid)} />
+        <NdInfoRow icon="ti-user" label="المعلم" value={teacherNames(track?.teachers)} />
+        <NdInfoRow icon="ti-clock" label="الموعد القادم" value="الثلاثاء — بعد غد" valueClassName="text-brand" />
       </Card>
-      <div style={{ marginTop: 14 }}>
-        <Alert tone="info" icon="ti-bell">
-          سيصلك تذكير على الواتساب قبل كل جلسة بساعة.
-        </Alert>
-      </div>
+      <Alert tone="info" icon="ti-bell">
+        سيصلك تذكير على الواتساب قبل كل جلسة بساعة.
+      </Alert>
     </>
   );
 }

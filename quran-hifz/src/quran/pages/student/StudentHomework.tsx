@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
+import { NdButton, Ti } from "@/redesign/components";
 import { useTopbar } from "../../context/useTopbar";
 import { Card } from "../../components/common/Card";
 import { Alert } from "../../components/common/Alert";
@@ -61,56 +63,31 @@ export function StudentHomework() {
       </Card>
 
       {!done && (
-        <div className="record-area">
-          {recording && (
-            <div className="live-indicator" style={{ marginBottom: 12 }}>
-              <span
-                className="rec-pulse"
-                style={{
-                  width: 10,
-                  height: 10,
-                  background: "#ef4444",
-                  borderRadius: "50%",
-                  display: "inline-block",
-                  marginLeft: 6,
-                }}
-              />
-              يتم التسجيل الآن...
-            </div>
-          )}
-          <i className={`ti ti-microphone rec-icon ${recording ? "rec-pulse" : ""}`} />
-          <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>
-            اضغط لبدء التسجيل
-          </div>
-          <div style={{ fontSize: 12, color: "var(--text2)", marginBottom: 16 }}>
-            سيتم الإرسال التلقائي عند الانتهاء
-          </div>
-          <button
-            className="topbar-btn btn-primary"
-            onClick={toggleRec}
-            style={{
-              padding: "12px 28px",
-              fontSize: 14,
-              background: recording ? "#ef4444" : undefined,
-            }}
+        <section className="flex flex-col items-center gap-3 rounded-3xl border border-border bg-card px-6 py-10 text-center">
+          <span
+            className={cn(
+              "arch-top grid h-24 w-20 place-items-center rounded-b-2xl text-4xl transition-colors",
+              recording ? "bg-danger-soft text-danger" : "bg-secondary text-gold-ink",
+            )}
           >
-            <i className={`ti ${recording ? "ti-player-stop" : "ti-player-play"}`} />
-            {recording ? " إيقاف وإرسال" : " ابدأ التسجيل"}
-          </button>
-          {recording && (
-            <div
-              style={{
-                fontSize: 28,
-                fontWeight: 700,
-                color: "var(--green)",
-                marginTop: 12,
-                fontVariantNumeric: "tabular-nums",
-              }}
-            >
-              {pad(m)}:{pad(s)}
-            </div>
+            <Ti name="ti-microphone" className={cn("mt-4", recording && "animate-pulse")} />
+          </span>
+          {recording ? (
+            <p className="flex items-center gap-2 text-sm font-bold text-danger" role="status">
+              <span className="size-2.5 animate-pulse rounded-full bg-danger" />
+              يتم التسجيل الآن
+            </p>
+          ) : (
+            <>
+              <p className="text-base font-extrabold">اضغط لبدء التسجيل</p>
+              <p className="text-sm text-muted-foreground">سيتم الإرسال التلقائي عند الانتهاء</p>
+            </>
           )}
-        </div>
+          {recording && <p className="text-4xl font-extrabold text-brand tabular-nums" dir="ltr">{pad(m)}:{pad(s)}</p>}
+          <NdButton size="lg" variant={recording ? "danger" : "primary"} icon={recording ? "ti-player-stop" : "ti-player-play"} onClick={toggleRec} className="mt-2">
+            {recording ? "إيقاف وإرسال" : "ابدأ التسجيل"}
+          </NdButton>
+        </section>
       )}
 
       {done && (
