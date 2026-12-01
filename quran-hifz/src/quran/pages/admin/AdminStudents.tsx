@@ -11,7 +11,9 @@ import { matchesGenderScope } from "../../lib/genderScope";
 import { Pagination } from "../../components/common/Pagination";
 import { SortTh, TableToolbar, TableFilter } from "../../components/common/TableTools";
 import { useTableControls } from "../../lib/useTableControls";
-import { NdLoader } from "@/redesign/components";
+import { NdLoader, NdField, NdInput, NdSelect, NdCombobox, NdModal, NdButton } from "@/redesign/components";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { StudentNameLink } from "../common/student-profile/StudentNameLink";
 
 const PATH_TONE: Record<string, BadgeTone> = {
   "حفظ كامل": "gold",
@@ -52,18 +54,6 @@ type EditFormFields = {
   status: "active" | "inactive" | "new";
   email: string;
   password: string;
-};
-
-const OVERLAY: React.CSSProperties = {
-  position: "fixed", inset: 0, zIndex: 1000,
-  background: "rgba(0,0,0,0.45)",
-  display: "flex", alignItems: "center", justifyContent: "center",
-  padding: 16,
-};
-const DIALOG: React.CSSProperties = {
-  background: "white", borderRadius: 12, padding: 24, width: "100%", maxWidth: 480,
-  maxHeight: "90vh", overflowY: "auto",
-  boxShadow: "0 8px 32px rgba(0,0,0,0.2)",
 };
 
 export function AdminStudents() {
@@ -247,7 +237,7 @@ export function AdminStudents() {
               <tbody>
                 {t.pageRows.map((s) => (
                   <tr key={s._id}>
-                    <td style={{ fontWeight: 600 }}>{s.name}</td>
+                    <td style={{ fontWeight: 600 }}><StudentNameLink id={s._id}>{s.name}</StudentNameLink></td>
                     <td>
                       {(() => {
                         const trackTitle = getObjName(s.track);
@@ -319,194 +309,195 @@ export function AdminStudents() {
         )}
       </Card>
 
-      {/* Edit Modal */}
-      {editItem && (
-        <div style={OVERLAY} onClick={() => setEditItem(null)}>
-          <div style={DIALOG} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--text)" }}>
-                تعديل بيانات الطالب
-              </h3>
-              <button className="topbar-btn btn-ghost" style={{ padding: "4px 8px" }} onClick={() => setEditItem(null)}>
-                <i className="ti ti-x" />
-              </button>
-            </div>
+      {/* Edit side panel */}
+      <Sheet open={!!editItem} onOpenChange={(o) => { if (!o) setEditItem(null); }}>
+        <SheetContent
+          side="left"
+          dir="rtl"
+          className="flex w-full flex-col gap-0 p-0 sm:max-w-md [&>button:first-child]:right-auto [&>button:first-child]:left-3 [&>button:first-child]:top-3 [&>button:first-child]:grid [&>button:first-child]:size-11 [&>button:first-child]:place-items-center"
+        >
+          <SheetHeader className="border-b border-border px-5 py-4 pe-16 text-start sm:text-start">
+            <SheetTitle className="text-lg font-extrabold">تعديل بيانات الطالب</SheetTitle>
+          </SheetHeader>
 
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5">
             {formError && (
-              <div style={{ color: "#ef4444", fontSize: 13, marginBottom: 14, padding: "8px 12px", background: "#fef2f2", borderRadius: 8 }}>
+              <div className="rounded-xl bg-danger-soft px-3 py-2 text-[13px] text-danger">
                 {formError}
               </div>
             )}
 
-            <div className="form-grid-2">
-              <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                <label className="form-label">الاسم الكامل <span>*</span></label>
-                <input className="form-input" value={form.name} onChange={(e) => setField("name", e.target.value)} />
-              </div>
+            <NdField label={<>الاسم الكامل <span className="text-danger">*</span></>}>
+              {(id) => <NdInput id={id} value={form.name} onChange={(e) => setField("name", e.target.value)} />}
+            </NdField>
 
-              <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                <label className="form-label">الحالة</label>
-                <select className="form-input" value={form.status} onChange={(e) => setField("status", e.target.value as EditFormFields["status"])}>
-                  <option value="active">نشط</option>
-                  <option value="new">جديد</option>
-                  <option value="inactive">غير نشط</option>
-                </select>
-              </div>
+            <NdField label="الحالة">
+              {(id) => (
+                <NdSelect
+                  id={id}
+                  value={form.status}
+                  onChange={(v) => setField("status", v as EditFormFields["status"])}
+                  options={[
+                    { value: "active", label: "نشط" },
+                    { value: "new", label: "جديد" },
+                    { value: "inactive", label: "غير نشط" },
+                  ]}
+                />
+              )}
+            </NdField>
 
-              <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                <label className="form-label">المسار</label>
-                <select className="form-input" value={form.track} onChange={(e) => setField("track", e.target.value)}>
-                  <option value="">اختر المسار</option>
-                  {tracks.map((t) => (
-                    <option key={t._id} value={t._id}>{t.title}</option>
-                  ))}
-                </select>
-              </div>
+            <NdField label="المسار">
+              {(id) => (
+                <NdCombobox
+                  id={id}
+                  value={form.track}
+                  onChange={(v) => setField("track", v)}
+                  placeholder="اختر المسار"
+                  searchPlaceholder="ابحث عن مسار"
+                  options={[
+                    { value: "", label: "اختر المسار" },
+                    ...tracks.map((t) => ({ value: t._id, label: t.title })),
+                  ]}
+                />
+              )}
+            </NdField>
 
-              <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                <label className="form-label">جوال ولي الأمر</label>
-                <input className="form-input" type="tel" dir="ltr" placeholder="05XXXXXXXX" value={form.guardianPhone} onChange={(e) => setField("guardianPhone", e.target.value)} />
-              </div>
+            <NdField label="جوال ولي الأمر">
+              {(id) => <NdInput id={id} type="tel" ltr placeholder="05XXXXXXXX" value={form.guardianPhone} onChange={(e) => setField("guardianPhone", e.target.value)} />}
+            </NdField>
 
-              <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                <label className="form-label">جوال الطالب <small style={{ color: "var(--text3)", fontWeight: 400 }}>(اختياري)</small></label>
-                <input className="form-input" type="tel" dir="ltr" placeholder="05XXXXXXXX" value={form.phone} onChange={(e) => setField("phone", e.target.value)} />
-              </div>
+            <NdField label={<>جوال الطالب <small className="font-normal text-muted-foreground">(اختياري)</small></>}>
+              {(id) => <NdInput id={id} type="tel" ltr placeholder="05XXXXXXXX" value={form.phone} onChange={(e) => setField("phone", e.target.value)} />}
+            </NdField>
 
-              <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                <label className="form-label">رقم الهوية</label>
-                <input
-                  className="form-input"
+            <NdField label="رقم الهوية" hint="هوية وطنية (تبدأ بـ ١) أو إقامة (تبدأ بـ ٢)">
+              {(id) => (
+                <NdInput
+                  id={id}
                   type="text"
                   inputMode="numeric"
-                  dir="ltr"
+                  ltr
                   maxLength={10}
                   placeholder="١٠ أرقام"
                   value={form.nationalId}
                   // Digits only — strips pasted spaces/dashes before they hit validation.
                   onChange={(e) => setField("nationalId", e.target.value.replace(/[^0-9]/g, ""))}
                 />
-                <small style={{ fontSize: 11, color: "var(--text3)" }}>
-                  هوية وطنية (تبدأ بـ ١) أو إقامة (تبدأ بـ ٢)
-                </small>
-              </div>
+              )}
+            </NdField>
 
-              <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                <div style={{ borderTop: "1px solid var(--border)", margin: "4px 0 12px", paddingTop: 12 }}>
-                  <p style={{ margin: "0 0 10px", fontSize: 12, color: "var(--text2)", fontWeight: 600 }}>
-                    <i className="ti ti-lock" style={{ marginLeft: 4 }} />
-                    بيانات الدخول
-                    {!form.email && <span style={{ fontWeight: 400, marginRight: 6 }}>— لا يوجد حساب بعد</span>}
-                  </p>
-                </div>
-              </div>
-              <div className="form-group">
-                <label className="form-label">البريد الإلكتروني</label>
-                <input className="form-input" type="email" placeholder="student@example.com" dir="ltr" value={form.email} onChange={(e) => setField("email", e.target.value)} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">{editItem?.email ? "كلمة مرور جديدة" : "كلمة المرور"}</label>
-                <input className="form-input" type="password" placeholder={editItem?.email ? "اتركه فارغاً إن لم تُرد تغييرها" : "6 أحرف على الأقل"} dir="ltr" value={form.password} onChange={(e) => setField("password", e.target.value)} />
-              </div>
-
-              <div className="form-group" style={{ gridColumn: "1 / -1" }}>
-                <div style={{ borderTop: "1px solid var(--border)", margin: "4px 0 12px", paddingTop: 12 }}>
-                  <label className="form-label" style={{ fontWeight: 600 }}>
-                    <i className="ti ti-user-heart" style={{ marginLeft: 4 }} />
-                    ولي الأمر في النظام
-                  </label>
-                </div>
-                {parentLoading ? (
-                  <NdLoader size={28} className="py-2" />
-                ) : (
-                  <>
-                    {currentParent && selectedParentId === "" && (
-                      <div style={{ marginBottom: 8, padding: "6px 10px", background: "var(--bg2)", borderRadius: 8, fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}>
-                        <i className="ti ti-user-check" style={{ color: "var(--green)" }} />
-                        <span>{currentParent.name}</span>
-                        <span style={{ fontSize: 11, color: "var(--text2)", direction: "ltr" }}>({currentParent.email})</span>
-                      </div>
-                    )}
-                    <select
-                      className="form-input"
-                      value={selectedParentId}
-                      onChange={(e) => setSelectedParentId(e.target.value)}
-                    >
-                      <option value="">— {currentParent ? "الإبقاء على الحالي" : "لا يوجد ولي أمر"} —</option>
-                      <option value="null">بدون ولي أمر</option>
-                      {parents.map((p) => (
-                        <option key={p._id} value={p._id}>{p.name} ({p.email})</option>
-                      ))}
-                    </select>
-                  </>
-                )}
-              </div>
+            <div className="border-t border-border pt-3">
+              <p className="m-0 text-xs font-semibold text-muted-foreground">
+                <i className="ti ti-lock ms-0 me-1" />
+                بيانات الدخول
+                {!form.email && <span className="ms-1.5 font-normal">— لا يوجد حساب بعد</span>}
+              </p>
             </div>
+            <NdField label="البريد الإلكتروني">
+              {(id) => <NdInput id={id} type="email" placeholder="student@example.com" ltr value={form.email} onChange={(e) => setField("email", e.target.value)} />}
+            </NdField>
+            <NdField label={editItem?.email ? "كلمة مرور جديدة" : "كلمة المرور"}>
+              {(id) => <NdInput id={id} type="password" placeholder={editItem?.email ? "اتركه فارغاً إن لم تُرد تغييرها" : "6 أحرف على الأقل"} ltr value={form.password} onChange={(e) => setField("password", e.target.value)} />}
+            </NdField>
 
-            <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-              <button
-                className="topbar-btn btn-primary"
-                style={{ flex: 1, justifyContent: "center", padding: 10 }}
-                onClick={handleUpdate}
-                disabled={updateStudent.isPending}
-              >
-                <i className="ti ti-check" />
-                {updateStudent.isPending ? "جارٍ الحفظ..." : "حفظ التعديلات"}
-              </button>
-              <button className="topbar-btn btn-ghost" style={{ padding: "10px 20px" }} onClick={() => setEditItem(null)}>
-                إلغاء
-              </button>
+            <div className="flex flex-col gap-2 border-t border-border pt-3">
+              <p className="m-0 text-[13px] font-bold text-foreground">
+                <i className="ti ti-user-heart me-1" />
+                ولي الأمر في النظام
+              </p>
+              {parentLoading ? (
+                <NdLoader size={28} className="py-2" />
+              ) : (
+                <>
+                  {currentParent && selectedParentId === "" && (
+                    <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-[13px]">
+                      <i className="ti ti-user-check text-success" />
+                      <span className="min-w-0 break-words">{currentParent.name}</span>
+                      <span dir="ltr" className="min-w-0 break-all text-[11px] text-muted-foreground">({currentParent.email})</span>
+                    </div>
+                  )}
+                  <NdCombobox
+                    aria-label="ولي الأمر في النظام"
+                    value={selectedParentId}
+                    onChange={(v) => setSelectedParentId(v)}
+                    searchPlaceholder="ابحث باسم ولي الأمر أو بريده"
+                    options={[
+                      { value: "", label: `— ${currentParent ? "الإبقاء على الحالي" : "لا يوجد ولي أمر"} —` },
+                      { value: "null", label: "بدون ولي أمر" },
+                      ...parents.map((p) => ({ value: p._id, label: `${p.name} (${p.email})` })),
+                    ]}
+                  />
+                </>
+              )}
             </div>
           </div>
-        </div>
-      )}
+
+          <div className="flex gap-2.5 border-t border-border bg-surface-2 px-5 py-4">
+            <NdButton
+              icon="ti-check"
+              className="h-11 flex-1"
+              onClick={handleUpdate}
+              disabled={updateStudent.isPending}
+            >
+              {updateStudent.isPending ? "جارٍ الحفظ..." : "حفظ التعديلات"}
+            </NdButton>
+            <NdButton variant="outline" className="h-11" onClick={() => setEditItem(null)}>
+              إلغاء
+            </NdButton>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Delete Confirmation */}
-      {deleteId && (() => {
-        const target = students.find((s) => s._id === deleteId);
+      {(() => {
+        const target = deleteId ? students.find((s) => s._id === deleteId) : undefined;
         const linkedParent = target?.parentName;
         return (
-          <div style={OVERLAY} onClick={() => setDeleteId(null)}>
-            <div style={{ ...DIALOG, maxWidth: 380 }} onClick={(e) => e.stopPropagation()}>
-              <div style={{ textAlign: "center", marginBottom: 20 }}>
-                <i className="ti ti-alert-triangle" style={{ fontSize: 40, color: "#ef4444", display: "block" }} />
-                <h3 style={{ margin: "12px 0 6px", fontSize: 16 }}>حذف الطالب</h3>
-                <p style={{ margin: 0, fontSize: 13, color: "var(--text2)" }}>
-                  سيتم حذف الطالب نهائياً. هذا الإجراء لا يمكن التراجع عنه.
-                </p>
-                {linkedParent && (
-                  <p style={{ margin: "10px 0 0", fontSize: 12, color: "#b45309", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 8, padding: "8px 10px" }}>
-                    لهذا الطالب ولي أمر مرتبط ({linkedParent}). اختر هل تريد حذف حساب ولي الأمر معه أم الإبقاء عليه.
-                  </p>
-                )}
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <button
-                  className="topbar-btn btn-primary"
-                  style={{ justifyContent: "center", background: "#ef4444", padding: 10 }}
+          <NdModal
+            open={!!deleteId}
+            onClose={() => setDeleteId(null)}
+            maxWidth={380}
+            footer={
+              <div className="flex w-full flex-col gap-2">
+                <NdButton
+                  variant="danger"
+                  icon="ti-trash"
+                  className="h-auto min-h-11 w-full whitespace-normal"
                   onClick={() => handleDelete(false)}
                   disabled={deleteStudent.isPending}
                 >
-                  <i className="ti ti-trash" />
                   {deleteStudent.isPending ? "جارٍ الحذف..." : linkedParent ? "حذف الطالب فقط (الإبقاء على ولي الأمر)" : "حذف نهائياً"}
-                </button>
+                </NdButton>
                 {linkedParent && (
-                  <button
-                    className="topbar-btn btn-primary"
-                    style={{ justifyContent: "center", background: "#b91c1c", padding: 10 }}
+                  <NdButton
+                    variant="danger"
+                    icon="ti-trash"
+                    className="h-auto min-h-11 w-full whitespace-normal bg-danger text-white hover:bg-danger/90"
                     onClick={() => handleDelete(true)}
                     disabled={deleteStudent.isPending}
                   >
-                    <i className="ti ti-trash" />
                     حذف الطالب وولي أمره معاً
-                  </button>
+                  </NdButton>
                 )}
-                <button className="topbar-btn btn-ghost" style={{ padding: "10px 20px" }} onClick={() => setDeleteId(null)}>
+                <NdButton variant="outline" className="h-11 w-full" onClick={() => setDeleteId(null)}>
                   إلغاء
-                </button>
+                </NdButton>
               </div>
+            }
+          >
+            <div className="text-center">
+              <i className="ti ti-alert-triangle block text-[40px] text-danger" />
+              <h3 className="mt-3 mb-1.5 text-base font-bold">حذف الطالب</h3>
+              <p className="m-0 text-[13px] text-muted-foreground">
+                سيتم حذف الطالب نهائياً. هذا الإجراء لا يمكن التراجع عنه.
+              </p>
+              {linkedParent && (
+                <p className="mt-2.5 mb-0 rounded-xl border border-warning/40 bg-warning-soft px-2.5 py-2 text-xs text-warning">
+                  لهذا الطالب ولي أمر مرتبط ({linkedParent}). اختر هل تريد حذف حساب ولي الأمر معه أم الإبقاء عليه.
+                </p>
+              )}
             </div>
-          </div>
+          </NdModal>
         );
       })()}
     </>
