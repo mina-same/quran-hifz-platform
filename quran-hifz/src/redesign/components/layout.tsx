@@ -54,7 +54,10 @@ export function NdSidebar({
   onToggleTheme,
   onLogout,
   className,
+  topSlot,
 }: {
+  /** extra control under the brand block (e.g. the admin scope selector) */
+  topSlot?: ReactNode;
   nav: NdNavGroup[];
   active: string;
   onSelect: (id: string) => void;
@@ -74,6 +77,7 @@ export function NdSidebar({
           {portalBadge}
         </span>
       </div>
+      {topSlot && <div className="border-b border-gold-400/15 px-4 py-3">{topSlot}</div>}
       <nav className="flex-1 overflow-y-auto px-3 pt-1 pb-4" aria-label="القائمة الرئيسية">
         {nav.map((g) => (
           <div key={g.group}>
@@ -123,10 +127,11 @@ export function NdSidebar({
 }
 
 /* ── Topbar (replaces components/Topbar.tsx) ──────────────── */
-export function NdTopbar({ title, crumb, icon, actions }: { title: ReactNode; crumb?: ReactNode; icon?: string; actions?: ReactNode }) {
+export function NdTopbar({ title, crumb, icon, actions, leading, className }: { title: ReactNode; crumb?: ReactNode; icon?: string; actions?: ReactNode; leading?: ReactNode; className?: string }) {
   return (
-    <header className="flex h-16 items-center justify-between gap-4 border-b border-border bg-card/85 px-4 backdrop-blur sm:px-6">
-      <div className="flex items-center gap-3">
+    <header className={cn("flex h-16 items-center justify-between gap-4 border-b border-border bg-card/85 px-4 backdrop-blur sm:px-6", className)}>
+      <div className="flex min-w-0 items-center gap-3">
+        {leading}
         {icon && (
           <span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand">
             <Ti name={icon} className="text-lg" />
@@ -134,7 +139,7 @@ export function NdTopbar({ title, crumb, icon, actions }: { title: ReactNode; cr
         )}
         <div>
           {crumb && <div className="text-xs text-muted-foreground">{crumb}</div>}
-          <h1 className="text-lg leading-tight font-extrabold">{title}</h1>
+          <h1 className="truncate text-lg leading-tight font-extrabold">{title}</h1>
         </div>
       </div>
       <div className="flex items-center gap-2">{actions}</div>

@@ -22,7 +22,7 @@ const getContent = () => (typeof document === "undefined" ? null : document.body
 
 function AppShell() {
   const { user } = useAuth();
-  const { portal, enterPortal, isSidebarOpen } = usePortal();
+  const { portal, enterPortal } = usePortal();
 
   useEffect(() => {
     if (user && !portal) {
@@ -35,13 +35,13 @@ function AppShell() {
   if (!portal) return null;
 
   return (
-    <div id="app" className={isSidebarOpen ? "sidebar-open" : ""} style={{ display: "block" }}>
+    <div className="flex min-h-[100svh] bg-background">
       <Sidebar />
-      <div className="main">
+      <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
-        <div className="content">
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
           <PageOutlet />
-        </div>
+        </main>
       </div>
     </div>
   );
