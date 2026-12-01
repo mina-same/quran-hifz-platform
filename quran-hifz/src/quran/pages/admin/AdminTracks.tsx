@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState } from "react";
 import { useTopbar } from "../../context/useTopbar";
 import { usePortal } from "../../context/PortalContext";
 import {
@@ -10,11 +10,13 @@ import { useQuranPlans, segmentReversed, planScheduleRangeLabel, isSlice } from 
 import { SURAHS } from "../../data/surahs";
 import { isReversedRange, orientSlice } from "../../lib/quranRange";
 import { matchesGenderScope } from "../../lib/genderScope";
-import { Badge } from "../../components/common/Badge";
-import { Card } from "../../components/common/Card";
 import { Pagination } from "../../components/common/Pagination";
 import { SkeletonCardGrid } from "../../components/common/Skeleton";
 import { TrackStudentsPanel } from "../../components/common/TrackStudentsPanel";
+import {
+  NdBadge, NdButton, NdCard, NdCombobox, NdEmpty, NdIconInput, NdInput, NdModal, NdProgress, NdSelect, Ti,
+} from "@/redesign/components";
+import { cn } from "@/lib/utils";
 import { AR_LOCALE } from "@/lib/format";
 import { toast } from "sonner";
 
@@ -31,35 +33,30 @@ function fmtDate(d: string) {
 function avatarInitials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? "").join("");
 }
-const AVATAR_COLORS = [
-  { bg: "var(--green-pale)", fg: "var(--green)" },
-  { bg: "var(--gold-pale)",  fg: "#92400e" },
-  { bg: "#eff6ff",           fg: "#1d4ed8" },
-  { bg: "#fde8f0",           fg: "#9d174d" },
+
+/* Teacher chips rotate through these tones (was AVATAR_COLORS). */
+const AVATAR_TONES = [
+  { chip: "bg-success-soft text-success", dot: "bg-success" },
+  { chip: "bg-secondary text-gold-ink",   dot: "bg-gold-ink" },
+  { chip: "bg-info-soft text-info",       dot: "bg-info" },
+  { chip: "bg-brand-soft text-brand",     dot: "bg-brand" },
 ];
 
 type Modal =
   | null
   | { mode: "students"; item: Track };
 
-/* ─── overlay / dialog styles ─────────────────────────────── */
-const OVERLAY: CSSProperties = {
-  position: "fixed", inset: 0, zIndex: 1000,
-  background: "rgba(0,0,0,0.5)", backdropFilter: "blur(2px)",
-  display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
-};
-const DIALOG: CSSProperties = {
-  background: "var(--surface)", borderRadius: 16, width: "100%",
-  maxHeight: "92vh", overflowY: "auto",
-  boxShadow: "0 20px 60px rgba(0,0,0,0.25)",
-};
-
 /* ─── status config ──────────────────────────────────────── */
 const STATUS_CFG = {
-  active:   { label: "نشط",    tone: "green" as const, color: "var(--green)",  bg: "var(--green-pale)", bar: "linear-gradient(90deg,var(--green),var(--green2))" },
-  upcoming: { label: "قادم",   tone: "gold"  as const, color: "#d97706",       bg: "var(--gold-pale)",  bar: "linear-gradient(90deg,#f59e0b,#fbbf24)" },
-  ended:    { label: "منتهي",  tone: "gray"  as const, color: "var(--text3)",  bg: "var(--cream)",      bar: "var(--border)" },
+  active:   { label: "نشط",    tone: "green" as const, typeTone: "success" as const, bar: "bg-success" },
+  upcoming: { label: "قادم",   tone: "gold"  as const, typeTone: "warning" as const, bar: "bg-warning" },
+  ended:    { label: "منتهي",  tone: "gray"  as const, typeTone: "neutral" as const, bar: "bg-border" },
 };
+
+/* Filter selects use "" for «all»; Radix Select can't hold an empty value, so
+ * NdSelect gets this sentinel and maps it back to "" on change. */
+const ALL = "__all";
+const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(270px,100%),1fr))] items-start gap-3";
 /* ════════════════════════════════════════════════════════════ */
 const PAGE_SIZE = 12;
 
@@ -175,84 +172,100 @@ export function AdminTracks() {
       {isLoading && <SkeletonCardGrid count={3} lines={4} />}
 
       {!isLoading && tracks.length === 0 && (
-        <div style={{ textAlign: "center", padding: "56px 0" }}>
-          <div style={{
-            width: 72, height: 72, borderRadius: 18,
-            background: "var(--green-pale)", color: "var(--green)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-            fontSize: 32, margin: "0 auto 16px",
-          }}>
-            <i className="ti ti-calendar-event" />
-          </div>
-          <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--text)" }}>لا توجد مسارات بعد</p>
-          <p style={{ margin: "6px 0 20px", fontSize: 13, color: "var(--text3)" }}>أضف أول مسار</p>
-          {!readOnly && (
-            <button className="topbar-btn btn-primary" style={{ padding: "10px 24px" }} onClick={openAdd}>
-              <i className="ti ti-plus" /> مسار جديد
-            </button>
-          )}
+        <div className="rounded-2xl border border-border bg-card">
+          <NdEmpty
+            icon="ti-calendar-event"
+            action={!readOnly && (
+              <NdButton icon="ti-plus" onClick={openAdd}>مسار جديد</NdButton>
+            )}
+          >
+            <b className="block text-[15px] font-bold text-foreground">لا توجد مسارات بعد</b>
+            <span className="mt-1 block">أضف أول مسار</span>
+          </NdEmpty>
         </div>
       )}
 
       {!isLoading && tracks.length > 0 && (
-        <Card>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-            <div style={{ position: "relative", flex: "1 1 240px" }}>
-              <i className="ti ti-search" style={{ position: "absolute", right: 12, top: "50%", transform: "translateY(-50%)", color: "var(--text3)", pointerEvents: "none" }} />
-              <input
-                className="form-input"
-                style={{ width: "100%", paddingRight: 36 }}
+        <NdCard>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="min-w-0 flex-[1_1_240px]">
+              <NdIconInput
+                icon="ti-search"
+                className="w-full"
                 placeholder="ابحث باسم المسار أو المسجد أو المعلم..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label="بحث في المسارات"
               />
             </div>
-            <select className="form-input" style={{ flex: "0 1 170px" }} value={masjidFilter} onChange={(e) => setMasjidFilter(e.target.value)} aria-label="تصفية حسب المسجد">
-              <option value="">كل المساجد</option>
-              {options.masajid.map((m) => <option key={m} value={m}>{m}</option>)}
-            </select>
-            <select className="form-input" style={{ flex: "0 1 170px" }} value={teacherFilter} onChange={(e) => setTeacherFilter(e.target.value)} aria-label="تصفية حسب المعلم">
-              <option value="">كل المعلمين</option>
-              {options.teachers.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-            </select>
-            <select className="form-input" style={{ flex: "0 1 150px" }} value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="تصفية حسب النوع">
-              <option value="">كل الأنواع</option>
-              {options.types.map((ty) => <option key={ty} value={ty}>{ty}</option>)}
-            </select>
-            <select className="form-input" style={{ flex: "0 1 130px" }} value={modeFilter} onChange={(e) => setModeFilter(e.target.value as typeof modeFilter)} aria-label="حضوري أو أونلاين">
-              <option value="">حضوري وأونلاين</option>
-              <option value="onsite">حضوري</option>
-              <option value="online">أونلاين</option>
-            </select>
-            <select className="form-input" style={{ flex: "0 1 130px" }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)} aria-label="تصفية حسب الحالة">
-              <option value="">كل الحالات</option>
-              <option value="active">نشط</option>
-              <option value="upcoming">قادم</option>
-              <option value="ended">منتهي</option>
-            </select>
+            <div className="w-full min-w-0 sm:w-[170px]" aria-label="تصفية حسب المسجد">
+              <NdCombobox
+                value={masjidFilter}
+                onChange={setMasjidFilter}
+                placeholder="كل المساجد"
+                options={[{ value: "", label: "كل المساجد" }, ...options.masajid.map((m) => ({ value: m, label: m }))]}
+              />
+            </div>
+            <div className="w-full min-w-0 sm:w-[170px]" aria-label="تصفية حسب المعلم">
+              <NdCombobox
+                value={teacherFilter}
+                onChange={setTeacherFilter}
+                placeholder="كل المعلمين"
+                options={[{ value: "", label: "كل المعلمين" }, ...options.teachers.map(([id, name]) => ({ value: id, label: name }))]}
+              />
+            </div>
+            <div className="w-full min-w-0 sm:w-[150px]" aria-label="تصفية حسب النوع">
+              <NdCombobox
+                value={typeFilter}
+                onChange={setTypeFilter}
+                placeholder="كل الأنواع"
+                options={[{ value: "", label: "كل الأنواع" }, ...options.types.map((ty) => ({ value: ty, label: ty }))]}
+              />
+            </div>
+            <div className="w-full min-w-0 sm:w-[150px]" aria-label="حضوري أو أونلاين">
+              <NdSelect
+                value={modeFilter || ALL}
+                onChange={(v) => setModeFilter((v === ALL ? "" : v) as typeof modeFilter)}
+                options={[
+                  { value: ALL, label: "حضوري وأونلاين" },
+                  { value: "onsite", label: "حضوري" },
+                  { value: "online", label: "أونلاين" },
+                ]}
+              />
+            </div>
+            <div className="w-full min-w-0 sm:w-[140px]" aria-label="تصفية حسب الحالة">
+              <NdSelect
+                value={statusFilter || ALL}
+                onChange={(v) => setStatusFilter((v === ALL ? "" : v) as typeof statusFilter)}
+                options={[
+                  { value: ALL, label: "كل الحالات" },
+                  { value: "active", label: "نشط" },
+                  { value: "upcoming", label: "قادم" },
+                  { value: "ended", label: "منتهي" },
+                ]}
+              />
+            </div>
             {isFiltered && (
-              <button type="button" className="topbar-btn btn-ghost" onClick={clearFilters}>
-                <i className="ti ti-x" /> مسح ({filtered.length} من {tracks.length})
-              </button>
+              <NdButton variant="ghost" icon="ti-x" onClick={clearFilters}>
+                مسح ({filtered.length} من {tracks.length})
+              </NdButton>
             )}
           </div>
-        </Card>
+        </NdCard>
       )}
 
       {!isLoading && tracks.length > 0 && filtered.length === 0 && (
-        <div style={{ textAlign: "center", padding: "40px 0", color: "var(--text3)", fontSize: 14 }}>
-          <i className="ti ti-search-off" style={{ fontSize: 28, display: "block", marginBottom: 8 }} />
-          لا توجد مسارات مطابقة للبحث
+        <div className="mt-4 rounded-2xl border border-border bg-card">
+          <NdEmpty icon="ti-search-off">لا توجد مسارات مطابقة للبحث</NdEmpty>
         </div>
       )}
 
       {!isLoading && tracks.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 32, marginTop: 16 }}>
+        <div className="mt-4 flex flex-col gap-8">
           {active.length > 0 && (
             <section>
-              <SectionHeader label="المسارات النشطة" count={countOf("active")} color="var(--green)" />
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(270px,1fr))", gap: 12, alignItems: "start" }}>
+              <SectionHeader label="المسارات النشطة" count={countOf("active")} tone="success" />
+              <div className={GRID}>
                 {active.map((t) => (
                   <TrackCard key={t._id} t={t} onManageStudents={openStudents} onEdit={openEdit} onDelete={setDeleteId} onOpen={openDetail} readOnly={readOnly} />
                 ))}
@@ -261,8 +274,8 @@ export function AdminTracks() {
           )}
           {upcoming.length > 0 && (
             <section>
-              <SectionHeader label="المسارات القادمة" count={countOf("upcoming")} color="#d97706" />
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(270px,1fr))", gap: 12, alignItems: "start" }}>
+              <SectionHeader label="المسارات القادمة" count={countOf("upcoming")} tone="warning" />
+              <div className={GRID}>
                 {upcoming.map((t) => (
                   <TrackCard key={t._id} t={t} onManageStudents={openStudents} onEdit={openEdit} onDelete={setDeleteId} onOpen={openDetail} readOnly={readOnly} />
                 ))}
@@ -271,8 +284,8 @@ export function AdminTracks() {
           )}
           {ended.length > 0 && (
             <section>
-              <SectionHeader label="المسارات المنتهية" count={countOf("ended")} color="var(--text3)" />
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(270px,1fr))", gap: 12, alignItems: "start", opacity: 0.75 }}>
+              <SectionHeader label="المسارات المنتهية" count={countOf("ended")} tone="neutral" />
+              <div className={cn(GRID, "opacity-75")}>
                 {ended.map((t) => (
                   <TrackCard key={t._id} t={t} onManageStudents={openStudents} onEdit={openEdit} onDelete={setDeleteId} onOpen={openDetail} readOnly={readOnly} />
                 ))}
@@ -289,37 +302,27 @@ export function AdminTracks() {
       {modal?.mode === "students" && (() => {
         const track = tracks.find((t) => t._id === modal.item._id) ?? modal.item;
         return (
-          <div style={OVERLAY} onClick={() => setModal(null)}>
-            <div style={{ ...DIALOG, maxWidth: 500 }} onClick={(e) => e.stopPropagation()}>
-              <div style={{
-                display: "flex", justifyContent: "space-between", alignItems: "flex-start",
-                padding: "18px 22px 14px", borderBottom: "1px solid var(--border)",
-              }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <div style={{ width: 34, height: 34, borderRadius: 9, background: "var(--green-pale)", color: "var(--green)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15 }}>
-                    <i className="ti ti-users" />
-                  </div>
-                  <div>
-                    <h3 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: "var(--text)" }}>إدارة طلاب المسار</h3>
-                    <p style={{ margin: 0, fontSize: 12, color: "var(--text2)" }}>{track.title}</p>
-                  </div>
-                </div>
-                <button className="topbar-btn btn-ghost" style={{ padding: "5px 8px" }} onClick={() => setModal(null)}>
-                  <i className="ti ti-x" />
-                </button>
-              </div>
-
-              <div style={{ padding: "16px 22px" }}>
-                <TrackStudentsPanel track={track} />
-
-                <button
-                  className="topbar-btn btn-ghost"
-                  style={{ width: "100%", justifyContent: "center", marginTop: 16, padding: 10 }}
-                  onClick={() => setModal(null)}
-                >إغلاق</button>
-              </div>
-            </div>
-          </div>
+          <NdModal
+            open
+            onClose={() => setModal(null)}
+            maxWidth={500}
+            title={
+              <span className="flex min-w-0 items-center gap-2.5">
+                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+                  <Ti name="ti-users" className="text-base" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-extrabold">إدارة طلاب المسار</span>
+                  <span className="block truncate text-xs font-normal text-muted-foreground">{track.title}</span>
+                </span>
+              </span>
+            }
+            footer={
+              <NdButton variant="ghost" className="w-full" onClick={() => setModal(null)}>إغلاق</NdButton>
+            }
+          >
+            <TrackStudentsPanel track={track} />
+          </NdModal>
         );
       })()}
 
@@ -328,96 +331,89 @@ export function AdminTracks() {
         const target = tracks.find((t) => t._id === deleteId);
         const confirmMatches = archiveConfirmText.trim() === (target?.title ?? "").trim() && !!target?.title;
         return (
-          <div style={OVERLAY} onClick={closeDeleteDialog}>
-            <div style={{ ...DIALOG, maxWidth: 380, padding: "28px 24px" }} onClick={(e) => e.stopPropagation()}>
-              {!needsArchive ? (
-                <>
-                  <div style={{ textAlign: "center", marginBottom: 22 }}>
-                    <div style={{
-                      width: 56, height: 56, borderRadius: 14,
-                      background: "#fef2f2", color: "#ef4444",
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      fontSize: 26, margin: "0 auto 14px",
-                    }}>
-                      <i className="ti ti-trash" />
-                    </div>
-                    <h3 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 800, color: "var(--text)" }}>حذف المسار</h3>
-                    <p style={{ margin: 0, fontSize: 13, color: "var(--text2)" }}>سيُحذف المسار نهائياً ولا يمكن التراجع.</p>
-                  </div>
-                  <div style={{ display: "flex", gap: 10 }}>
-                    <button
-                      className="topbar-btn btn-primary"
-                      style={{ flex: 1, justifyContent: "center", background: "#ef4444", borderColor: "#ef4444", padding: 11 }}
-                      onClick={async () => {
-                        try {
-                          await deleteTrack.mutateAsync({ id: deleteId });
-                          closeDeleteDialog();
-                        } catch (e) {
-                          const message = (e as Error).message;
-                          if (message === "لا يمكن حذف مسار به سجلات تاريخية مرتبطة به") {
-                            setNeedsArchive(true);
-                          } else {
-                            toast.error(message);
-                          }
-                        }
-                      }}
-                      disabled={deleteTrack.isPending}
-                    >
-                      <i className="ti ti-trash" />
-                      {deleteTrack.isPending ? "جارٍ الحذف..." : "حذف"}
-                    </button>
-                    <button className="topbar-btn btn-ghost" style={{ padding: "11px 20px" }} onClick={closeDeleteDialog}>إلغاء</button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div style={{ textAlign: "center", marginBottom: 18 }}>
-                    <div style={{
-                      width: 56, height: 56, borderRadius: 14,
-                      background: "#fffbeb", color: "#b45309",
-                      display: "flex", alignItems: "center", justifyContent: "center",
-                      fontSize: 26, margin: "0 auto 14px",
-                    }}>
-                      <i className="ti ti-archive" />
-                    </div>
-                    <h3 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 800, color: "var(--text)" }}>لا يمكن حذف هذا المسار نهائياً</h3>
-                    <p style={{ margin: "0 0 10px", fontSize: 13, color: "var(--text2)" }}>
-                      يوجد سجلات تاريخية مرتبطة به (حضور، تقييمات، واجبات...). يمكنك بدلاً من ذلك <b>أرشفته</b>: يختفي من كل مكان في التطبيق نهائياً، لكن سجلاته التاريخية تبقى محفوظة. لا يمكن التراجع عن هذا الإجراء.
-                    </p>
-                    <p style={{ margin: 0, fontSize: 12.5, color: "var(--text2)" }}>
-                      للتأكيد، اكتب اسم المسار: <b>{target?.title}</b>
-                    </p>
-                  </div>
-                  <input
-                    className="form-input"
-                    style={{ marginBottom: 14, textAlign: "center" }}
-                    value={archiveConfirmText}
-                    onChange={(e) => setArchiveConfirmText(e.target.value)}
-                    placeholder={target?.title}
-                  />
-                  <div style={{ display: "flex", gap: 10 }}>
-                    <button
-                      className="topbar-btn btn-primary"
-                      style={{ flex: 1, justifyContent: "center", background: "#b45309", borderColor: "#b45309", padding: 11 }}
-                      onClick={async () => {
-                        try {
-                          await deleteTrack.mutateAsync({ id: deleteId, archive: true });
-                          closeDeleteDialog();
-                        } catch (e) {
-                          toast.error((e as Error).message);
-                        }
-                      }}
-                      disabled={!confirmMatches || deleteTrack.isPending}
-                    >
-                      <i className="ti ti-archive" />
-                      {deleteTrack.isPending ? "جارٍ الأرشفة..." : "أرشفة نهائياً"}
-                    </button>
-                    <button className="topbar-btn btn-ghost" style={{ padding: "11px 20px" }} onClick={closeDeleteDialog}>إلغاء</button>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
+          <NdModal
+            open
+            onClose={closeDeleteDialog}
+            maxWidth={380}
+            title={!needsArchive ? (
+              <span className="flex items-center gap-2.5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-danger-soft text-danger">
+                  <Ti name="ti-trash" className="text-xl" />
+                </span>
+                حذف المسار
+              </span>
+            ) : (
+              <span className="flex items-center gap-2.5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-warning-soft text-warning">
+                  <Ti name="ti-archive" className="text-xl" />
+                </span>
+                لا يمكن حذف هذا المسار نهائياً
+              </span>
+            )}
+            footer={!needsArchive ? (
+              <>
+                <NdButton
+                  icon="ti-trash"
+                  className="flex-1 bg-danger text-white hover:bg-danger/90"
+                  onClick={async () => {
+                    try {
+                      await deleteTrack.mutateAsync({ id: deleteId });
+                      closeDeleteDialog();
+                    } catch (e) {
+                      const message = (e as Error).message;
+                      if (message === "لا يمكن حذف مسار به سجلات تاريخية مرتبطة به") {
+                        setNeedsArchive(true);
+                      } else {
+                        toast.error(message);
+                      }
+                    }
+                  }}
+                  disabled={deleteTrack.isPending}
+                >
+                  {deleteTrack.isPending ? "جارٍ الحذف..." : "حذف"}
+                </NdButton>
+                <NdButton variant="ghost" onClick={closeDeleteDialog}>إلغاء</NdButton>
+              </>
+            ) : (
+              <>
+                <NdButton
+                  icon="ti-archive"
+                  className="flex-1 bg-warning text-white hover:bg-warning/90"
+                  onClick={async () => {
+                    try {
+                      await deleteTrack.mutateAsync({ id: deleteId, archive: true });
+                      closeDeleteDialog();
+                    } catch (e) {
+                      toast.error((e as Error).message);
+                    }
+                  }}
+                  disabled={!confirmMatches || deleteTrack.isPending}
+                >
+                  {deleteTrack.isPending ? "جارٍ الأرشفة..." : "أرشفة نهائياً"}
+                </NdButton>
+                <NdButton variant="ghost" onClick={closeDeleteDialog}>إلغاء</NdButton>
+              </>
+            )}
+          >
+            {!needsArchive ? (
+              <p className="m-0 text-sm text-muted-foreground">سيُحذف المسار نهائياً ولا يمكن التراجع.</p>
+            ) : (
+              <>
+                <p className="m-0 mb-2.5 text-sm leading-relaxed text-muted-foreground">
+                  يوجد سجلات تاريخية مرتبطة به (حضور، تقييمات، واجبات...). يمكنك بدلاً من ذلك <b className="text-foreground">أرشفته</b>: يختفي من كل مكان في التطبيق نهائياً، لكن سجلاته التاريخية تبقى محفوظة. لا يمكن التراجع عن هذا الإجراء.
+                </p>
+                <p className="m-0 mb-3.5 text-[12.5px] text-muted-foreground">
+                  للتأكيد، اكتب اسم المسار: <b className="break-words text-foreground">{target?.title}</b>
+                </p>
+                <NdInput
+                  className="text-center"
+                  value={archiveConfirmText}
+                  onChange={(e) => setArchiveConfirmText(e.target.value)}
+                  placeholder={target?.title}
+                />
+              </>
+            )}
+          </NdModal>
         );
       })()}
     </>
@@ -438,7 +434,8 @@ function TrackCard({
   const cfg      = STATUS_CFG[t.status];
   const enrolled = t.studentCount ?? 0;
   const pct      = Math.min(100, Math.round((enrolled / t.maxStudents) * 100));
-  const barClr   = pct >= 90 ? "#ef4444" : pct >= 70 ? "#f59e0b" : "var(--green)";
+  const barVariant = pct >= 90 ? "danger" : pct >= 70 ? "gold" : "success";
+  const barText    = pct >= 90 ? "text-danger" : pct >= 70 ? "text-gold-ink" : "text-success";
 
   const { data: linkedPlans = [] } = useQuranPlans({ track: t._id });
   const linkedPlan = linkedPlans[0];
@@ -450,99 +447,90 @@ function TrackCard({
     return typeof v === "string" ? v : "";
   }
 
+  const hasToday = !!(linkedPlan?.todayAssignments && linkedPlan.todayAssignments.length > 0);
+
   return (
     <div
-      className="track-card"
       role="button"
       tabIndex={0}
       onClick={() => onOpen(t)}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(t); } }}
-      style={{ cursor: "pointer" }}
+      className="relative min-w-0 cursor-pointer overflow-hidden rounded-2xl border border-border bg-card px-4 pt-4 pb-3.5 transition-colors hover:border-gold-400 focus-visible:border-gold-400 focus-visible:outline-none"
     >
-      <div style={{ height: 4, background: cfg.bar }} />
+      <span className={cn("absolute inset-x-0 top-0 h-1", cfg.bar)} />
 
-      <div style={{ padding: "12px 14px" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, flex: 1 }}>
-            <Badge tone={cfg.tone}>{cfg.label}</Badge>
-            <span style={{
-              fontSize: 11, background: cfg.bg, color: cfg.color,
-              borderRadius: 6, padding: "2px 9px", fontWeight: 600,
-            }}>{t.type}</span>
-            {t.isOnline
-              ? <span style={{ fontSize: 11, background: "#eff6ff", color: "#1d4ed8", borderRadius: 6, padding: "2px 9px", fontWeight: 600 }}>
-                  <i className="ti ti-wifi" style={{ marginLeft: 3 }} />أونلاين
-                </span>
-              : <span style={{ fontSize: 11, background: "var(--cream)", color: "var(--text2)", borderRadius: 6, padding: "2px 9px" }}>
-                  <i className="ti ti-building-arch" style={{ marginLeft: 3 }} />حضوري
-                </span>
-            }
-          </div>
-          {!readOnly && (
-            <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-              <button
-                className="topbar-btn btn-ghost"
-                style={{ padding: "5px 11px", fontSize: 12, color: "var(--green)", borderColor: "rgba(26,92,42,0.25)" }}
-                onClick={(e) => { e.stopPropagation(); onManageStudents(t); }}
-              >
-                <i className="ti ti-users" />
-                {enrolled > 0 && (
-                  <span style={{ background: "var(--green)", color: "#fff", borderRadius: 99, fontSize: 10, fontWeight: 700, padding: "1px 6px", marginRight: 4 }}>
-                    {enrolled}
-                  </span>
-                )}
-              </button>
-              <button className="topbar-btn btn-ghost" style={{ padding: "5px 11px", fontSize: 12 }} onClick={(e) => { e.stopPropagation(); onEdit(t); }}>
-                <i className="ti ti-pencil" />
-              </button>
-              <button
-                className="topbar-btn btn-ghost"
-                style={{ padding: "5px 11px", fontSize: 12, color: "#ef4444", borderColor: "rgba(239,68,68,0.25)" }}
-                onClick={(e) => { e.stopPropagation(); onDelete(t._id); }}
-              >
-                <i className="ti ti-trash" />
-              </button>
-            </div>
-          )}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+          <NdBadge tone={cfg.tone}>{cfg.label}</NdBadge>
+          <NdBadge tone={cfg.typeTone} dot={false}>{t.type}</NdBadge>
+          {t.isOnline
+            ? <NdBadge tone="info" dot={false}><Ti name="ti-wifi" />أونلاين</NdBadge>
+            : <NdBadge tone="neutral" dot={false}><Ti name="ti-building-arch" />حضوري</NdBadge>
+          }
         </div>
+        {!readOnly && (
+          <div className="flex shrink-0 gap-1">
+            <NdButton
+              variant="ghost"
+              size="sm"
+              className="h-8 gap-1 px-2 text-success hover:bg-success-soft hover:text-success"
+              onClick={(e) => { e.stopPropagation(); onManageStudents(t); }}
+            >
+              <Ti name="ti-users" className="text-base" />
+              {enrolled > 0 && (
+                <span className="rounded-full bg-success px-1.5 text-[10px] font-bold leading-4 text-white tabular-nums">
+                  {enrolled}
+                </span>
+              )}
+            </NdButton>
+            <NdButton variant="ghost" size="sm" iconOnly icon="ti-pencil" onClick={(e) => { e.stopPropagation(); onEdit(t); }} />
+            <NdButton
+              variant="ghost"
+              size="sm"
+              iconOnly
+              icon="ti-trash"
+              className="text-danger hover:bg-danger-soft hover:text-danger"
+              onClick={(e) => { e.stopPropagation(); onDelete(t._id); }}
+            />
+          </div>
+        )}
+      </div>
 
-        <h3 style={{ margin: "8px 0 6px", fontSize: 15, fontWeight: 800, color: "var(--text)" }}>{t.title}</h3>
+      <h3 className="mt-2.5 mb-1.5 line-clamp-2 break-words text-[15px] font-extrabold">{t.title}</h3>
 
-        {/* Compact summary — the full card is one click on «التفاصيل» away. */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px", fontSize: 12, color: "var(--text2)" }}>
-          <span><i className={`ti ${t.isOnline ? "ti-video" : "ti-map-pin"}`} style={{ marginLeft: 4, color: "var(--text3)" }} />{t.isOnline ? "أونلاين" : getName(t.masjid) || "—"}</span>
-          {t.timeSlot && <span><i className="ti ti-clock" style={{ marginLeft: 4, color: "var(--text3)" }} />{t.timeSlot}</span>}
-          <span>
-            <i className="ti ti-user" style={{ marginLeft: 4, color: "var(--text3)" }} />
-            {t.teachers.length ? t.teachers.map(getTeacherName).join("، ") : "لا يوجد معلم"}
+      {/* Compact summary — the full card is one click on «التفاصيل» away. */}
+      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <span className="min-w-0 break-words"><Ti name={t.isOnline ? "ti-video" : "ti-map-pin"} className="ml-1 text-gold-ink" />{t.isOnline ? "أونلاين" : getName(t.masjid) || "—"}</span>
+        {t.timeSlot && <span className="min-w-0"><Ti name="ti-clock" className="ml-1 text-gold-ink" />{t.timeSlot}</span>}
+        <span className="min-w-0 break-words">
+          <Ti name="ti-user" className="ml-1 text-gold-ink" />
+          {t.teachers.length ? t.teachers.map(getTeacherName).join("، ") : "لا يوجد معلم"}
+        </span>
+      </div>
+
+      <div className="mt-3 flex items-center gap-2">
+        <NdProgress pct={pct} variant={barVariant} className="flex-1" />
+        <span className={cn("whitespace-nowrap text-[11px] font-bold tabular-nums", barText)}>{enrolled} / {t.maxStudents} طالب</span>
+        {linkedPlan?.progress && (
+          <span className="rounded-full bg-success px-2 text-[10px] font-bold leading-4 text-white tabular-nums">
+            {linkedPlan.progress.percent}%
           </span>
-        </div>
+        )}
+      </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
-          <div style={{ flex: 1, height: 5, background: "var(--border)", borderRadius: 99, overflow: "hidden" }}>
-            <div style={{ height: "100%", width: `${pct}%`, background: barClr, borderRadius: 99, transition: "width .4s" }} />
-          </div>
-          <span style={{ fontSize: 11, fontWeight: 700, color: barClr, whiteSpace: "nowrap" }}>{enrolled} / {t.maxStudents} طالب</span>
-          {linkedPlan?.progress && (
-            <span style={{ fontSize: 10, background: "var(--green)", color: "#fff", borderRadius: 99, padding: "1px 8px", fontWeight: 700 }}>
-              {linkedPlan.progress.percent}%
-            </span>
-          )}
-        </div>
+      <NdButton
+        variant="ghost"
+        size="sm"
+        aria-expanded={expanded}
+        onClick={(e) => { e.stopPropagation(); setExpanded((o) => !o); }}
+        className="mt-2.5 h-8 w-full justify-center border border-border text-xs"
+      >
+        {expanded ? "إخفاء التفاصيل" : "التفاصيل"}
+        <Ti name={`ti-chevron-${expanded ? "up" : "down"}`} />
+      </NdButton>
 
-        <button
-          type="button"
-          className="topbar-btn btn-ghost"
-          aria-expanded={expanded}
-          onClick={(e) => { e.stopPropagation(); setExpanded((o) => !o); }}
-          style={{ marginTop: 10, width: "100%", justifyContent: "center", padding: "5px 10px", fontSize: 12 }}
-        >
-          {expanded ? "إخفاء التفاصيل" : "التفاصيل"}
-          <i className={`ti ti-chevron-${expanded ? "up" : "down"}`} />
-        </button>
-
-        {expanded && (<div style={{ marginTop: 12 }}>
-        <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px 16px", fontSize: 12, color: "var(--text2)", marginBottom: 12 }}>
+      {expanded && (<div className="mt-3">
+        <div className="mb-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
           <InfoRow icon="ti-clock"    label="الوقت"    val={t.timeSlot} />
           <InfoRow icon="ti-calendar-repeat" label="الأيام" val={linkedPlan ? (linkedPlan.days.join("، ") || "—") : "لم تُحدَّد خطة بعد"} />
           <InfoRow icon="ti-calendar" label="مدة الخطة" val={linkedPlan ? planScheduleRangeLabel(linkedPlan, fmtDate) : "لم تُحدَّد خطة بعد"} span />
@@ -554,64 +542,50 @@ function TrackCard({
           />
         </div>
 
-        <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 11, color: "var(--text3)", marginBottom: 6, fontWeight: 600 }}>المعلمون</div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+        <div className="mb-3">
+          <div className="mb-1.5 text-[11px] font-semibold text-muted-foreground">المعلمون</div>
+          <div className="flex flex-wrap gap-1.5">
             {t.teachers.map((tc, i) => {
-              const c = AVATAR_COLORS[i % AVATAR_COLORS.length];
+              const c = AVATAR_TONES[i % AVATAR_TONES.length];
               return (
-                <div key={getTeacherId(tc)} style={{
-                  display: "flex", alignItems: "center", gap: 6,
-                  background: c.bg, color: c.fg,
-                  borderRadius: 99, padding: "4px 10px 4px 4px", fontSize: 12, fontWeight: 600,
-                }}>
-                  <div style={{
-                    width: 22, height: 22, borderRadius: "50%",
-                    background: c.fg, color: "#fff",
-                    display: "flex", alignItems: "center", justifyContent: "center",
-                    fontSize: 9, fontWeight: 800,
-                  }}>
+                <div key={getTeacherId(tc)} className={cn("flex min-w-0 max-w-full items-center gap-1.5 rounded-full py-1 ps-1 pe-2.5 text-xs font-semibold", c.chip)}>
+                  <span className={cn("grid size-[22px] shrink-0 place-items-center rounded-full text-[9px] font-extrabold text-white", c.dot)}>
                     {avatarInitials(getTeacherName(tc))}
-                  </div>
-                  {getTeacherName(tc)}
+                  </span>
+                  <span className="truncate">{getTeacherName(tc)}</span>
                 </div>
               );
             })}
             {t.teachers.length === 0 && (
-              <span style={{ fontSize: 12, color: "var(--text3)" }}>— لا يوجد معلم —</span>
+              <span className="text-xs text-muted-foreground">— لا يوجد معلم —</span>
             )}
           </div>
         </div>
 
-        <div style={{
-          marginTop: 12, borderRadius: 10, padding: "10px 12px",
-          background: linkedPlan?.todayAssignments && linkedPlan.todayAssignments.length > 0 ? "var(--green-pale)" : "var(--cream)",
-        }}>
+        <div className={cn("mt-3 rounded-xl px-3 py-2.5", hasToday ? "bg-success-soft" : "bg-surface-2")}>
           <div
             onClick={(e) => { e.stopPropagation(); linkedPlan && setPlanOpen((o) => !o); }}
-            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, cursor: linkedPlan ? "pointer" : "default" }}
+            className={cn("flex flex-wrap items-center justify-between gap-2", linkedPlan ? "cursor-pointer" : "cursor-default")}
           >
-            <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11, fontWeight: 700, color: linkedPlan?.todayAssignments && linkedPlan.todayAssignments.length > 0 ? "var(--green)" : "var(--text3)" }}>
-              <i className="ti ti-target" />الخطة القرآنية
+            <span className={cn("flex items-center gap-2 text-[11px] font-bold", hasToday ? "text-success" : "text-muted-foreground")}>
+              <Ti name="ti-target" />الخطة القرآنية
               {linkedPlan?.progress && (
-                <span style={{ background: "var(--green)", color: "#fff", borderRadius: 99, padding: "1px 8px", fontSize: 10 }}>
+                <span className="rounded-full bg-success px-2 text-[10px] leading-4 text-white tabular-nums">
                   {linkedPlan.progress.percent}%
                 </span>
               )}
             </span>
-            {linkedPlan && <i className={`ti ti-chevron-${planOpen ? "up" : "down"}`} style={{ fontSize: 13, color: "var(--text3)" }} />}
+            {linkedPlan && <Ti name={`ti-chevron-${planOpen ? "up" : "down"}`} className="text-[13px] text-muted-foreground" />}
           </div>
 
           {linkedPlan && planOpen && (
-            <div style={{ marginTop: 8 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text)" }}>{linkedPlan.name}</div>
+            <div className="mt-2">
+              <div className="break-words text-xs font-bold text-foreground">{linkedPlan.name}</div>
 
               {linkedPlan.progress && (
-                <div style={{ margin: "6px 0" }}>
-                  <div className="progress-bar">
-                    <div className="progress-fill" style={{ width: `${linkedPlan.progress.percent}%` }} />
-                  </div>
-                  <div style={{ fontSize: 10, color: "var(--text3)", marginTop: 3 }}>
+                <div className="my-1.5">
+                  <NdProgress pct={linkedPlan.progress.percent} variant="success" />
+                  <div className="mt-1 text-[10px] text-muted-foreground">
                     {linkedPlan.juzProgress
                       ? `${linkedPlan.juzProgress.completed} / ${linkedPlan.juzProgress.total} جزء`
                       : ""}
@@ -620,18 +594,18 @@ function TrackCard({
                 </div>
               )}
 
-              <div style={{ fontSize: 11, color: "var(--text2)", marginTop: 2 }}>
+              <div className="mt-0.5 text-[11px] text-muted-foreground">
                 {linkedPlan.todayAssignments.length > 0 ? linkedPlan.todayAssignments.map((entry, idx) => {
                   if (!isSlice(entry)) {
                     return (
-                      <div key={idx} style={{ marginTop: idx > 0 ? 4 : 0 }}>
+                      <div key={idx} className={cn(idx > 0 && "mt-1")}>
                         مقرَّر اليوم{linkedPlan.todayAssignments.length > 1 ? ` (${entry.type})` : ""}: ورد حر — يُسجَّل في الحلقة
                       </div>
                     );
                   }
                   const a = orientSlice(entry, segmentReversed(linkedPlan, entry.type));
                   return (
-                  <div key={idx} style={{ marginTop: idx > 0 ? 4 : 0 }}>
+                  <div key={idx} className={cn(idx > 0 && "mt-1")}>
                     مقرَّر اليوم{linkedPlan.todayAssignments.length > 1 ? ` (${entry.type})` : ""}: {surahName(a.surahStart)} : {a.ayahStart}
                     {" — "}
                     {surahName(a.surahEnd)} : {a.ayahEnd}
@@ -645,7 +619,7 @@ function TrackCard({
           )}
 
           {!linkedPlan && (
-            <p style={{ margin: "6px 0 0", fontSize: 11, color: "var(--text3)" }}>لا توجد خطة حفظ مرتبطة بهذا المسار</p>
+            <p className="mt-1.5 mb-0 text-[11px] text-muted-foreground">لا توجد خطة حفظ مرتبطة بهذا المسار</p>
           )}
         </div>
 
@@ -653,43 +627,41 @@ function TrackCard({
           <a
             href={t.meetLink} target="_blank" rel="noreferrer"
             onClick={(e) => e.stopPropagation()}
-            style={{
-              marginTop: 10, display: "inline-flex", alignItems: "center", gap: 6,
-              fontSize: 12, color: "#1d4ed8", background: "#eff6ff",
-              padding: "6px 12px", borderRadius: 8, border: "1px solid rgba(29,78,216,0.2)",
-              textDecoration: "none", fontWeight: 600,
-            }}
+            className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg border border-info/20 bg-info-soft px-3 py-1.5 text-xs font-semibold text-info no-underline"
           >
-            <i className="ti ti-video" /> انضم للجلسة
+            <Ti name="ti-video" /> انضم للجلسة
           </a>
         )}
-        </div>)}
-      </div>
+      </div>)}
     </div>
   );
 }
 
 function InfoRow({ icon, label, val, span }: { icon: string; label: string; val: string; span?: boolean }) {
   return (
-    <div style={{ display: "flex", alignItems: "flex-start", gap: 6, gridColumn: span ? "1 / -1" : undefined }}>
-      <i className={`ti ${icon}`} style={{ color: "var(--green)", marginTop: 1, flexShrink: 0 }} />
-      <div>
-        <div style={{ fontSize: 10, color: "var(--text3)", lineHeight: 1 }}>{label}</div>
-        <div style={{ fontWeight: 600, color: "var(--text)", marginTop: 1 }}>{val}</div>
+    <div className={cn("flex min-w-0 items-start gap-1.5", span && "col-span-full")}>
+      <Ti name={icon} className="mt-0.5 shrink-0 text-gold-ink" />
+      <div className="min-w-0">
+        <div className="text-[10px] leading-none text-muted-foreground">{label}</div>
+        <div className="mt-1 break-words font-semibold text-foreground">{val}</div>
       </div>
     </div>
   );
 }
 
-function SectionHeader({ label, count, color }: { label: string; count: number; color: string }) {
+const SECTION_TONE = {
+  success: { bar: "bg-success", pill: "bg-success-soft text-success" },
+  warning: { bar: "bg-warning", pill: "bg-warning-soft text-warning" },
+  neutral: { bar: "bg-muted-foreground/40", pill: "bg-surface-2 text-muted-foreground" },
+};
+
+function SectionHeader({ label, count, tone }: { label: string; count: number; tone: keyof typeof SECTION_TONE }) {
+  const s = SECTION_TONE[tone];
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-      <div style={{ width: 4, height: 18, borderRadius: 2, background: color }} />
-      <span style={{ fontSize: 13, fontWeight: 800, color: "var(--text)" }}>{label}</span>
-      <span style={{
-        fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 99,
-        background: color + "22", color,
-      }}>{count}</span>
+    <div className="mb-3.5 flex items-center gap-2.5">
+      <span className={cn("h-[18px] w-1 rounded-full", s.bar)} />
+      <span className="text-[13px] font-extrabold">{label}</span>
+      <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums", s.pill)}>{count}</span>
     </div>
   );
 }
