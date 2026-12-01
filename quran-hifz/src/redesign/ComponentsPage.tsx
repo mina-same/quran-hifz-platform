@@ -348,7 +348,7 @@ export function ComponentsPage() {
           <Section id="brand" title="الهوية" desc="الشعار الرسمي كما هو في الدليل دون أي تعديل، واللونان الرئيسيان مع تدرجاتهما، وخط المراعي بأوزانه الأربعة." replaces={["public/quran/logo.png", "quran.css :root"]}>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.2fr_1fr]">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="grid place-items-center rounded-2xl border border-border bg-card p-6"><NdLogo height={56} /></div>
+                <div className="grid place-items-center rounded-2xl border border-border bg-card p-6"><NdLogo height={56} className="dark:hidden" /><NdLogo height={56} tone="gold" className="hidden dark:block" /></div>
                 <div className="grid place-items-center rounded-2xl bg-deep p-6"><NdLogo tone="gold" height={56} /></div>
                 <div className="grid place-items-center sm:col-span-2 rounded-2xl border border-border bg-card p-6"><NdLogo variant="stacked" height={120} /></div>
               </div>

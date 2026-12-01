@@ -363,8 +363,8 @@ export function NdAppPromo({ points }: { points: { icon: string; text: string }[
       {/* phone */}
       <div className="relative mx-auto">
         <div aria-hidden className="arch-top absolute -inset-x-10 top-8 -bottom-20 rounded-b-none bg-secondary" style={{ borderStartStartRadius: "50% 180px", borderStartEndRadius: "50% 180px" }} />
-        <div className="relative w-[250px] rounded-[2.5rem] border-[10px] border-neutral-900 bg-background shadow-2xl dark:border-neutral-700">
-          <div className="mx-auto mt-2 h-5 w-24 rounded-full bg-neutral-900 dark:bg-neutral-700" />
+        <div className="relative w-[250px] rounded-[2.5rem] border-[10px] border-burgundy-950 bg-background shadow-2xl dark:border-[#4d2a33]">
+          <div className="mx-auto mt-2 h-5 w-24 rounded-full bg-burgundy-950 dark:bg-[#4d2a33]" />
           <div className="flex flex-col gap-3 p-4">
             <div className="flex items-center justify-between">
               <span className="text-[11px] text-muted-foreground">مساء الخير</span>
@@ -401,8 +401,8 @@ export function NdNewsCards({ items }: { items: { title: string; date: string; t
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.3fr_1fr]">
       <a href="#" className="group relative isolate flex min-h-80 flex-col justify-end overflow-hidden rounded-3xl p-6 text-gold-50">
         <img src={first.image} alt="" loading="lazy" className="absolute inset-0 -z-20 size-full object-cover transition-transform duration-700 ease-brand group-hover:scale-105" />
-        <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
-        <span className="mb-3 w-fit rounded-full bg-gold-400 px-3 py-0.5 text-xs font-bold text-black">{first.tag}</span>
+        <span aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-burgundy-950/90 via-burgundy-950/45 to-transparent" />
+        <span className="mb-3 w-fit rounded-full bg-gold-400 px-3 py-0.5 text-xs font-bold text-burgundy-950">{first.tag}</span>
         <h3 className="text-2xl leading-snug font-extrabold">{first.title}</h3>
         <p className="mt-2 max-w-[56ch] text-sm leading-7 text-white/80">{first.excerpt}</p>
         <time className="mt-3 text-xs text-white/60">{first.date}</time>
