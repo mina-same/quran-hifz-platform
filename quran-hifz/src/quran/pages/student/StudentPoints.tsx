@@ -3,6 +3,8 @@ import { AyahBar } from "../../components/common/AyahBar";
 import { Card } from "../../components/common/Card";
 import { StatsRow } from "../../components/common/StatsRow";
 import { toAr } from "../../../lib/format";
+import { cn } from "@/lib/utils";
+import { NdProgress } from "@/redesign/components";
 
 const MY_POINTS = 740;
 
@@ -38,78 +40,43 @@ export function StudentPoints() {
           { num: "نجم",             label: "المستوى الحالي",        icon: "ti-award" },
         ]}
       />
-      <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 18 }}>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_1.6fr]">
         <Card icon="ti-chart-bar" title="المستويات">
-          <div style={{ fontSize: 13 }}>
+          <ol className="flex flex-col gap-2">
             {LEVELS.map((lv) => (
-              <div
+              <li
                 key={lv.label}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  marginBottom: 10,
-                  padding: 8,
-                  borderRadius: 8,
-                  background: lv.active ? "var(--gold-pale, #fef9ec)" : "var(--cream, #f9f6f2)",
-                }}
+                aria-current={lv.active ? "step" : undefined}
+                className={cn(
+                  "flex items-center gap-3 rounded-xl px-3 py-2.5",
+                  lv.active ? "bg-secondary ring-1 ring-gold-400/60" : "bg-surface-2",
+                )}
               >
-                <span
-                  style={{
-                    minWidth: 70,
-                    fontSize: 12,
-                    fontWeight: lv.active ? 700 : undefined,
-                    color: lv.active ? "var(--brown, #7c5c2a)" : undefined,
-                  }}
-                >
-                  {lv.label}
-                </span>
-                <div className="progress-bar" style={{ flex: 1 }}>
-                  <div
-                    className="progress-fill"
-                    style={{
-                      width: `${lv.pct}%`,
-                      background: lv.active ? "var(--gold)" : undefined,
-                    }}
-                  />
-                </div>
-                <span style={{ fontSize: 11, color: "var(--text2)", minWidth: 65, textAlign: "right" }}>
-                  {lv.range}
-                </span>
-              </div>
+                <span className={cn("min-w-[68px] text-[13px]", lv.active ? "font-extrabold text-gold-ink" : "text-muted-foreground")}>{lv.label}</span>
+                <NdProgress pct={lv.pct} variant={lv.active ? "gold" : "brand"} className="h-1.5 flex-1" />
+                <span className="min-w-[64px] text-left text-xs text-muted-foreground tabular-nums">{lv.range}</span>
+              </li>
             ))}
-          </div>
+          </ol>
         </Card>
 
         <Card icon="ti-history" title="تاريخ النقاط">
-          <div style={{ fontSize: 12 }}>
+          <ul className="-mx-2 flex flex-col">
             {HISTORY.map((h, i) => (
-              <div
-                key={i}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  padding: "8px 0",
-                  borderBottom: "1px solid var(--border)",
-                }}
-              >
-                <span style={{ color: "var(--text3)", fontSize: 11, minWidth: 52 }}>{h.date}</span>
-                <span style={{ flex: 1 }}>{h.text}</span>
+              <li key={i} className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition-colors hover:bg-surface-2">
+                <span className="min-w-[56px] text-xs text-muted-foreground">{h.date}</span>
+                <span className="flex-1 text-sm">{h.text}</span>
                 <span
-                  style={{
-                    fontWeight: 700,
-                    color:
-                      h.tone === "gold" ? "var(--gold)" :
-                      h.tone === "blue" ? "var(--text2)" :
-                      "var(--green)",
-                  }}
+                  className={cn(
+                    "rounded-full px-2.5 py-0.5 text-sm font-extrabold tabular-nums",
+                    h.tone === "gold" ? "bg-secondary text-gold-ink" : h.tone === "blue" ? "bg-info-soft text-info" : "bg-success-soft text-success",
+                  )}
                 >
                   {h.pts}
                 </span>
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </Card>
       </div>
     </>

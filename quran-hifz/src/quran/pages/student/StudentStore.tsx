@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { toAr } from "../../../lib/format";
+import { NdBentoTile, NdRewardCard } from "@/redesign/components";
 import { useTopbar } from "../../context/useTopbar";
-import { Card } from "../../components/common/Card";
 import { Alert } from "../../components/common/Alert";
 
 const MY_POINTS = 740;
@@ -27,13 +28,11 @@ export function StudentStore() {
 
   return (
     <>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, background: "white", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: "14px 18px", marginBottom: 18 }}>
-        <i className="ti ti-star" style={{ fontSize: 24, color: "var(--gold)" }} />
-        <div>
-          <div style={{ fontSize: 11, color: "var(--text2)" }}>رصيدك الحالي</div>
-          <div style={{ fontSize: 28, fontWeight: 700, color: "var(--green)", lineHeight: 1 }}>{MY_POINTS} نقطة</div>
-        </div>
-      </div>
+      <NdBentoTile feature label="رصيدك الحالي" icon="ti-star">
+        <p className="text-4xl font-extrabold text-gold-50 tabular-nums">
+          {toAr(MY_POINTS)} <span className="text-lg font-bold text-gold-300">نقطة</span>
+        </p>
+      </NdBentoTile>
 
       {redeemed !== null && (
         <Alert tone="success">
@@ -41,28 +40,17 @@ export function StudentStore() {
         </Alert>
       )}
 
-      <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14 }}>
-        {ITEMS.map((item) => {
-          const canAfford = MY_POINTS >= item.pts;
-          return (
-            <Card key={item.id} icon={item.icon} title={item.name}>
-              <div style={{ textAlign: "center", paddingTop: 8 }}>
-                <i className={`ti ${item.icon}`} style={{ fontSize: 40, color: canAfford ? "var(--gold)" : "var(--text3)", marginBottom: 8, display: "block" }} />
-                <div style={{ fontSize: 20, fontWeight: 700, color: canAfford ? "var(--green)" : "var(--text3)", marginBottom: 12 }}>
-                  {item.pts} نقطة
-                </div>
-                <button
-                  className={`topbar-btn ${canAfford ? "btn-primary" : "btn-ghost"}`}
-                  style={{ width: "100%", justifyContent: "center", fontSize: 12, opacity: canAfford ? 1 : 0.5 }}
-                  disabled={!canAfford}
-                  onClick={() => handleRedeem(item.id, item.pts)}
-                >
-                  {canAfford ? "استبدال" : `تحتاج ${item.pts - MY_POINTS} نقطة`}
-                </button>
-              </div>
-            </Card>
-          );
-        })}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+        {ITEMS.map((item) => (
+          <NdRewardCard
+            key={item.id}
+            title={item.name}
+            cost={item.pts}
+            balance={MY_POINTS}
+            icon={item.icon}
+            onRedeem={() => handleRedeem(item.id, item.pts)}
+          />
+        ))}
       </div>
     </>
   );
