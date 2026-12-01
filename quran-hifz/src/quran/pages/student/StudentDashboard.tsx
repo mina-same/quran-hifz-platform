@@ -4,8 +4,7 @@ import { AyahBar } from "../../components/common/AyahBar";
 import { StatsRow } from "../../components/common/StatsRow";
 import { Card } from "../../components/common/Card";
 import { Badge } from "../../components/common/Badge";
-import { ProgressBar } from "../../components/common/ProgressBar";
-import { HalqaRow } from "../../components/common/HalqaRow";
+import { NdAlert, NdBadge, NdBentoTile, NdEmpty, NdInfoRow, NdProgress, NdTimeline } from "@/redesign/components";
 import { SkeletonStatsRow, SkeletonCard } from "../../components/common/Skeleton";
 import { useStudent } from "../../api/students";
 import { useHomework } from "../../api/homework";
@@ -49,7 +48,7 @@ export function StudentDashboard() {
     return (
       <>
         <SkeletonStatsRow />
-        <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <SkeletonCard lines={4} />
           <SkeletonCard lines={3} />
         </div>
@@ -81,47 +80,35 @@ export function StudentDashboard() {
           { num: "٢",                                 label: "أيام للموعد القادم",   icon: "ti-clock" },
         ]}
       />
-      <div className="grid-collapse" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
-        {/* خطتي الحالية */}
-        <Card icon="ti-book" title="خطتي الحالية">
-          <div style={{ textAlign: "center", padding: "8px 0" }}>
-            <div style={{ fontSize: 13, color: "var(--text2)", marginBottom: 4 }}>
-              التقدم نحو الهدف السنوي
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.15fr_1fr]">
+        {/* خطتي الحالية — the progress hero */}
+        <NdBentoTile feature label="خطتي الحالية" icon="ti-book" badge={<NdBadge tone="gold" dot={false}>في المسار</NdBadge>}>
+          <div className="flex h-full flex-col justify-between gap-5">
+            <div>
+              <p className="text-sm text-gold-50/70">التقدم نحو الهدف السنوي</p>
+              <p className="mt-1 text-5xl font-extrabold text-gold-50 tabular-nums">{pct(student?.progressPct ?? 0)}</p>
+              <p className="mt-1 text-sm text-gold-300">{toAr(juz)} جزءاً من ٣٠ جزءاً المستهدفة</p>
             </div>
-            <div style={{ fontSize: 32, fontWeight: 700, color: "var(--green)" }}>
-              {pct(student?.progressPct ?? 0)}
-            </div>
-            <div style={{ margin: "10px auto", maxWidth: 200 }}>
-              <ProgressBar pct={student?.progressPct ?? 0} />
-            </div>
-            <div style={{ fontSize: 12, color: "var(--text2)" }}>
-              {toAr(juz)} جزء من ٣٠ جزء المستهدف
-            </div>
-            <div style={{ marginTop: 12 }}>
-              <Badge tone="green">في المسار</Badge>
+            <NdProgress pct={student?.progressPct ?? 0} variant="gold" className="bg-white/15" />
+            <div className="grid grid-cols-1 gap-2 rounded-xl bg-white/[0.06] p-3 text-sm sm:grid-cols-2">
+              {student?.lastMemorization && (
+                <div><span className="block text-xs text-gold-50/60">آخر حفظ</span><b className="font-bold text-gold-50">{student.lastMemorization}</b></div>
+              )}
+              <div><span className="block text-xs text-gold-50/60">الجلسة القادمة</span><b className="font-bold text-gold-50">الثلاثاء بعد الفجر</b></div>
             </div>
           </div>
-          <hr className="divider" />
-          <div style={{ fontSize: 12 }}>
-            {student?.lastMemorization && (
-              <HalqaRow label="آخر حفظ" value={student.lastMemorization} />
-            )}
-            <HalqaRow label="الجلسة القادمة" value="الثلاثاء بعد الفجر" />
-          </div>
-        </Card>
+        </NdBentoTile>
 
         {/* معلومات مساري */}
         <Card icon="ti-calendar-event" title="معلومات مساري">
-          <div style={{ fontSize: 12 }}>
-            <HalqaRow label="المسار" value={trackName} valueStyle={{ fontWeight: 700, color: "var(--green)" }} />
-            <HalqaRow label="المسجد" value={masjidName} />
-            {trackDays !== "—" && <HalqaRow label="المواعيد" value={`${trackDays} | ${trackTime}`} />}
+          <div className="flex flex-col">
+            <NdInfoRow icon="ti-route" label="المسار" value={trackName} valueClassName="text-brand" />
+            <NdInfoRow icon="ti-building-mosque" label="المسجد" value={masjidName} />
+            {trackDays !== "—" && <NdInfoRow icon="ti-clock" label="المواعيد" value={`${trackDays} | ${trackTime}`} />}
           </div>
-          <hr className="divider" />
           {isTopStudent && (
-            <div className="alert alert-success" style={{ margin: 0 }}>
-              <i className="ti ti-star" />
-              <div>أنت من أفضل طلاب المسار هذا الأسبوع!</div>
+            <div className="mt-4">
+              <NdAlert tone="success" icon="ti-star">أنت من أفضل طلاب المسار هذا الأسبوع!</NdAlert>
             </div>
           )}
         </Card>
@@ -134,70 +121,43 @@ export function StudentDashboard() {
         headerExtra={gradeAvg !== null && <Badge tone="gold">المعدل العام: {pct(gradeAvg)}</Badge>}
       >
         {evaluations.length === 0 ? (
-          <div style={{ fontSize: 13, color: "var(--text2)", textAlign: "center", padding: "8px 0" }}>
-            لا توجد تقييمات بعد
-          </div>
+          <NdEmpty icon="ti-star">لا توجد تقييمات بعد. تظهر هنا درجاتك بعد أول تسميع.</NdEmpty>
         ) : (
-          <div style={{ fontSize: 13, maxHeight: 360, overflowY: "auto" }}>
-            {evaluations.map((e, i) => {
+          <ul className="-mx-2 flex max-h-[360px] flex-col overflow-y-auto">
+            {evaluations.map((e) => {
               const status = e.attendanceStatus as string;
               return (
-                <div
-                  key={e._id}
-                  style={{
-                    display: "flex",
-                    alignItems: "flex-start",
-                    gap: 12,
-                    padding: "9px 0",
-                    borderBottom: i < evaluations.length - 1 ? "1px solid var(--border)" : "none",
-                  }}
-                >
-                  <span style={{ color: "var(--text3)", fontSize: 11, minWidth: 70, marginTop: 1 }}>
+                <li key={e._id} className="flex items-start gap-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface-2">
+                  <time className="mt-0.5 min-w-[72px] text-xs text-muted-foreground tabular-nums">
                     {new Date(e.date).toLocaleDateString(AR_LOCALE)}
-                  </span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  </time>
+                  <div className="min-w-0 flex-1">
                     <Badge tone={status === "حاضر" ? "green" : status === "غائب" ? "red" : "gray"}>
                       {status === "مستأذن" ? "مستأذن (بعذر)" : status}
                     </Badge>
-                    {e.note && <div style={{ color: "var(--text2)", fontSize: 12, marginTop: 4 }}>{e.note}</div>}
+                    {e.note && <p className="mt-1 text-xs leading-6 text-muted-foreground">{e.note}</p>}
                   </div>
-                  <span style={{ fontWeight: 700, color: "var(--green)", whiteSpace: "nowrap" }}>
+                  <span className="text-sm font-extrabold whitespace-nowrap text-brand tabular-nums">
                     {status === "مستأذن" ? "—" : `${toAr(e.total)} / ${toAr(e.totalMax ?? 10)}`}
                   </span>
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </Card>
 
       {/* آخر الأنشطة */}
       <Card icon="ti-history" title="آخر الأنشطة">
-        <div style={{ fontSize: 13 }}>
-          {ACTIVITIES.map((a, i) => (
-            <div
-              key={i}
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: 12,
-                padding: "9px 0",
-                borderBottom: i < ACTIVITIES.length - 1 ? "1px solid var(--border)" : "none",
-              }}
-            >
-              <span style={{ color: "var(--text3)", fontSize: 11, minWidth: 45, marginTop: 1 }}>
-                {a.date}
-              </span>
-              <span style={{ color: "var(--text)", flex: 1 }}>{a.text}</span>
-              <span
-                style={{
-                  width: 8, height: 8, borderRadius: "50%", flexShrink: 0, marginTop: 5,
-                  background: a.tone === "gold" ? "var(--gold)" : a.tone === "blue" ? "#3b82f6" : "var(--green)",
-                }}
-              />
-            </div>
-          ))}
-        </div>
+        <NdTimeline
+          items={ACTIVITIES.map((a, i) => ({
+            id: String(i),
+            icon: a.tone === "gold" ? "ti-star" : a.tone === "blue" ? "ti-microphone" : "ti-check",
+            tone: a.tone === "gold" ? "gold" : a.tone === "blue" ? "info" : "success",
+            title: a.text,
+            meta: a.date,
+          }))}
+        />
       </Card>
     </>
   );

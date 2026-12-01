@@ -150,3 +150,13 @@ html:has(.nd-root) .badge-gray { background: var(--nd-surface-2); color: var(--m
 @media (prefers-reduced-motion: reduce) {
   html:has(.nd-root) .skl { animation: none; }
 }
+
+/* Page rhythm: PageOutlet spaces top-level sections with gap; legacy blocks
+   drop their own bottom margins so spacing is not doubled. Nested legacy
+   blocks inside cards keep a smaller gap. */
+html:has(.nd-root) .nd-page > .card,
+html:has(.nd-root) .nd-page > .stats-row,
+html:has(.nd-root) .nd-page > .ayah-bar,
+html:has(.nd-root) .nd-page > .alert { margin-bottom: 0; }
+html:has(.nd-root) .grid-collapse { gap: 20px !important; }
+html:has(.nd-root) hr.divider { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
