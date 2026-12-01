@@ -1,19 +1,14 @@
 import type { ReactNode } from "react";
 
+/** Titled group of form fields — new design. */
 export function FormSection({ label, icon, children }: { label: string; icon: string; children: ReactNode }) {
   return (
-    <div style={{ marginBottom: 20 }}>
-      <div style={{
-        display: "flex", alignItems: "center", gap: 7,
-        marginBottom: 12, paddingBottom: 8,
-        borderBottom: "1px solid var(--border)",
-      }}>
-        <i className={`ti ${icon}`} style={{ color: "var(--green)", fontSize: 14 }} />
-        <span style={{ fontSize: 12, fontWeight: 800, color: "var(--text2)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-          {label}
-        </span>
+    <section className="mb-6">
+      <div className="mb-3 flex items-center gap-2 border-b border-border pb-2">
+        <i className={`ti ${icon} text-base text-gold-ink`} aria-hidden />
+        <span className="text-[13px] font-extrabold text-muted-foreground">{label}</span>
       </div>
       {children}
-    </div>
+    </section>
   );
 }

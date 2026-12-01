@@ -1,5 +1,7 @@
-import type { ReactNode, CSSProperties } from "react";
+import type { ReactNode } from "react";
+import { NdModal } from "@/redesign/components";
 
+/** Dialog — new design (shadcn Dialog: Esc and outside click close it, focus returns to the trigger). Same props as before. */
 export function Modal({
   open,
   onClose,
@@ -15,25 +17,9 @@ export function Modal({
   maxWidth?: number;
   footer?: ReactNode;
 }) {
-  if (!open) return null;
-
-  const sheetStyle: CSSProperties = { maxWidth };
-
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-sheet" style={sheetStyle} onClick={(e) => e.stopPropagation()}>
-        <div className="modal-handle" />
-        {title !== undefined && (
-          <div className="modal-head">
-            <h3>{title}</h3>
-            <button className="topbar-btn btn-ghost" style={{ padding: "4px 8px" }} onClick={onClose} aria-label="إغلاق">
-              <i className="ti ti-x" />
-            </button>
-          </div>
-        )}
-        <div className="modal-body">{children}</div>
-        {footer && <div className="modal-footer">{footer}</div>}
-      </div>
-    </div>
+    <NdModal open={open} onClose={onClose} title={title} maxWidth={maxWidth} footer={footer}>
+      {children}
+    </NdModal>
   );
 }

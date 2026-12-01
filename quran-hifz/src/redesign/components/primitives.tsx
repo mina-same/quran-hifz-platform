@@ -105,10 +105,10 @@ const TONE_CLS: Record<NdTone, string> = {
   info: "bg-info-soft text-info",
   neutral: "bg-surface-2 text-muted-foreground",
 };
-export function NdBadge({ tone = "brand", dot = true, children }: { tone?: NdTone | "green" | "blue" | "red" | "brown" | "gray"; dot?: boolean; children?: ReactNode }) {
+export function NdBadge({ tone = "brand", dot = true, children, style }: { tone?: NdTone | "green" | "blue" | "red" | "brown" | "gray"; dot?: boolean; children?: ReactNode; style?: CSSProperties }) {
   const t = OLD_TONES[tone] ?? (tone as NdTone);
   return (
-    <Badge variant="outline" className={cn("gap-1.5 rounded-full border-transparent px-2.5 py-0.5 text-xs font-bold", TONE_CLS[t])}>
+    <Badge variant="outline" style={style} className={cn("gap-1.5 rounded-full border-transparent px-2.5 py-0.5 text-xs font-bold", TONE_CLS[t])}>
       {dot && <span className="size-1.5 rounded-full bg-current opacity-80" />}
       {children}
     </Badge>
@@ -160,6 +160,7 @@ export function NdBentoTile({
   feature,
   badge,
   children,
+  className,
 }: {
   label?: ReactNode;
   icon?: string;
@@ -169,10 +170,12 @@ export function NdBentoTile({
   feature?: boolean;
   badge?: ReactNode;
   children: ReactNode;
+  className?: string;
 }) {
   return (
     <div
       className={cn(
+        className,
         "relative flex flex-col gap-3 overflow-hidden rounded-2xl border p-5",
         feature ? "border-transparent bg-deep text-gold-50 dark:border-gold-400/25" : "border-border bg-card",
         span === "2" && "sm:col-span-2",
@@ -248,14 +251,14 @@ export function NdStatsRow({ items }: { items: NdStat[] }) {
 }
 
 /* ── Info row (replaces common/HalqaRow.tsx) ──────────────── */
-export function NdInfoRow({ label, value, icon, valueClassName }: { label: ReactNode; value: ReactNode; icon?: string; valueClassName?: string }) {
+export function NdInfoRow({ label, value, icon, valueClassName, valueStyle }: { label: ReactNode; value: ReactNode; icon?: string; valueClassName?: string; valueStyle?: CSSProperties }) {
   return (
     <div className="flex items-center justify-between gap-4 border-b border-dashed border-input py-3 text-sm last:border-b-0">
       <span className="inline-flex items-center gap-2 text-muted-foreground">
         {icon && <Ti name={icon} className="text-base text-gold-ink" />}
         {label}
       </span>
-      <span className={cn("font-bold", valueClassName)}>{value}</span>
+      <span className={cn("font-bold", valueClassName)} style={valueStyle}>{value}</span>
     </div>
   );
 }
@@ -291,9 +294,9 @@ const ALERT: Record<AlertTone, { icon: string; cls: string }> = {
   warning: { icon: "ti-alert-triangle", cls: "border-warning/30 bg-warning-soft [&>i]:text-warning [&_strong]:text-warning" },
   danger: { icon: "ti-alert-octagon", cls: "border-danger/30 bg-danger-soft [&>i]:text-danger [&_strong]:text-danger" },
 };
-export function NdAlert({ tone, icon, title, children }: { tone: AlertTone; icon?: string; title?: ReactNode; children: ReactNode }) {
+export function NdAlert({ tone, icon, title, children, style }: { tone: AlertTone; icon?: string; title?: ReactNode; children: ReactNode; style?: CSSProperties }) {
   return (
-    <Alert className={cn("flex gap-3 rounded-xl border px-4 py-3 text-foreground", ALERT[tone].cls)} role={tone === "danger" ? "alert" : "status"}>
+    <Alert style={style} className={cn("flex gap-3 rounded-xl border px-4 py-3 text-foreground", ALERT[tone].cls)} role={tone === "danger" ? "alert" : "status"}>
       <Ti name={icon ?? ALERT[tone].icon} className="mt-0.5 text-xl" />
       <div>
         {title && <AlertTitle className="mb-0.5 font-bold">{title}</AlertTitle>}

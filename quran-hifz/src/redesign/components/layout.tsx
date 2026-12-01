@@ -29,7 +29,7 @@ export function NdModal({
         className="gap-0 overflow-hidden rounded-3xl border-0 border-t-4 border-t-gold-400 p-0 [&>button:last-child]:right-auto [&>button:last-child]:left-5 [&>button:last-child]:top-5"
       >
         <DialogHeader className="px-6 pt-6 pb-2 text-start sm:text-start">
-          <DialogTitle className="text-lg font-extrabold">{title}</DialogTitle>
+          <DialogTitle className={title === undefined ? "sr-only" : "text-lg font-extrabold"}>{title ?? "نافذة"}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
         <div className="px-6 pt-2 pb-5">{children}</div>

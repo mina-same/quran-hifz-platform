@@ -1,18 +1,7 @@
 import type { ReactNode, CSSProperties } from "react";
+import { NdInfoRow } from "@/redesign/components";
 
-export function HalqaRow({
-  label,
-  value,
-  valueStyle,
-}: {
-  label: ReactNode;
-  value: ReactNode;
-  valueStyle?: CSSProperties;
-}) {
-  return (
-    <div className="halqa-row">
-      <span className="lbl">{label}</span>
-      <span className="val" style={valueStyle}>{value}</span>
-    </div>
-  );
+/** Label / value row — new design. */
+export function HalqaRow({ label, value, valueStyle }: { label: ReactNode; value: ReactNode; valueStyle?: CSSProperties }) {
+  return <NdInfoRow label={label} value={value} valueStyle={valueStyle} />;
 }

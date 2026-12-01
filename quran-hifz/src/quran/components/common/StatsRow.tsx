@@ -1,3 +1,5 @@
+import { NdStatsRow } from "@/redesign/components";
+
 export type Stat = {
   num: string;
   label: string;
@@ -5,16 +7,7 @@ export type Stat = {
   variant?: "" | "gold" | "blue" | "red";
 };
 
+/** Row of stat tiles — new design. */
 export function StatsRow({ items }: { items: Stat[] }) {
-  return (
-    <div className="stats-row">
-      {items.map((s, i) => (
-        <div key={i} className={`stat-box ${s.variant ?? ""}`}>
-          <div className="stat-num">{s.num}</div>
-          <div className="stat-label">{s.label}</div>
-          <i className={`ti ${s.icon} stat-icon`} />
-        </div>
-      ))}
-    </div>
-  );
+  return <NdStatsRow items={items} />;
 }
