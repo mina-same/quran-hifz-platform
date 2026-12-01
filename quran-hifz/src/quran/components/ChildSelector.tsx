@@ -2,7 +2,7 @@ import { useParentChildren } from "../api/parent";
 import { useParentContext } from "../context/ParentContext";
 import type { ParentChild } from "../api/parent";
 
-const LOGO_SRC = "/quran/logo.png";
+const LOGO_SRC = "/brand/logo-horizontal-gold.png"; // official logo, gold version for dark backgrounds
 
 export function ChildSelector({ onBack }: { onBack: () => void }) {
   const { data: children, isLoading, isError } = useParentChildren();
@@ -27,8 +27,8 @@ export function ChildSelector({ onBack }: { onBack: () => void }) {
       <div style={{ textAlign: "center", marginBottom: 32 }}>
         <img
           src={LOGO_SRC}
-          alt="شعار"
-          style={{ width: 80, height: 80, borderRadius: "50%", objectFit: "cover", marginBottom: 14 }}
+          alt="جمعية تحفيظ القرآن بالعماير"
+          style={{ width: "auto", height: 64, margin: "0 auto 14px", display: "block" }}
         />
         <div style={{ fontSize: 22, fontWeight: 700, color: "#fff" }}>
           الجمعية الخيرية لتحفيظ القرآن

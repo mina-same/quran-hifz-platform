@@ -3,7 +3,7 @@ import { PORTALS } from "../config/portals";
 import { useTheme } from "../context/ThemeContext";
 import type { GenderScope } from "../lib/genderScope";
 
-const LOGO_SRC = "/quran/logo.png";
+const LOGO_SRC = "/brand/logo-horizontal-gold.png"; // official logo, gold version for the dark sidebar
 
 function getInitials(name: string): string {
   return name
@@ -29,7 +29,7 @@ export function Sidebar() {
       <div className="sidebar-overlay" onClick={closeSidebar} />
       <div className="sidebar">
       <div className="sidebar-brand">
-        <img className="sidebar-logo" src={LOGO_SRC} alt="شعار" />
+        <img className="sidebar-logo" src={LOGO_SRC} alt="جمعية تحفيظ القرآن بالعماير" style={{ width: "auto", height: 44 }} />
         <div className="sidebar-name">المنصة التعليمية لجمعية التحفيظ بالعماير</div>
         <span className="sidebar-portal-badge">{cfg.badge}</span>
       </div>

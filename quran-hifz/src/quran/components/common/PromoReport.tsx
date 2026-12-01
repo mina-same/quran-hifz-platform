@@ -4,7 +4,7 @@ import { PERIOD_LABEL } from "../../api/rankings";
 import { gregorianAr } from "../../lib/dailyReport";
 import { toAr } from "../../../lib/format";
 
-const LOGO_SRC = "/quran/logo.png";
+const LOGO_SRC = "/brand/symbol-color.png"; // official arch symbol
 const PLATFORM = "المنصة التعليمية لجمعية التحفيظ بالعماير";
 const SECTION_LABEL = { male: "قسم البنين", female: "قسم البنات", all: "البنين والبنات" } as const;
 const MEDALS = ["🥇", "🥈", "🥉"];
@@ -91,7 +91,7 @@ function Header({
 }) {
   return (
     <header className={`pr-head ${page === 1 ? "cover" : ""}`}>
-      <img src={LOGO_SRC} alt="" className="pr-logo" />
+      <img src={LOGO_SRC} alt="" className="pr-logo" style={{ objectFit: "contain", padding: 6 }} />
       <div className="pr-head-text">
         <div className="pr-platform">{PLATFORM}</div>
         {page === 1 ? (

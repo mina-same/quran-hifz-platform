@@ -1,6 +1,6 @@
 import type { PortalKey } from "../config/portals";
 
-const LOGO_SRC = "/quran/logo.png";
+const LOGO_SRC = "/brand/logo-horizontal-gold.png"; // official logo, gold version for dark backgrounds
 
 const CARDS: { id: PortalKey; icon: string; title: string; desc: string }[] = [
   { id: "student", icon: "ti-book-2",           title: "بوابة الطالب",    desc: "متابعة الحفظ والواجبات والمواعيد" },
@@ -14,7 +14,7 @@ export function PortalScreen({ onSelect }: { onSelect: (key: PortalKey) => void 
     <div id="portal-screen">
       <div className="portal-header">
         <div className="portal-logo-wrap">
-          <img className="portal-logo" src={LOGO_SRC} alt="شعار الجمعية" />
+          <img className="portal-logo" src={LOGO_SRC} alt="جمعية تحفيظ القرآن بالعماير" style={{ width: "auto", height: 64, filter: "none" }} />
         </div>
         <div className="portal-bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div className="portal-title">المنصة التعليمية لجمعية التحفيظ بالعماير</div>

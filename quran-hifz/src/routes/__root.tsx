@@ -78,7 +78,8 @@ const SITE_TITLE = "المنصة التعليمية لجمعية التحفيظ 
 const SITE_DESCRIPTION =
   "منصة متكاملة لإدارة حلقات تحفيظ القرآن الكريم — بوابات للطلاب والمعلمين وأولياء الأمور والإدارة";
 const SITE_URL = `${PUBLIC_URL}/`;
-const OG_IMAGE = `${PUBLIC_URL}/quran/logo.png`;
+const OG_IMAGE = `${PUBLIC_URL}/brand/og.png`;
+const LOGO_URL = `${PUBLIC_URL}/brand/symbol-color.png`;
 
 const JSON_LD = JSON.stringify({
   "@context": "https://schema.org",
@@ -86,7 +87,7 @@ const JSON_LD = JSON.stringify({
   name: "جمعية تحفيظ القرآن الكريم بالعماير",
   description: SITE_DESCRIPTION,
   url: SITE_URL,
-  logo: OG_IMAGE,
+  logo: LOGO_URL,
   inLanguage: "ar",
   knowsAbout: "تحفيظ القرآن الكريم",
 });
@@ -105,8 +106,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { property: "og:url", content: SITE_URL },
       { property: "og:image", content: OG_IMAGE },
-      { property: "og:image:width", content: "512" },
-      { property: "og:image:height", content: "512" },
+      { property: "og:image:width", content: "1200" },
+      { property: "og:image:height", content: "630" },
       { property: "og:image:alt", content: "شعار المنصة التعليمية لجمعية التحفيظ بالعماير" },
       { property: "og:locale", content: "ar_SA" },
       // Twitter / X
@@ -116,8 +117,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:image", content: OG_IMAGE },
     ],
     links: [
-      { rel: "icon", type: "image/png", href: "/quran/logo.png" },
-      { rel: "apple-touch-icon", href: "/quran/logo.png" },
+      { rel: "icon", type: "image/png", href: "/brand/symbol-color.png" },
+      { rel: "apple-touch-icon", href: "/brand/symbol-color.png" },
       { rel: "canonical", href: SITE_URL },
       { rel: "stylesheet", href: appCss },
       {
