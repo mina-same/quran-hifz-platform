@@ -30,12 +30,27 @@ import {
   isOpenPlan,
   isSlice,
 } from "../../api/quran-plans";
-import { useOpenWardEntries, useUpsertOpenWard, useDeleteOpenWard, entryStudentId, type OpenWardType } from "../../api/open-ward";
+import {
+  useOpenWardEntries,
+  useUpsertOpenWard,
+  useDeleteOpenWard,
+  entryStudentId,
+  type OpenWardType,
+} from "../../api/open-ward";
 import { inferWardDirection, savedOpenWardTypes, type WardDirection } from "../../lib/openWard";
-import { OpenWardPicker, openWardComplete, type OpenWardValue } from "../../components/common/OpenWardPicker";
+import {
+  OpenWardPicker,
+  openWardComplete,
+  type OpenWardValue,
+} from "../../components/common/OpenWardPicker";
 import { OpenWardLog } from "../../components/common/OpenWardLog";
 import { ATTENDANCE_PREFILL_TRACK_KEY } from "../../api/attendance";
-import { useEvaluations, useRubric, useBulkEvaluate, type BulkEvaluateRecord } from "../../api/evaluations";
+import {
+  useEvaluations,
+  useRubric,
+  useBulkEvaluate,
+  type BulkEvaluateRecord,
+} from "../../api/evaluations";
 import { DailyReportPrompt } from "../../components/common/DailyReportPrompt";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import {
@@ -53,8 +68,12 @@ import { Pagination } from "../../components/common/Pagination";
 import { SortTh, TableToolbar, TableFilter } from "../../components/common/TableTools";
 import { useTableControls } from "../../lib/useTableControls";
 import {
-  MAX_SCORES, TOTAL_MAX, legacyScoresOf, totalMaxOf,
-  DEFAULT_GRADE_RUBRIC, type GradeCriterion,
+  MAX_SCORES,
+  TOTAL_MAX,
+  legacyScoresOf,
+  totalMaxOf,
+  DEFAULT_GRADE_RUBRIC,
+  type GradeCriterion,
 } from "../../lib/evaluationRubric";
 import { SURAHS } from "../../data/surahs";
 import {
@@ -70,7 +89,15 @@ import {
   nextWardStart,
 } from "../../lib/quranRange";
 import { toAr, AR_LOCALE } from "../../../lib/format";
-import { NdLoader, NdAvatar, NdBadge, NdCard, NdProgress, NdSegmented, NdAlert } from "@/redesign/components";
+import {
+  NdLoader,
+  NdAvatar,
+  NdBadge,
+  NdCard,
+  NdProgress,
+  NdSegmented,
+  NdAlert,
+} from "@/redesign/components";
 
 /** Formats a schedule day's page position: a clean page boundary shows as a
  * plain integer, a partial (mid-page) position shows one decimal, e.g. `٢.٧`
@@ -256,7 +283,9 @@ function blankEval(rubric: GradeCriterion[]): StudentEval {
 function totalOf(e: StudentEval, rubric: GradeCriterion[]): number {
   if (e.attendanceStatus !== "حاضر") return 0;
   // Rounded: fractional grades (2.5 + 1.1) mustn't show float noise.
-  return Math.round(rubric.reduce((a, c) => a + Math.min(e.scores[c.key] ?? 0, c.max), 0) * 100) / 100;
+  return (
+    Math.round(rubric.reduce((a, c) => a + Math.min(e.scores[c.key] ?? 0, c.max), 0) * 100) / 100
+  );
 }
 
 type TabKey = "teachers" | "students" | "plan";
@@ -282,9 +311,7 @@ function LinkPlanPanel({
   const updatePlan = useUpdateQuranPlan();
 
   const linkable = myPlans.filter(
-    (p) =>
-      p.track !== track._id &&
-      (typeof p.track !== "object" || p.track?._id !== track._id),
+    (p) => p.track !== track._id && (typeof p.track !== "object" || p.track?._id !== track._id),
   );
 
   function link(plan: QuranPlan) {
@@ -387,10 +414,7 @@ export function TeacherTrackDetail() {
 
   // `Student.track` is now the sole membership mechanism — the roster is a
   // direct query, no more halqa-mediated derivation.
-  const { data: rosterStudents = [] } = useStudents(
-    { track: track?._id },
-    { enabled: !!track },
-  );
+  const { data: rosterStudents = [] } = useStudents({ track: track?._id }, { enabled: !!track });
   const roster: Student[] = rosterStudents;
   const [messageParentsOpen, setMessageParentsOpen] = useState(false);
 
@@ -436,7 +460,8 @@ export function TeacherTrackDetail() {
   const linkedPlan = linkedPlans.find((p) => p.targetType === "track") ?? linkedPlans[0];
   // Reverse-direction plan → display the assigned ward in the plan's own
   // direction ("من" nearer the plan's start). Display-only; storage stays low→high.
-  const rangeReversed = !!linkedPlan && segmentReversed(linkedPlan, linkedPlan?.todayAssignments?.[0]?.type);
+  const rangeReversed =
+    !!linkedPlan && segmentReversed(linkedPlan, linkedPlan?.todayAssignments?.[0]?.type);
 
   // Each student can now have their own effective schedule (absence/shortfall
   // reflow, manual per-student overrides), so "today's assigned portion" is
@@ -479,7 +504,10 @@ export function TeacherTrackDetail() {
   // keyed by `editingDay.occurrenceIndex`, not by visible position, so an open
   // edit survives paging/sorting.
   const scheduleRows = useMemo(() => linkedPlan?.schedule ?? [], [linkedPlan]);
-  const scheduleTypes = useMemo(() => [...new Set(scheduleRows.map((s) => s.type))], [scheduleRows]);
+  const scheduleTypes = useMemo(
+    () => [...new Set(scheduleRows.map((s) => s.type))],
+    [scheduleRows],
+  );
   const schedTbl = useTableControls(scheduleRows, {
     search: (s) => [surahName(s.surahStart), surahName(s.surahEnd), s.juz, s.type],
     sorters: {
@@ -534,7 +562,9 @@ export function TeacherTrackDetail() {
     setOpenPlanSection(opening ? "schedule" : null);
     setEditingDay(null);
     if (opening && linkedPlan && !linkedPlan.scheduleIsPersisted) {
-      generateSchedule.mutate(linkedPlan._id, { onError: (e) => toast.error((e as Error).message) });
+      generateSchedule.mutate(linkedPlan._id, {
+        onError: (e) => toast.error((e as Error).message),
+      });
     }
   }
 
@@ -710,7 +740,13 @@ export function TeacherTrackDetail() {
     if (next) setSelectedId(next._id);
     setAdvanceAfter(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [advanceAfter, bulkEvaluate.isSuccess, bulkEvaluate.isError, bulkEvaluate.submittedAt, lastSavedId]);
+  }, [
+    advanceAfter,
+    bulkEvaluate.isSuccess,
+    bulkEvaluate.isError,
+    bulkEvaluate.submittedAt,
+    lastSavedId,
+  ]);
 
   const isFutureDay = effectiveDate > today;
 
@@ -814,12 +850,18 @@ export function TeacherTrackDetail() {
 
   /** This student's earlier records of this type, newest first. */
   function wardHistory(studentId: string, type: OpenWardType) {
-    return openEntries.filter((e) => entryStudentId(e) === studentId && e.type === type && e.date < effectiveDate);
+    return openEntries.filter(
+      (e) => entryStudentId(e) === studentId && e.type === type && e.date < effectiveDate,
+    );
   }
 
   /** Which way the student goes through the Mushaf: the teacher's flip, else
    * guessed from the records (today's range included once there is one). */
-  function wardDirectionFor(studentId: string, type: OpenWardType, withToday = false): WardDirection | undefined {
+  function wardDirectionFor(
+    studentId: string,
+    type: OpenWardType,
+    withToday = false,
+  ): WardDirection | undefined {
     const chosen = wardDirEdits[`${studentId}::${type}`];
     if (chosen) return chosen;
     const history = wardHistory(studentId, type);
@@ -828,7 +870,10 @@ export function TeacherTrackDetail() {
     const saved = openEntries.find(
       (e) => entryStudentId(e) === studentId && e.type === type && e.date === effectiveDate,
     );
-    const today = v?.status === "recorded" ? { ...v, direction: openWardEdits[`${studentId}::${type}`] ? undefined : saved?.direction } : undefined;
+    const today =
+      v?.status === "recorded"
+        ? { ...v, direction: openWardEdits[`${studentId}::${type}`] ? undefined : saved?.direction }
+        : undefined;
     return inferWardDirection(today ? [today, ...history] : history);
   }
 
@@ -846,10 +891,17 @@ export function TeacherTrackDetail() {
     const e = evalFor(studentId);
     // Open-ward plan: a present student's day can't be saved until every type
     // due has a range or an explicit «لم يُسمِّع اليوم».
-    if (openPlan && e.attendanceStatus === "حاضر" && linkedPlan && planCoversStudent(linkedPlan, studentId)) {
+    if (
+      openPlan &&
+      e.attendanceStatus === "حاضر" &&
+      linkedPlan &&
+      planCoversStudent(linkedPlan, studentId)
+    ) {
       const missing = openTypes.filter((t) => !openWardComplete(openWardFor(studentId, t)));
       if (missing.length > 0) {
-        toast.error(`حدّد ما حفظه ${studentName} (${missing.join("، ")}) أو اختر «لم يُسمِّع اليوم»`);
+        toast.error(
+          `حدّد ما حفظه ${studentName} (${missing.join("، ")}) أو اختر «لم يُسمِّع اليوم»`,
+        );
         return;
       }
     }
@@ -875,9 +927,16 @@ export function TeacherTrackDetail() {
               (async () => {
                 for (const t of stale) {
                   try {
-                    await deleteOpenWard.mutateAsync({ planId: linkedPlan._id, studentId, type: t, date: effectiveDate });
+                    await deleteOpenWard.mutateAsync({
+                      planId: linkedPlan._id,
+                      studentId,
+                      type: t,
+                      date: effectiveDate,
+                    });
                   } catch (err) {
-                    toast.error(`${t} — ${studentName}: ${(err as Error).message}`, { id: toastId });
+                    toast.error(`${t} — ${studentName}: ${(err as Error).message}`, {
+                      id: toastId,
+                    });
                     return;
                   }
                 }
@@ -885,7 +944,11 @@ export function TeacherTrackDetail() {
               })();
               return;
             }
-            if (e.attendanceStatus !== "حاضر" || openTypes.length === 0 || !planCoversStudent(linkedPlan, studentId)) {
+            if (
+              e.attendanceStatus !== "حاضر" ||
+              openTypes.length === 0 ||
+              !planCoversStudent(linkedPlan, studentId)
+            ) {
               toast.success("تم الحفظ بنجاح", { id: toastId });
               return;
             }
@@ -963,7 +1026,8 @@ export function TeacherTrackDetail() {
                 reversedForStudent(studentId, studentAssignment.type),
                 completedPoint,
               );
-              const status = e.attendanceStatus !== "حاضر" ? "absent" : delta < 0 ? "partial" : "done";
+              const status =
+                e.attendanceStatus !== "حاضر" ? "absent" : delta < 0 ? "partial" : "done";
 
               if (status === "done" && delta === 0) {
                 toast.success(`${typeLabel}تم حفظ الحضور والتقييم بنجاح`, { id: thisToastId });
@@ -1001,7 +1065,8 @@ export function TeacherTrackDetail() {
                   status,
                   // Sent for an over-achievement too (status "done"), so the server can
                   // take the surplus off the student's remaining days.
-                  completedThroughSurah: status === "absent" ? undefined : completedPoint.surahNumber,
+                  completedThroughSurah:
+                    status === "absent" ? undefined : completedPoint.surahNumber,
                   completedThroughAyah: status === "absent" ? undefined : completedPoint.ayah,
                 });
                 toast.success(
@@ -1040,7 +1105,10 @@ export function TeacherTrackDetail() {
   }
   function createNewPlan() {
     if (!track) return;
-    sessionStorage.setItem(PLAN_FORM_HANDOFF_KEY, JSON.stringify({ mode: "create", trackId: track._id }));
+    sessionStorage.setItem(
+      PLAN_FORM_HANDOFF_KEY,
+      JSON.stringify({ mode: "create", trackId: track._id }),
+    );
     showPage("planform");
   }
   // A track's students are always exactly its own roster now (single-track-
@@ -1048,12 +1116,18 @@ export function TeacherTrackDetail() {
   // handoff is identical to createNewPlan's.
   function editLinkedPlan() {
     if (!linkedPlan) return;
-    sessionStorage.setItem(PLAN_FORM_HANDOFF_KEY, JSON.stringify({ mode: "edit", plan: linkedPlan }));
+    sessionStorage.setItem(
+      PLAN_FORM_HANDOFF_KEY,
+      JSON.stringify({ mode: "edit", plan: linkedPlan }),
+    );
     showPage("planform");
   }
   function createPlanForStudent(_studentId: string) {
     if (!track) return;
-    sessionStorage.setItem(PLAN_FORM_HANDOFF_KEY, JSON.stringify({ mode: "create", trackId: track._id }));
+    sessionStorage.setItem(
+      PLAN_FORM_HANDOFF_KEY,
+      JSON.stringify({ mode: "create", trackId: track._id }),
+    );
     showPage("planform");
   }
 
@@ -1121,7 +1195,11 @@ export function TeacherTrackDetail() {
   const sessionStatusOf = (sid: string) => {
     const saved = savedById[sid];
     return !saved
-      ? { label: "لم يُسجَّل", icon: "ti-circle", chip: "border-2 border-border text-muted-foreground" }
+      ? {
+          label: "لم يُسجَّل",
+          icon: "ti-circle",
+          chip: "border-2 border-border text-muted-foreground",
+        }
       : saved.attendanceStatus === "غائب"
         ? { label: "غائب", icon: "ti-x", chip: "bg-danger-soft text-danger" }
         : saved.attendanceStatus === "مستأذن"
@@ -1144,181 +1222,202 @@ export function TeacherTrackDetail() {
   // Day switcher — rendered once, in whichever view is showing.
   const dayBar =
     scheduledSorted.length > 0 ? (
-              <div
-                className="flex items-center gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm"
-                role="tablist"
-                aria-label="اختر اليوم"
+      <div
+        className="flex items-center gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm"
+        role="tablist"
+        aria-label="اختر اليوم"
+      >
+        <button
+          type="button"
+          className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-surface-2 text-xl text-foreground transition-colors hover:bg-primary hover:text-primary-foreground disabled:pointer-events-none disabled:opacity-40"
+          onClick={() => {
+            const i = scheduledSorted.indexOf(effectiveDate);
+            if (i > 0) setSelectedDate(scheduledSorted[i - 1]);
+          }}
+          disabled={scheduledSorted.indexOf(effectiveDate) <= 0}
+          aria-label="اليوم السابق"
+        >
+          <i className="ti ti-chevron-right" />
+        </button>
+        <div className="day-slider-track min-w-0" ref={trackRef}>
+          {dayChips.map((d) => {
+            const enabled = scheduledSet.has(d.iso);
+            const isSel = d.iso === effectiveDate;
+            return (
+              <button
+                key={d.iso}
+                type="button"
+                role="tab"
+                aria-selected={isSel}
+                aria-disabled={!enabled}
+                className={`day-chip ${isSel ? "active" : ""} ${d.isToday ? "is-today" : ""} ${!enabled ? "not-planned" : ""}`}
+                onClick={() => {
+                  if (!enabled) {
+                    setDayNotice(`${fmtDayLabel(d.iso)} — هذا اليوم غير مشمول بخطة الحفظ الحالية`);
+                    return;
+                  }
+                  setDayNotice(null);
+                  setSelectedDate(d.iso);
+                }}
+                title={enabled ? fmtDayLabel(d.iso) : "لا يوجد خطة لهذا اليوم"}
               >
-                <button
-                  type="button"
-                  className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-surface-2 text-xl text-foreground transition-colors hover:bg-primary hover:text-primary-foreground disabled:pointer-events-none disabled:opacity-40"
-                  onClick={() => {
-                    const i = scheduledSorted.indexOf(effectiveDate);
-                    if (i > 0) setSelectedDate(scheduledSorted[i - 1]);
-                  }}
-                  disabled={scheduledSorted.indexOf(effectiveDate) <= 0}
-                  aria-label="اليوم السابق"
-                >
-                  <i className="ti ti-chevron-right" />
-                </button>
-                <div className="day-slider-track min-w-0" ref={trackRef}>
-                  {dayChips.map((d) => {
-                    const enabled = scheduledSet.has(d.iso);
-                    const isSel = d.iso === effectiveDate;
-                    return (
-                      <button
-                        key={d.iso}
-                        type="button"
-                        role="tab"
-                        aria-selected={isSel}
-                        aria-disabled={!enabled}
-                        className={`day-chip ${isSel ? "active" : ""} ${d.isToday ? "is-today" : ""} ${!enabled ? "not-planned" : ""}`}
-                        onClick={() => {
-                          if (!enabled) {
-                            setDayNotice(
-                              `${fmtDayLabel(d.iso)} — هذا اليوم غير مشمول بخطة الحفظ الحالية`,
-                            );
-                            return;
-                          }
-                          setDayNotice(null);
-                          setSelectedDate(d.iso);
-                        }}
-                        title={enabled ? fmtDayLabel(d.iso) : "لا يوجد خطة لهذا اليوم"}
-                      >
-                        <span className="day-chip-wd">{d.weekday}</span>
-                        <span className="day-chip-num">{toAr(d.dayNum)}</span>
-                        {d.isToday && <span className="day-chip-today-dot" />}
-                      </button>
-                    );
-                  })}
-                </div>
-                <button
-                  type="button"
-                  className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-surface-2 text-xl text-foreground transition-colors hover:bg-primary hover:text-primary-foreground disabled:pointer-events-none disabled:opacity-40"
-                  onClick={() => {
-                    const i = scheduledSorted.indexOf(effectiveDate);
-                    if (i >= 0 && i < scheduledSorted.length - 1)
-                      setSelectedDate(scheduledSorted[i + 1]);
-                  }}
-                  disabled={scheduledSorted.indexOf(effectiveDate) >= scheduledSorted.length - 1}
-                  aria-label="اليوم التالي"
-                >
-                  <i className="ti ti-chevron-left" />
-                </button>
-              </div>
+                <span className="day-chip-wd">{d.weekday}</span>
+                <span className="day-chip-num">{toAr(d.dayNum)}</span>
+                {d.isToday && <span className="day-chip-today-dot" />}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-surface-2 text-xl text-foreground transition-colors hover:bg-primary hover:text-primary-foreground disabled:pointer-events-none disabled:opacity-40"
+          onClick={() => {
+            const i = scheduledSorted.indexOf(effectiveDate);
+            if (i >= 0 && i < scheduledSorted.length - 1) setSelectedDate(scheduledSorted[i + 1]);
+          }}
+          disabled={scheduledSorted.indexOf(effectiveDate) >= scheduledSorted.length - 1}
+          aria-label="اليوم التالي"
+        >
+          <i className="ti ti-chevron-left" />
+        </button>
+      </div>
     ) : null;
 
   const banners =
-    (dayNotice || scheduledSorted.length === 0 || isFutureDay)  ? (
-            <div className="flex flex-col gap-3">
-              {dayNotice && (
-                <NdAlert tone="warning" icon="ti-calendar-off">
-                  {dayNotice}
-                </NdAlert>
-              )}
+    dayNotice || scheduledSorted.length === 0 || isFutureDay ? (
+      <div className="flex flex-col gap-3">
+        {dayNotice && (
+          <NdAlert tone="warning" icon="ti-calendar-off">
+            {dayNotice}
+          </NdAlert>
+        )}
 
-              {scheduledSorted.length === 0 && (
-                <NdAlert tone="warning" icon="ti-calendar-plus" title="أضف خطة أولاً">
-                  لا يوجد خطة حفظ نشطة لهذا المسار — لا يمكن تسجيل الحضور والتقييم قبل إضافة خطة. أضف
-                  خطة من تبويب "الخطة" أولاً لتفعيل التسجيل والتقويم.
-                </NdAlert>
-              )}
+        {scheduledSorted.length === 0 && (
+          <NdAlert tone="warning" icon="ti-calendar-plus" title="أضف خطة أولاً">
+            لا يوجد خطة حفظ نشطة لهذا المسار — لا يمكن تسجيل الحضور والتقييم قبل إضافة خطة. أضف خطة
+            من تبويب "الخطة" أولاً لتفعيل التسجيل والتقويم.
+          </NdAlert>
+        )}
 
-              {isFutureDay && (
-                <NdAlert tone="warning" icon="ti-clock">
-                  هذا اليوم لم يحن بعد — لا يمكن تسجيل الحضور والتقييم مسبقًا لجلسة لم تُعقد.
-                </NdAlert>
-              )}
-            </div>
+        {isFutureDay && (
+          <NdAlert tone="warning" icon="ti-clock">
+            هذا اليوم لم يحن بعد — لا يمكن تسجيل الحضور والتقييم مسبقًا لجلسة لم تُعقد.
+          </NdAlert>
+        )}
+      </div>
     ) : null;
 
   return (
     <>
-          <MessageParentsModal
-            open={messageParentsOpen}
-            onClose={() => setMessageParentsOpen(false)}
-            trackId={track._id}
-            students={roster}
-          />
+      <MessageParentsModal
+        open={messageParentsOpen}
+        onClose={() => setMessageParentsOpen(false)}
+        trackId={track._id}
+        students={roster}
+      />
 
       {view === "overview" && (
         <>
-      {/* ── Hero header ── */}
-      <section className="overflow-hidden rounded-2xl border border-border bg-card">
-        <div className="flex flex-col gap-3 p-4 sm:p-5 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <NdBadge tone={cfg.tone}>{cfg.label}</NdBadge>
-              <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-muted-foreground">
-                {track.type}
-              </span>
-              {track.isOnline && (
-                <NdBadge tone="info" dot={false}>
-                  <i className="ti ti-wifi" /> أونلاين
-                </NdBadge>
-              )}
-            </div>
-            <h1 className="mt-2 break-words text-xl font-extrabold leading-snug text-foreground sm:text-2xl">
-              {track.title}
-            </h1>
-            <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
-              <i className={`ti ${track.isOnline ? "ti-video" : "ti-map-pin"} shrink-0 text-brand`} />
-              <span className="truncate">
-                {track.isOnline ? "أونلاين" : (typeof track.masjid === "object" ? track.masjid.name : track.masjid)}
-              </span>
-            </p>
+          {/* ── Hero header ── */}
+          <section className="overflow-hidden rounded-2xl border border-border bg-card">
+            <div className="flex flex-col gap-3 p-4 sm:p-5 lg:flex-row lg:items-start lg:justify-between">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <NdBadge tone={cfg.tone}>{cfg.label}</NdBadge>
+                  <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-bold text-muted-foreground">
+                    {track.type}
+                  </span>
+                  {track.isOnline && (
+                    <NdBadge tone="info" dot={false}>
+                      <i className="ti ti-wifi" /> أونلاين
+                    </NdBadge>
+                  )}
+                </div>
+                <h1 className="mt-2 break-words text-xl font-extrabold leading-snug text-foreground sm:text-2xl">
+                  {track.title}
+                </h1>
+                <p className="mt-1.5 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+                  <i
+                    className={`ti ${track.isOnline ? "ti-video" : "ti-map-pin"} shrink-0 text-brand`}
+                  />
+                  <span className="truncate">
+                    {track.isOnline
+                      ? "أونلاين"
+                      : typeof track.masjid === "object"
+                        ? track.masjid.name
+                        : track.masjid}
+                  </span>
+                </p>
 
-            {track.teachers.length > 0 && (
-              <div className="mt-3 flex min-w-0 items-center gap-3">
-                <div className="flex shrink-0 -space-x-2 space-x-reverse">
-                  {track.teachers.slice(0, 4).map((tc, i) => (
-                    <NdAvatar key={getTeacherName(tc) + i} name={getTeacherName(tc)} className="size-8 ring-2 ring-card" />
+                {track.teachers.length > 0 && (
+                  <div className="mt-3 flex min-w-0 items-center gap-3">
+                    <div className="flex shrink-0 -space-x-2 space-x-reverse">
+                      {track.teachers.slice(0, 4).map((tc, i) => (
+                        <NdAvatar
+                          key={getTeacherName(tc) + i}
+                          name={getTeacherName(tc)}
+                          className="size-8 ring-2 ring-card"
+                        />
+                      ))}
+                    </div>
+                    <span className="min-w-0 truncate text-sm font-bold text-foreground">
+                      {track.teachers.map((tc) => getTeacherName(tc)).join("، ")}
+                    </span>
+                  </div>
+                )}
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {[
+                    { icon: "ti-clock", label: "الوقت", val: track.timeSlot },
+                    {
+                      icon: "ti-calendar-repeat",
+                      label: "الأيام",
+                      val: linkedPlan ? linkedPlan.days.join("، ") || "—" : "لم تُحدَّد خطة بعد",
+                    },
+                    {
+                      icon: "ti-calendar",
+                      label: "مدة الخطة",
+                      val: linkedPlan
+                        ? planScheduleRangeLabel(linkedPlan, fmtTrackDate)
+                        : "لم تُحدَّد خطة بعد",
+                    },
+                  ].map(({ icon, label, val }) => (
+                    <div
+                      key={label}
+                      className="flex min-w-0 max-w-full items-center gap-2.5 rounded-xl border border-border bg-surface-2 px-3 py-2"
+                    >
+                      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
+                        <i className={`ti ${icon}`} />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-[11px] leading-none text-muted-foreground">
+                          {label}
+                        </div>
+                        <div className="mt-1 break-words text-sm font-bold text-foreground">
+                          {val}
+                        </div>
+                      </div>
+                    </div>
                   ))}
                 </div>
-                <span className="min-w-0 truncate text-sm font-bold text-foreground">
-                  {track.teachers.map((tc) => getTeacherName(tc)).join("، ")}
-                </span>
               </div>
-            )}
 
-            <div className="mt-3 flex flex-wrap gap-2">
-              {[
-                { icon: "ti-clock", label: "الوقت", val: track.timeSlot },
-                { icon: "ti-calendar-repeat", label: "الأيام", val: linkedPlan ? (linkedPlan.days.join("، ") || "—") : "لم تُحدَّد خطة بعد" },
-                { icon: "ti-calendar", label: "مدة الخطة", val: linkedPlan ? planScheduleRangeLabel(linkedPlan, fmtTrackDate) : "لم تُحدَّد خطة بعد" },
-              ].map(({ icon, label, val }) => (
-                <div
-                  key={label}
-                  className="flex min-w-0 max-w-full items-center gap-2.5 rounded-xl border border-border bg-surface-2 px-3 py-2"
-                >
-                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand">
-                    <i className={`ti ${icon}`} />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-[11px] leading-none text-muted-foreground">{label}</div>
-                    <div className="mt-1 break-words text-sm font-bold text-foreground">{val}</div>
-                  </div>
+              {track.isOnline && track.meetLink && (
+                <div className="w-full shrink-0 lg:w-56">
+                  {track.isOnline && track.meetLink && (
+                    <a
+                      href={track.meetLink}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground no-underline"
+                    >
+                      <i className="ti ti-video" /> انضم للجلسة
+                    </a>
+                  )}
                 </div>
-              ))}
+              )}
             </div>
-          </div>
-
-          {track.isOnline && track.meetLink && (
-            <div className="w-full shrink-0 lg:w-56">
-            {track.isOnline && track.meetLink && (
-              <a
-                href={track.meetLink}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground no-underline"
-              >
-                <i className="ti ti-video" /> انضم للجلسة
-              </a>
-            )}
-            </div>
-          )}
-        </div>
-      </section>
+          </section>
 
           {dayBar && <div className="mt-4">{dayBar}</div>}
 
@@ -1326,28 +1425,43 @@ export function TeacherTrackDetail() {
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div className="min-w-0 rounded-2xl border border-border bg-card p-3 sm:p-4">
               <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
-                <i className="ti ti-users shrink-0" /> <span className="truncate">الطلاب المسجّلون</span>
+                <i className="ti ti-users shrink-0" />{" "}
+                <span className="truncate">الطلاب المسجّلون</span>
               </div>
               <div className="mt-1.5 text-lg font-extrabold tabular-nums text-foreground">
                 {toAr(enrolled)} / {toAr(track.maxStudents)}
               </div>
-              <NdProgress pct={pct} variant={pct >= 90 ? "danger" : pct >= 70 ? "gold" : "success"} className="mt-2" />
+              <NdProgress
+                pct={pct}
+                variant={pct >= 90 ? "danger" : pct >= 70 ? "gold" : "success"}
+                className="mt-2"
+              />
             </div>
             <div className="min-w-0 rounded-2xl border border-border bg-card p-3 sm:p-4">
               <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
-                <i className="ti ti-calendar-event shrink-0 text-gold-ink" /> <span className="truncate">{fmtDayLabel(effectiveDate)}</span>
+                <i className="ti ti-calendar-event shrink-0 text-gold-ink" />{" "}
+                <span className="truncate">{fmtDayLabel(effectiveDate)}</span>
               </div>
-              <div className={`mt-1.5 truncate text-lg font-extrabold ${allRecorded ? "text-success" : "text-foreground"}`}>
+              <div
+                className={`mt-1.5 truncate text-lg font-extrabold ${allRecorded ? "text-success" : "text-foreground"}`}
+              >
                 سُجّل {toAr(recordedCount)} من {toAr(roster.length)}
               </div>
-              <NdProgress pct={recordedPct} variant={allRecorded ? "success" : "brand"} className="mt-2" />
+              <NdProgress
+                pct={recordedPct}
+                variant={allRecorded ? "success" : "brand"}
+                className="mt-2"
+              />
             </div>
             {planPct !== null && (
               <div className="col-span-2 min-w-0 rounded-2xl border border-border bg-card p-3 sm:col-span-1 sm:p-4">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
-                  <i className="ti ti-target shrink-0" /> <span className="truncate">تقدّم الخطة</span>
+                  <i className="ti ti-target shrink-0" />{" "}
+                  <span className="truncate">تقدّم الخطة</span>
                 </div>
-                <div className="mt-1.5 text-lg font-extrabold tabular-nums text-foreground">{toAr(planPct)}٪</div>
+                <div className="mt-1.5 text-lg font-extrabold tabular-nums text-foreground">
+                  {toAr(planPct)}٪
+                </div>
                 <NdProgress pct={planPct} variant="gold" className="mt-2" />
               </div>
             )}
@@ -1361,10 +1475,14 @@ export function TeacherTrackDetail() {
               if (guardDiscardDayEdit()) setView("session");
             }}
           >
-            <i className={`ti ${readOnly ? "ti-eye" : allRecorded ? "ti-checks" : "ti-player-play"}`} />
+            <i
+              className={`ti ${readOnly ? "ti-eye" : allRecorded ? "ti-checks" : "ti-player-play"}`}
+            />
             <span>{ctaLabel}</span>
             {roster.length > 0 && (
-              <span className="tabular-nums">({toAr(recordedCount)}/{toAr(roster.length)})</span>
+              <span className="tabular-nums">
+                ({toAr(recordedCount)}/{toAr(roster.length)})
+              </span>
             )}
           </button>
 
@@ -1383,16 +1501,16 @@ export function TeacherTrackDetail() {
             </div>
           )}
 
-      {/* ── Tabs (sticky) ── */}
-      <div className="sticky top-0 z-20 -mx-1 my-4 bg-background/90 px-1 py-2 backdrop-blur [&_[role=tab]]:h-11 [&_[role=tab]]:flex-1 [&_[role=tablist]]:flex [&_[role=tablist]]:w-full">
-        <NdSegmented
-          options={TABS}
-          value={tab}
-          onChange={(v) => {
-            if (guardDiscardDayEdit()) setTab(v as TabKey);
-          }}
-        />
-      </div>
+          {/* ── Tabs (sticky) ── */}
+          <div className="sticky top-0 z-20 -mx-1 my-4 bg-background/90 px-1 py-2 backdrop-blur [&_[role=tab]]:h-11 [&_[role=tab]]:flex-1 [&_[role=tablist]]:flex [&_[role=tablist]]:w-full">
+            <NdSegmented
+              options={TABS}
+              value={tab}
+              onChange={(v) => {
+                if (guardDiscardDayEdit()) setTab(v as TabKey);
+              }}
+            />
+          </div>
         </>
       )}
 
@@ -1401,9 +1519,7 @@ export function TeacherTrackDetail() {
           icon="ti-users-group"
           title="المعلمون"
           headerExtra={
-            <span className="text-sm text-muted-foreground">
-              {track.teachers.length} معلم
-            </span>
+            <span className="text-sm text-muted-foreground">{track.teachers.length} معلم</span>
           }
         >
           {track.teachers.length === 0 ? (
@@ -1419,7 +1535,9 @@ export function TeacherTrackDetail() {
                 >
                   <NdAvatar name={getTeacherName(tc)} className="size-11 shrink-0" />
                   <div className="min-w-0">
-                    <div className="truncate text-base font-bold text-foreground">{getTeacherName(tc)}</div>
+                    <div className="truncate text-base font-bold text-foreground">
+                      {getTeacherName(tc)}
+                    </div>
                     <div className="text-xs text-muted-foreground">معلم المسار</div>
                   </div>
                 </div>
@@ -1444,7 +1562,9 @@ export function TeacherTrackDetail() {
                   >
                     <option value="">— اختر معلماً —</option>
                     {availableTeachers.map((t) => (
-                      <option key={t._id} value={t._id}>{t.name}</option>
+                      <option key={t._id} value={t._id}>
+                        {t.name}
+                      </option>
                     ))}
                   </select>
                   <button
@@ -1453,7 +1573,10 @@ export function TeacherTrackDetail() {
                     onClick={async () => {
                       if (!addTeacherId) return;
                       try {
-                        await addTeacherToTrack.mutateAsync({ id: track._id, teacherId: addTeacherId });
+                        await addTeacherToTrack.mutateAsync({
+                          id: track._id,
+                          teacherId: addTeacherId,
+                        });
                         setAddTeacherId("");
                         toast.success("تمت إضافة المعلم");
                       } catch (e) {
@@ -1461,9 +1584,16 @@ export function TeacherTrackDetail() {
                       }
                     }}
                   >
-                    {addTeacherToTrack.isPending
-                      ? <i className="ti ti-loader-2" style={{ animation: "spin 1s linear infinite" }} />
-                      : <><i className="ti ti-plus" /> إضافة</>}
+                    {addTeacherToTrack.isPending ? (
+                      <i
+                        className="ti ti-loader-2"
+                        style={{ animation: "spin 1s linear infinite" }}
+                      />
+                    ) : (
+                      <>
+                        <i className="ti ti-plus" /> إضافة
+                      </>
+                    )}
                   </button>
                 </div>
                 {availableTeachers.length === 0 && (
@@ -1483,26 +1613,42 @@ export function TeacherTrackDetail() {
             icon="ti-users"
             title="طلاب المسار"
             className="mb-4"
-            headerExtra={<span className="text-sm text-muted-foreground">{fmtDayLabel(effectiveDate)}</span>}
+            headerExtra={
+              <span className="text-sm text-muted-foreground">{fmtDayLabel(effectiveDate)}</span>
+            }
           >
             {roster.length === 0 ? (
-              <div className="p-6 text-center text-sm text-muted-foreground">لا يوجد طلاب مسجّلون بعد</div>
+              <div className="p-6 text-center text-sm text-muted-foreground">
+                لا يوجد طلاب مسجّلون بعد
+              </div>
             ) : (
               <ul className="flex flex-col divide-y divide-border">
                 {roster.map((s) => {
                   const saved = savedById[s._id];
                   const st = !saved
-                    ? { label: "لم يُسجَّل", text: "text-muted-foreground", dot: "border-2 border-border" }
+                    ? {
+                        label: "لم يُسجَّل",
+                        text: "text-muted-foreground",
+                        dot: "border-2 border-border",
+                      }
                     : saved.attendanceStatus === "غائب"
                       ? { label: "غائب", text: "text-danger", dot: "bg-danger" }
                       : saved.attendanceStatus === "مستأذن"
-                        ? { label: "مستأذن", text: "text-muted-foreground", dot: "bg-muted-foreground" }
+                        ? {
+                            label: "مستأذن",
+                            text: "text-muted-foreground",
+                            dot: "bg-muted-foreground",
+                          }
                         : { label: "سُجّل", text: "text-success", dot: "bg-success" };
                   return (
                     <li key={s._id} className="flex min-h-11 min-w-0 items-center gap-3 py-2">
                       <NdAvatar name={s.name} className="size-9 shrink-0" />
-                      <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{s.name}</span>
-                      <span className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-bold ${st.text}`}>
+                      <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">
+                        {s.name}
+                      </span>
+                      <span
+                        className={`inline-flex shrink-0 items-center gap-1.5 text-xs font-bold ${st.text}`}
+                      >
                         <span className={`size-2.5 rounded-full ${st.dot}`} />
                         {st.label}
                       </span>
@@ -1556,8 +1702,12 @@ export function TeacherTrackDetail() {
                     <i className="ti ti-arrow-right" /> رجوع
                   </button>
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-extrabold text-foreground">{fmtDayLabel(effectiveDate)}</div>
-                    <div className="hidden truncate text-xs text-muted-foreground sm:block">{track.title}</div>
+                    <div className="truncate text-sm font-extrabold text-foreground">
+                      {fmtDayLabel(effectiveDate)}
+                    </div>
+                    <div className="hidden truncate text-xs text-muted-foreground sm:block">
+                      {track.title}
+                    </div>
                   </div>
                   {roster.length > 0 && (
                     <span
@@ -1568,11 +1718,17 @@ export function TeacherTrackDetail() {
                   )}
                 </div>
                 {roster.length > 0 && (
-                  <NdProgress pct={recordedPct} variant={allRecorded ? "success" : "brand"} className="mt-2 hidden sm:block" />
+                  <NdProgress
+                    pct={recordedPct}
+                    variant={allRecorded ? "success" : "brand"}
+                    className="mt-2 hidden sm:block"
+                  />
                 )}
               </div>
               {dayBar && (
-                <div className="min-w-0 lg:flex-1 [&>div]:border-0 [&>div]:p-0 [&>div]:shadow-none">{dayBar}</div>
+                <div className="min-w-0 lg:flex-1 [&>div]:border-0 [&>div]:p-0 [&>div]:shadow-none">
+                  {dayBar}
+                </div>
               )}
             </div>
           </div>
@@ -1582,566 +1738,612 @@ export function TeacherTrackDetail() {
           {/* ── Session body: student list + selected student's panel ── */}
           {roster.length === 0 ? (
             <NdCard icon="ti-users" title="طلاب المسار">
-              <div className="p-6 text-center text-sm text-muted-foreground">لا يوجد طلاب مسجّلون بعد</div>
-            </NdCard>
-          ) : (() => {
-            const sel = roster.find((st) => st._id === sessionSelId) ?? roster[0];
-            const selIdx = roster.indexOf(sel);
-            const q = studentSearch.trim();
-            const listed = q ? roster.filter((st) => st.name.includes(q)) : roster;
-            const studentList = (
-              <div className="flex min-h-0 flex-col gap-2">
-                <div className="relative">
-                  <i className="ti ti-search pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-muted-foreground" />
-                  <input
-                    type="search"
-                    value={studentSearch}
-                    onChange={(ev) => setStudentSearch(ev.target.value)}
-                    placeholder="ابحث عن طالب"
-                    aria-label="ابحث عن طالب"
-                    className="h-11 w-full rounded-xl border border-border bg-surface-2 ps-9 pe-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                  />
-                </div>
-                <ul className="flex min-h-0 flex-col gap-1 overflow-y-auto">
-                  {listed.length === 0 && (
-                    <li className="p-4 text-center text-sm text-muted-foreground">لا نتائج</li>
-                  )}
-                  {listed.map((st) => {
-                    const ss = sessionStatusOf(st._id);
-                    const isSel = st._id === sel._id;
-                    return (
-                      <li key={st._id}>
-                        <button
-                          type="button"
-                          onClick={() => selectSessionStudent(st._id)}
-                          aria-current={isSel ? "true" : undefined}
-                          className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 text-start transition-colors ${isSel ? "bg-primary/10 ring-1 ring-primary" : "hover:bg-surface-2"}`}
-                        >
-                          <span
-                            className={`grid size-6 shrink-0 place-items-center rounded-full text-xs ${ss.chip}`}
-                            title={ss.label}
-                            aria-label={ss.label}
-                          >
-                            <i className={`ti ${ss.icon}`} />
-                          </span>
-                          <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">{st.name}</span>
-                          {overrides[st._id] && (
-                            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-gold-ink" title="تعديلات غير محفوظة">
-                              <span className="size-2 rounded-full bg-gold-500" />
-                              غير محفوظ
-                            </span>
-                          )}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+              <div className="p-6 text-center text-sm text-muted-foreground">
+                لا يوجد طلاب مسجّلون بعد
               </div>
-            );
-
-            // Per-student body — the same controls the old expandable row showed.
-            const name = sel.name;
-            const id = sel._id;
-            const e = evalFor(id);
-            // Absent and excused both mean "not present" — no grades, no ward.
-            const isAbsent = e.attendanceStatus !== "حاضر";
-            const isExcused = e.attendanceStatus === "مستأذن";
-            const hasSaved = !!savedById[id];
-            const isUnlocked = unlockedIds.has(id);
-            const controlsLocked = isFutureDay || (hasSaved && !isUnlocked);
-            const hasIndividualPlan = !!linkedPlan && planCoversStudent(linkedPlan, id);
-            const assignments = hasIndividualPlan ? assignmentsForStudent(id) : [];
-            const chipBase =
-              "inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border-2 px-2 text-sm font-extrabold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
-            const navBtn =
-              "inline-flex h-11 shrink-0 items-center justify-center gap-1 rounded-xl border border-border bg-surface-2 px-3 text-sm font-bold text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40";
-
-            return (
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-                {/* Desktop: student list column */}
-                <aside className="hidden lg:sticky lg:top-28 lg:flex lg:max-h-[calc(100vh-8rem)] lg:w-72 lg:shrink-0 lg:flex-col lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:p-3 lg:shadow-sm">
-                  <div className="mb-2 text-sm font-extrabold text-foreground">
-                    الطلاب ({toAr(recordedCount)}/{toAr(roster.length)})
+            </NdCard>
+          ) : (
+            (() => {
+              const sel = roster.find((st) => st._id === sessionSelId) ?? roster[0];
+              const selIdx = roster.indexOf(sel);
+              const q = studentSearch.trim();
+              const listed = q ? roster.filter((st) => st.name.includes(q)) : roster;
+              const studentList = (
+                <div className="flex min-h-0 flex-col gap-2">
+                  <div className="relative">
+                    <i className="ti ti-search pointer-events-none absolute inset-y-0 start-3 grid place-items-center text-muted-foreground" />
+                    <input
+                      type="search"
+                      value={studentSearch}
+                      onChange={(ev) => setStudentSearch(ev.target.value)}
+                      placeholder="ابحث عن طالب"
+                      aria-label="ابحث عن طالب"
+                      className="h-11 w-full rounded-xl border border-border bg-surface-2 ps-9 pe-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                    />
                   </div>
-                  {studentList}
-                </aside>
+                  <ul className="flex min-h-0 flex-col gap-1 overflow-y-auto">
+                    {listed.length === 0 && (
+                      <li className="p-4 text-center text-sm text-muted-foreground">لا نتائج</li>
+                    )}
+                    {listed.map((st) => {
+                      const ss = sessionStatusOf(st._id);
+                      const isSel = st._id === sel._id;
+                      return (
+                        <li key={st._id}>
+                          <button
+                            type="button"
+                            onClick={() => selectSessionStudent(st._id)}
+                            aria-current={isSel ? "true" : undefined}
+                            className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl px-2 py-1.5 text-start transition-colors ${isSel ? "bg-primary/10 ring-1 ring-primary" : "hover:bg-surface-2"}`}
+                          >
+                            <span
+                              className={`grid size-6 shrink-0 place-items-center rounded-full text-xs ${ss.chip}`}
+                              title={ss.label}
+                              aria-label={ss.label}
+                            >
+                              <i className={`ti ${ss.icon}`} />
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-sm font-bold text-foreground">
+                              {st.name}
+                            </span>
+                            {overrides[st._id] && (
+                              <span
+                                className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-gold-ink"
+                                title="تعديلات غير محفوظة"
+                              >
+                                <span className="size-2 rounded-full bg-gold-500" />
+                                غير محفوظ
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
 
-                <div className="min-w-0 flex-1">
-                  {/* Phone: open the list in a sheet */}
-                  <div className="mb-3 lg:hidden">
-                    <Sheet open={studentSheetOpen} onOpenChange={setStudentSheetOpen}>
-                      <SheetTrigger asChild>
+              // Per-student body — the same controls the old expandable row showed.
+              const name = sel.name;
+              const id = sel._id;
+              const e = evalFor(id);
+              // Absent and excused both mean "not present" — no grades, no ward.
+              const isAbsent = e.attendanceStatus !== "حاضر";
+              const isExcused = e.attendanceStatus === "مستأذن";
+              const hasSaved = !!savedById[id];
+              const isUnlocked = unlockedIds.has(id);
+              const controlsLocked = isFutureDay || (hasSaved && !isUnlocked);
+              const hasIndividualPlan = !!linkedPlan && planCoversStudent(linkedPlan, id);
+              const assignments = hasIndividualPlan ? assignmentsForStudent(id) : [];
+              const chipBase =
+                "inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border-2 px-2 text-sm font-extrabold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
+              const navBtn =
+                "inline-flex h-11 shrink-0 items-center justify-center gap-1 rounded-xl border border-border bg-surface-2 px-3 text-sm font-bold text-foreground transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-40";
+
+              return (
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+                  {/* Desktop: student list column */}
+                  <aside className="hidden lg:sticky lg:top-28 lg:flex lg:max-h-[calc(100vh-8rem)] lg:w-72 lg:shrink-0 lg:flex-col lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:p-3 lg:shadow-sm">
+                    <div className="mb-2 text-sm font-extrabold text-foreground">
+                      الطلاب ({toAr(recordedCount)}/{toAr(roster.length)})
+                    </div>
+                    {studentList}
+                  </aside>
+
+                  <div className="min-w-0 flex-1">
+                    {/* Phone: open the list in a sheet */}
+                    <div className="mb-3 lg:hidden">
+                      <Sheet open={studentSheetOpen} onOpenChange={setStudentSheetOpen}>
+                        <SheetTrigger asChild>
+                          <button
+                            type="button"
+                            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 text-sm font-bold text-foreground shadow-sm transition-colors hover:bg-surface-2"
+                          >
+                            <i className="ti ti-users" /> الطلاب ({toAr(recordedCount)}/
+                            {toAr(roster.length)})
+                          </button>
+                        </SheetTrigger>
+                        <SheetContent
+                          side="bottom"
+                          className="flex max-h-[85vh] flex-col rounded-t-2xl bg-card"
+                        >
+                          <SheetHeader>
+                            <SheetTitle>
+                              الطلاب ({toAr(recordedCount)}/{toAr(roster.length)})
+                            </SheetTitle>
+                          </SheetHeader>
+                          {studentList}
+                        </SheetContent>
+                      </Sheet>
+                    </div>
+
+                    {allRecorded && (
+                      <div className="mb-4 flex flex-col items-center gap-3 rounded-2xl border border-success/30 bg-success/10 p-5 text-center">
+                        <div className="grid size-12 place-items-center rounded-full bg-success-soft text-2xl text-success">
+                          <i className="ti ti-checks" />
+                        </div>
+                        <div className="text-base font-extrabold text-foreground">
+                          تم تسجيل جميع الطلاب لهذا اليوم
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          أحسنت! يمكنك مراجعة أي طالب أو العودة للنظرة العامة.
+                        </div>
                         <button
                           type="button"
-                          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-3 text-sm font-bold text-foreground shadow-sm transition-colors hover:bg-surface-2"
+                          className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
+                          onClick={() => setView("overview")}
                         >
-                          <i className="ti ti-users" /> الطلاب ({toAr(recordedCount)}/{toAr(roster.length)})
+                          <i className="ti ti-layout-dashboard" /> العودة للنظرة العامة
                         </button>
-                      </SheetTrigger>
-                      <SheetContent side="bottom" className="flex max-h-[85vh] flex-col rounded-t-2xl bg-card">
-                        <SheetHeader>
-                          <SheetTitle>الطلاب ({toAr(recordedCount)}/{toAr(roster.length)})</SheetTitle>
-                        </SheetHeader>
-                        {studentList}
-                      </SheetContent>
-                    </Sheet>
-                  </div>
-
-                  {allRecorded && (
-                    <div className="mb-4 flex flex-col items-center gap-3 rounded-2xl border border-success/30 bg-success/10 p-5 text-center">
-                      <div className="grid size-12 place-items-center rounded-full bg-success-soft text-2xl text-success">
-                        <i className="ti ti-checks" />
                       </div>
-                      <div className="text-base font-extrabold text-foreground">تم تسجيل جميع الطلاب لهذا اليوم</div>
-                      <div className="text-sm text-muted-foreground">أحسنت! يمكنك مراجعة أي طالب أو العودة للنظرة العامة.</div>
-                      <button
-                        type="button"
-                        className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
-                        onClick={() => setView("overview")}
-                      >
-                        <i className="ti ti-layout-dashboard" /> العودة للنظرة العامة
-                      </button>
-                    </div>
-                  )}
+                    )}
 
-                  <div className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
-                    {/* Name + status header */}
-                    <div className="mb-3 flex min-w-0 items-center gap-3">
-                      <NdAvatar name={name} className="size-11 shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-base font-extrabold text-foreground">{name}</div>
-                        <div className="truncate text-xs text-muted-foreground">
-                          {hasSaved
-                            ? `${e.attendanceStatus} — ${toAr(totalOf(e, rubric))}/${toAr(rubricTotalMax)}${isUnlocked ? " (وضع التعديل)" : ""}`
-                            : "لم يُسجَّل لهذا اليوم بعد"}
-                        </div>
-                      </div>
-                      <span className="shrink-0 text-xs font-bold text-muted-foreground tabular-nums">
-                        {toAr(selIdx + 1)}/{toAr(roster.length)}
-                      </span>
-                    </div>
-
-                    {/* Today's portion */}
-                          {openPlan ? (
-                            <div style={{ fontSize: 11, color: "var(--text3)", marginBottom: 10 }}>
-                              {openTypes.length > 0 && hasIndividualPlan
-                                ? <><i className="ti ti-pencil" style={{ marginLeft: 4 }} />خطة بدون مقطع محدد — سجّل ما حفظه الطالب اليوم ({openTypes.join("، ")})</>
-                                : "لا يوجد ورد لهذا اليوم"}
-                            </div>
-                          ) : assignments.length > 0 ? (
-                            assignments.map((assignment) => {
-                              const reversed = reversedForStudent(id, assignment.type);
-                              const a = orientSlice(assignment, reversed);
-                              return (
-                                <div
-                                  key={assignment.type}
-                                  className="assignment-banner"
-                                  style={{ marginBottom: 10 }}
-                                >
-                                  <div className="assignment-icon">
-                                    <i className="ti ti-book-2" />
-                                  </div>
-                                  <div className="assignment-body">
-                                    <div className="assignment-label">
-                                      <i className="ti ti-clipboard-text" /> الورد المقرر
-                                      {assignments.length > 1 && (
-                                        <span style={{ marginRight: 6 }}>
-                                          <Badge
-                                            tone={assignment.type === "حفظ" ? "green" : "gold"}
-                                          >
-                                            {assignment.type}
-                                          </Badge>
-                                        </span>
-                                      )}
-                                      {reversed && (
-                                        <span style={{ fontWeight: 400, color: "var(--text3)" }}>
-                                          {" "}
-                                          · بالعكس
-                                        </span>
-                                      )}
-                                    </div>
-                                    <div className="assignment-range">
-                                      <span>
-                                        {surahName(a.surahStart)} : {toAr(a.ayahStart)}
-                                      </span>
-                                      <i className="ti ti-arrow-left assignment-arrow" />
-                                      <span>
-                                        {surahName(a.surahEnd)} : {toAr(a.ayahEnd)}
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <div className="assignment-meta">
-                                    <span className="assignment-pill">
-                                      <i className="ti ti-file-text" />
-                                      {a.pageEnd !== a.pageStart
-                                        ? `من صفحة ${toAr(a.pageStart)} إلى صفحة ${toAr(a.pageEnd)}`
-                                        : `صفحة ${toAr(a.pageStart)}`}
-                                    </span>
-                                    <span className="assignment-pill">
-                                      <i className="ti ti-bookmark" />
-                                      الجزء {toAr(assignment.juz)}
-                                    </span>
-                                  </div>
-                                </div>
-                              );
-                            })
-                          ) : (
-                            <div style={{ fontSize: 11, color: "var(--text3)", marginBottom: 10 }}>
-                              لا يوجد جزء مخصص لهذا اليوم
-                            </div>
-                          )}
-
-                          {hasSaved && !isUnlocked && !isFutureDay && (
-                            <Alert tone="success" icon="ti-lock" style={{ marginBottom: 10 }}>
-                              تم تسجيل حضور وتقييم {name} لهذا اليوم. اضغط "تعديل" لتصحيح البيانات.
-                            </Alert>
-                          )}
-
-                    {/* Attendance — same setter as before, as 3 big chips */}
-                    <div className="mb-3 flex gap-2" role="group" aria-label="الحضور">
-                      <button
-                        type="button"
-                        disabled={controlsLocked}
-                        aria-pressed={!isAbsent}
-                        className={`${chipBase} ${!isAbsent ? "border-success bg-success-soft text-success" : "border-border bg-surface-2 text-foreground hover:border-success"}`}
-                        onClick={() => setAttendance(id, "حاضر")}
-                      >
-                        <i className="ti ti-check" /> حاضر
-                      </button>
-                      <button
-                        type="button"
-                        disabled={controlsLocked}
-                        aria-pressed={isAbsent && !isExcused}
-                        className={`${chipBase} ${isAbsent && !isExcused ? "border-danger bg-danger-soft text-danger" : "border-border bg-surface-2 text-foreground hover:border-danger"}`}
-                        onClick={() => setAttendance(id, "غائب")}
-                      >
-                        <i className="ti ti-x" /> غائب
-                      </button>
-                      <button
-                        type="button"
-                        disabled={controlsLocked}
-                        aria-pressed={isExcused}
-                        className={`${chipBase} ${isExcused ? "border-muted-foreground bg-muted text-foreground" : "border-border bg-surface-2 text-foreground hover:border-muted-foreground"}`}
-                        onClick={() => setAttendance(id, "مستأذن")}
-                      >
-                        <i className="ti ti-user-exclamation" /> مستأذن
-                      </button>
-                    </div>
-
-                          {openPlan && !isAbsent && hasIndividualPlan &&
-                            openTypes.map((t) => (
-                              <OpenWardPicker
-                                key={t}
-                                type={t}
-                                showType={openTypes.length > 1}
-                                value={openWardFor(id, t)}
-                                suggestedFrom={suggestedFromFor(id, t)}
-                                disabled={controlsLocked}
-                                SurahAyah={CompactSurahAyah}
-                                onChange={(v) => setOpenWardEdits((prev) => ({ ...prev, [`${id}::${t}`]: v }))}
-                                direction={wardDirectionFor(id, t, true) ?? "forward"}
-                                onDirectionChange={(d) => setWardDirEdits((prev) => ({ ...prev, [`${id}::${t}`]: d }))}
-                              />
-                            ))}
-
-                          {!openPlan && !isAbsent &&
-                            assignments.map((assignment) => {
-                              // "وصل إلى" and the leftover are both measured in the plan's
-                              // own direction: a reverse day is worked from its high end
-                              // down, so it's complete once the student reaches its low end.
-                              const reversedHere = reversedForStudent(id, assignment.type);
-                              const actualPoint = completedPointFor(id, assignment);
-                              const delta = dayDeltaAyahs(assignment, reversedHere, actualPoint);
-                              const isFull = delta === 0;
-                              return (
-                                <div
-                                  key={assignment.type}
-                                  style={{
-                                    border: "1px dashed var(--border)",
-                                    borderRadius: 10,
-                                    padding: "10px 12px",
-                                    marginBottom: 10,
-                                  }}
-                                >
-                                  <label
-                                    style={{
-                                      fontSize: 11,
-                                      fontWeight: 700,
-                                      color: "var(--text2)",
-                                      display: "block",
-                                      marginBottom: 6,
-                                    }}
-                                  >
-                                    <i
-                                      className="ti ti-bookmark"
-                                      style={{ marginLeft: 4, color: "var(--green)" }}
-                                    />{" "}
-                                    الورد الفعلي — السورة والآية التي وصل إليها الطالب
-                                    {assignments.length > 1 && (
-                                      <span style={{ marginRight: 6 }}>
-                                        <Badge tone={assignment.type === "حفظ" ? "green" : "gold"}>
-                                          {assignment.type}
-                                        </Badge>
-                                      </span>
-                                    )}
-                                  </label>
-                                  <div
-                                    style={{
-                                      display: "flex",
-                                      alignItems: "center",
-                                      gap: 8,
-                                      flexWrap: "wrap",
-                                    }}
-                                  >
-                                    <CompactSurahAyah
-                                      value={actualPoint}
-                                      disabled={controlsLocked}
-                                      bounds={reachedBounds(assignment, id)}
-                                      onChange={(v) =>
-                                        setCompletedPoint(
-                                          id,
-                                          assignment.type,
-                                          clampReached(v, assignment, id),
-                                        )
-                                      }
-                                    />
-                                    <span style={{ fontSize: 11, color: "var(--text3)" }}>
-                                      {reversedHere ? (
-                                        <>
-                                          من {surahName(assignment.surahEnd)} :{" "}
-                                          {toAr(assignment.ayahEnd)} إلى{" "}
-                                          {surahName(assignment.surahStart)} :{" "}
-                                          {toAr(assignment.ayahStart)}
-                                        </>
-                                      ) : (
-                                        <>
-                                          من {surahName(assignment.surahStart)} :{" "}
-                                          {toAr(assignment.ayahStart)} إلى{" "}
-                                          {surahName(assignment.surahEnd)} :{" "}
-                                          {toAr(assignment.ayahEnd)}
-                                        </>
-                                      )}
-                                    </span>
-                                    {!isFull && !controlsLocked && (
-                                      <button
-                                        type="button"
-                                        className="topbar-btn btn-ghost"
-                                        style={{ fontSize: 11, padding: "4px 10px" }}
-                                        onClick={() =>
-                                          setCompletedPoint(
-                                            id,
-                                            assignment.type,
-                                            dayFinishPoint(assignment, reversedHere),
-                                          )
-                                        }
-                                      >
-                                        الورد كامل
-                                      </button>
-                                    )}
-                                  </div>
-                                  <div
-                                    style={{
-                                      fontSize: 11,
-                                      marginTop: 6,
-                                      color: isFull || delta > 0 ? "var(--green)" : "#b45309",
-                                    }}
-                                  >
-                                    {isFull ? (
-                                      <>
-                                        <i className="ti ti-check" style={{ marginLeft: 3 }} />
-                                        سيُسجَّل كمكتمل
-                                      </>
-                                    ) : delta > 0 ? (
-                                      <>
-                                        <i className="ti ti-arrow-down" style={{ marginLeft: 3 }} />
-                                        سمّع {toAr(delta)} آية إضافية — سيتم خصمها من باقي أيام خطته
-                                      </>
-                                    ) : (
-                                      <>
-                                        <i
-                                          className="ti ti-arrow-forward-up"
-                                          style={{ marginLeft: 3 }}
-                                        />
-                                        سيتم تعويض {toAr(-delta)} آية في باقي أيام خطته
-                                      </>
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })}
-
-                    {/* Scores — same ScoreInput fields, in a grid */}
-                    <div className="mb-3 rounded-xl border border-border bg-surface-2 p-3">
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        {rubric.map((cat) => (
-                          <div key={cat.key} className="flex min-w-0 items-center justify-between gap-2">
-                            <span className="min-w-0 truncate text-sm font-bold text-foreground">{cat.label}</span>
-                            <ScoreInput
-                              value={isAbsent ? 0 : (e.scores[cat.key] ?? 0)}
-                              max={cat.max}
-                              label={cat.label}
-                              disabled={isAbsent || controlsLocked}
-                              onChange={(n) => setScore(id, cat.key, n)}
-                            />
+                    <div className="rounded-2xl border border-border bg-card p-3 shadow-sm sm:p-4">
+                      {/* Name + status header */}
+                      <div className="mb-3 flex min-w-0 items-center gap-3">
+                        <NdAvatar name={name} className="size-11 shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-base font-extrabold text-foreground">
+                            {name}
                           </div>
-                        ))}
-                      </div>
-                      <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
-                        <span className="text-sm font-bold text-muted-foreground">المجموع</span>
-                        <span className={`text-base font-extrabold tabular-nums ${totalOf(e, rubric) === 0 ? "text-muted-foreground" : "text-success"}`}>
-                          {toAr(totalOf(e, rubric))}/{toAr(rubricTotalMax)}
+                          <div className="truncate text-xs text-muted-foreground">
+                            {hasSaved
+                              ? `${e.attendanceStatus} — ${toAr(totalOf(e, rubric))}/${toAr(rubricTotalMax)}${isUnlocked ? " (وضع التعديل)" : ""}`
+                              : "لم يُسجَّل لهذا اليوم بعد"}
+                          </div>
+                        </div>
+                        <span className="shrink-0 text-xs font-bold text-muted-foreground tabular-nums">
+                          {toAr(selIdx + 1)}/{toAr(roster.length)}
                         </span>
                       </div>
-                    </div>
 
-                    {/* Individual plan / ward log expanders */}
-                    <div className="flex flex-col items-start gap-2">
-                          {hasIndividualPlan && (
-                            <button
-                              type="button"
-                              className="topbar-btn btn-ghost"
-                              style={{ fontSize: 11, padding: "5px 10px", marginBottom: 4 }}
-                              onClick={(ev) => {
-                                ev.stopPropagation();
-                                togglePlanPanel(id);
-                              }}
-                            >
-                              {planPanelStudentId === id ? (
-                                <>
-                                  <i className="ti ti-chevron-up" /> {openPlan ? "إخفاء سجل الورد" : "إخفاء الخطة الفردية"}
-                                </>
-                              ) : openPlan ? (
-                                <>
-                                  <i className="ti ti-notebook" /> سجل ورد الطالب
-                                </>
-                              ) : progressByStudentId[id]?.progressIsPersisted ? (
-                                <>
-                                  <i className="ti ti-list-details" /> عرض الخطة الفردية
-                                </>
-                              ) : (
-                                <>
-                                  <i className="ti ti-plus" /> أنشئ خطة فردية
-                                </>
-                              )}
-                            </button>
-                          )}
-
-                          {hasIndividualPlan && linkedPlan && planPanelStudentId === id && (
-                            openPlan
-                              ? <OpenWardLog planId={linkedPlan._id} studentId={id} />
-                              : linkedPlan.segments.length > 1
-                              ? linkedPlan.segments.map((seg) => (
-                                <IndividualPlanPanel
-                                  key={seg.type}
-                                  planId={linkedPlan._id}
-                                  studentId={id}
-                                  studentName={name}
-                                  basePlan={linkedPlan}
-                                  type={seg.type}
-                                />
-                              ))
-                              : (
-                                <IndividualPlanPanel
-                                  planId={linkedPlan._id}
-                                  studentId={id}
-                                  studentName={name}
-                                  basePlan={linkedPlan}
-                                />
+                      {/* Today's portion */}
+                      {openPlan ? (
+                        <div style={{ fontSize: 11, color: "var(--text3)", marginBottom: 10 }}>
+                          {openTypes.length > 0 && hasIndividualPlan ? (
+                            <>
+                              <i className="ti ti-pencil" style={{ marginLeft: 4 }} />
+                              خطة بدون مقطع محدد — سجّل ما حفظه الطالب اليوم ({openTypes.join("، ")}
                               )
+                            </>
+                          ) : (
+                            "لا يوجد ورد لهذا اليوم"
                           )}
+                        </div>
+                      ) : assignments.length > 0 ? (
+                        assignments.map((assignment) => {
+                          const reversed = reversedForStudent(id, assignment.type);
+                          const a = orientSlice(assignment, reversed);
+                          return (
+                            <div
+                              key={assignment.type}
+                              className="assignment-banner"
+                              style={{ marginBottom: 10 }}
+                            >
+                              <div className="assignment-icon">
+                                <i className="ti ti-book-2" />
+                              </div>
+                              <div className="assignment-body">
+                                <div className="assignment-label">
+                                  <i className="ti ti-clipboard-text" /> الورد المقرر
+                                  {assignments.length > 1 && (
+                                    <span style={{ marginRight: 6 }}>
+                                      <Badge tone={assignment.type === "حفظ" ? "green" : "gold"}>
+                                        {assignment.type}
+                                      </Badge>
+                                    </span>
+                                  )}
+                                  {reversed && (
+                                    <span style={{ fontWeight: 400, color: "var(--text3)" }}>
+                                      {" "}
+                                      · بالعكس
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="assignment-range">
+                                  <span>
+                                    {surahName(a.surahStart)} : {toAr(a.ayahStart)}
+                                  </span>
+                                  <i className="ti ti-arrow-left assignment-arrow" />
+                                  <span>
+                                    {surahName(a.surahEnd)} : {toAr(a.ayahEnd)}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="assignment-meta">
+                                <span className="assignment-pill">
+                                  <i className="ti ti-file-text" />
+                                  {a.pageEnd !== a.pageStart
+                                    ? `من صفحة ${toAr(a.pageStart)} إلى صفحة ${toAr(a.pageEnd)}`
+                                    : `صفحة ${toAr(a.pageStart)}`}
+                                </span>
+                                <span className="assignment-pill">
+                                  <i className="ti ti-bookmark" />
+                                  الجزء {toAr(assignment.juz)}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })
+                      ) : (
+                        <div style={{ fontSize: 11, color: "var(--text3)", marginBottom: 10 }}>
+                          لا يوجد جزء مخصص لهذا اليوم
+                        </div>
+                      )}
 
-                          {!hasIndividualPlan && (
-                            <button
-                              type="button"
-                              className="topbar-btn btn-ghost"
+                      {hasSaved && !isUnlocked && !isFutureDay && (
+                        <Alert tone="success" icon="ti-lock" style={{ marginBottom: 10 }}>
+                          تم تسجيل حضور وتقييم {name} لهذا اليوم. اضغط "تعديل" لتصحيح البيانات.
+                        </Alert>
+                      )}
+
+                      {/* Attendance — same setter as before, as 3 big chips */}
+                      <div className="mb-3 flex gap-2" role="group" aria-label="الحضور">
+                        <button
+                          type="button"
+                          disabled={controlsLocked}
+                          aria-pressed={!isAbsent}
+                          className={`${chipBase} ${!isAbsent ? "border-success bg-success-soft text-success" : "border-border bg-surface-2 text-foreground hover:border-success"}`}
+                          onClick={() => setAttendance(id, "حاضر")}
+                        >
+                          <i className="ti ti-check" /> حاضر
+                        </button>
+                        <button
+                          type="button"
+                          disabled={controlsLocked}
+                          aria-pressed={isAbsent && !isExcused}
+                          className={`${chipBase} ${isAbsent && !isExcused ? "border-danger bg-danger-soft text-danger" : "border-border bg-surface-2 text-foreground hover:border-danger"}`}
+                          onClick={() => setAttendance(id, "غائب")}
+                        >
+                          <i className="ti ti-x" /> غائب
+                        </button>
+                        <button
+                          type="button"
+                          disabled={controlsLocked}
+                          aria-pressed={isExcused}
+                          className={`${chipBase} ${isExcused ? "border-muted-foreground bg-muted text-foreground" : "border-border bg-surface-2 text-foreground hover:border-muted-foreground"}`}
+                          onClick={() => setAttendance(id, "مستأذن")}
+                        >
+                          <i className="ti ti-user-exclamation" /> مستأذن
+                        </button>
+                      </div>
+
+                      {openPlan &&
+                        !isAbsent &&
+                        hasIndividualPlan &&
+                        openTypes.map((t) => (
+                          <OpenWardPicker
+                            key={t}
+                            type={t}
+                            showType={openTypes.length > 1}
+                            value={openWardFor(id, t)}
+                            suggestedFrom={suggestedFromFor(id, t)}
+                            disabled={controlsLocked}
+                            SurahAyah={CompactSurahAyah}
+                            onChange={(v) =>
+                              setOpenWardEdits((prev) => ({ ...prev, [`${id}::${t}`]: v }))
+                            }
+                            direction={wardDirectionFor(id, t, true) ?? "forward"}
+                            onDirectionChange={(d) =>
+                              setWardDirEdits((prev) => ({ ...prev, [`${id}::${t}`]: d }))
+                            }
+                          />
+                        ))}
+
+                      {!openPlan &&
+                        !isAbsent &&
+                        assignments.map((assignment) => {
+                          // "وصل إلى" and the leftover are both measured in the plan's
+                          // own direction: a reverse day is worked from its high end
+                          // down, so it's complete once the student reaches its low end.
+                          const reversedHere = reversedForStudent(id, assignment.type);
+                          const actualPoint = completedPointFor(id, assignment);
+                          const delta = dayDeltaAyahs(assignment, reversedHere, actualPoint);
+                          const isFull = delta === 0;
+                          return (
+                            <div
+                              key={assignment.type}
                               style={{
-                                fontSize: 11,
-                                padding: "5px 10px",
-                                marginBottom: 4,
-                                color: "var(--green)",
-                                borderColor: "rgba(26,92,42,0.25)",
-                              }}
-                              onClick={(ev) => {
-                                ev.stopPropagation();
-                                createPlanForStudent(id);
+                                border: "1px dashed var(--border)",
+                                borderRadius: 10,
+                                padding: "10px 12px",
+                                marginBottom: 10,
                               }}
                             >
-                              <i className="ti ti-plus" /> أضف خطة للمسار
-                            </button>
-                          )}
-                    </div>
-                  </div>
+                              <label
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  color: "var(--text2)",
+                                  display: "block",
+                                  marginBottom: 6,
+                                }}
+                              >
+                                <i
+                                  className="ti ti-bookmark"
+                                  style={{ marginLeft: 4, color: "var(--green)" }}
+                                />{" "}
+                                الورد الفعلي — السورة والآية التي وصل إليها الطالب
+                                {assignments.length > 1 && (
+                                  <span style={{ marginRight: 6 }}>
+                                    <Badge tone={assignment.type === "حفظ" ? "green" : "gold"}>
+                                      {assignment.type}
+                                    </Badge>
+                                  </span>
+                                )}
+                              </label>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 8,
+                                  flexWrap: "wrap",
+                                }}
+                              >
+                                <CompactSurahAyah
+                                  value={actualPoint}
+                                  disabled={controlsLocked}
+                                  bounds={reachedBounds(assignment, id)}
+                                  onChange={(v) =>
+                                    setCompletedPoint(
+                                      id,
+                                      assignment.type,
+                                      clampReached(v, assignment, id),
+                                    )
+                                  }
+                                />
+                                <span style={{ fontSize: 11, color: "var(--text3)" }}>
+                                  {reversedHere ? (
+                                    <>
+                                      من {surahName(assignment.surahEnd)} :{" "}
+                                      {toAr(assignment.ayahEnd)} إلى{" "}
+                                      {surahName(assignment.surahStart)} :{" "}
+                                      {toAr(assignment.ayahStart)}
+                                    </>
+                                  ) : (
+                                    <>
+                                      من {surahName(assignment.surahStart)} :{" "}
+                                      {toAr(assignment.ayahStart)} إلى{" "}
+                                      {surahName(assignment.surahEnd)} : {toAr(assignment.ayahEnd)}
+                                    </>
+                                  )}
+                                </span>
+                                {!isFull && !controlsLocked && (
+                                  <button
+                                    type="button"
+                                    className="topbar-btn btn-ghost"
+                                    style={{ fontSize: 11, padding: "4px 10px" }}
+                                    onClick={() =>
+                                      setCompletedPoint(
+                                        id,
+                                        assignment.type,
+                                        dayFinishPoint(assignment, reversedHere),
+                                      )
+                                    }
+                                  >
+                                    الورد كامل
+                                  </button>
+                                )}
+                              </div>
+                              <div
+                                style={{
+                                  fontSize: 11,
+                                  marginTop: 6,
+                                  color: isFull || delta > 0 ? "var(--green)" : "#b45309",
+                                }}
+                              >
+                                {isFull ? (
+                                  <>
+                                    <i className="ti ti-check" style={{ marginLeft: 3 }} />
+                                    سيُسجَّل كمكتمل
+                                  </>
+                                ) : delta > 0 ? (
+                                  <>
+                                    <i className="ti ti-arrow-down" style={{ marginLeft: 3 }} />
+                                    سمّع {toAr(delta)} آية إضافية — سيتم خصمها من باقي أيام خطته
+                                  </>
+                                ) : (
+                                  <>
+                                    <i
+                                      className="ti ti-arrow-forward-up"
+                                      style={{ marginLeft: 3 }}
+                                    />
+                                    سيتم تعويض {toAr(-delta)} آية في باقي أيام خطته
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
 
-                  {/* Sticky bottom action bar */}
-                  <div className="sticky bottom-0 z-20 -mx-1 mt-4 bg-background/90 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
-                    <div className="flex items-center gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm">
-                      <button
-                        type="button"
-                        className={navBtn}
-                        disabled={selIdx <= 0}
-                        onClick={() => selectSessionStudent(roster[selIdx - 1]._id)}
-                      >
-                        <i className="ti ti-chevron-right" /> السابق
-                      </button>
-                      <div className="min-w-0 flex-1">
-                        {isFutureDay ? (
-                          <button
-                            type="button"
-                            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-2 px-2 text-sm font-bold text-muted-foreground"
-                            disabled
+                      {/* Scores — same ScoreInput fields, in a grid */}
+                      <div className="mb-3 rounded-xl border border-border bg-surface-2 p-3">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          {rubric.map((cat) => (
+                            <div
+                              key={cat.key}
+                              className="flex min-w-0 items-center justify-between gap-2"
+                            >
+                              <span className="min-w-0 truncate text-sm font-bold text-foreground">
+                                {cat.label}
+                              </span>
+                              <ScoreInput
+                                value={isAbsent ? 0 : (e.scores[cat.key] ?? 0)}
+                                max={cat.max}
+                                label={cat.label}
+                                disabled={isAbsent || controlsLocked}
+                                onChange={(n) => setScore(id, cat.key, n)}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                        <div className="mt-3 flex items-center justify-between border-t border-border pt-2">
+                          <span className="text-sm font-bold text-muted-foreground">المجموع</span>
+                          <span
+                            className={`text-base font-extrabold tabular-nums ${totalOf(e, rubric) === 0 ? "text-muted-foreground" : "text-success"}`}
                           >
-                            <i className="ti ti-clock" /> <span className="truncate">اليوم لم يحن بعد</span>
-                          </button>
-                        ) : hasSaved && !isUnlocked ? (
+                            {toAr(totalOf(e, rubric))}/{toAr(rubricTotalMax)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Individual plan / ward log expanders */}
+                      <div className="flex flex-col items-start gap-2">
+                        {hasIndividualPlan && (
                           <button
                             type="button"
-                            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-2 px-2 text-sm font-bold text-foreground transition-colors hover:bg-muted"
-                            onClick={() => unlockStudent(id)}
-                          >
-                            <i className="ti ti-edit" /> <span className="truncate">تعديل</span>
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-2 text-sm font-extrabold text-primary-foreground transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-50"
-                            onClick={() => {
-                              setAdvanceAfter({ id, at: Date.now() });
-                              saveStudent(id, name);
+                            className="topbar-btn btn-ghost"
+                            style={{ fontSize: 11, padding: "5px 10px", marginBottom: 4 }}
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              togglePlanPanel(id);
                             }}
-                            disabled={bulkEvaluate.isPending || noActivePlan}
-                            title={noActivePlan ? "أضف خطة أولاً لتفعيل الحفظ" : undefined}
                           >
-                            {bulkEvaluate.isPending && lastSavedId === id ? (
+                            {planPanelStudentId === id ? (
                               <>
-                                <i className="ti ti-loader-2" style={{ animation: "spin 1s linear infinite" }} />{" "}
-                                <span className="truncate">جارٍ الحفظ...</span>
+                                <i className="ti ti-chevron-up" />{" "}
+                                {openPlan ? "إخفاء سجل الورد" : "إخفاء الخطة الفردية"}
                               </>
-                            ) : isUnlocked ? (
+                            ) : openPlan ? (
                               <>
-                                <i className="ti ti-device-floppy" /> <span className="truncate">حفظ التعديلات والتالي</span>
+                                <i className="ti ti-notebook" /> سجل ورد الطالب
+                              </>
+                            ) : progressByStudentId[id]?.progressIsPersisted ? (
+                              <>
+                                <i className="ti ti-list-details" /> عرض الخطة الفردية
                               </>
                             ) : (
                               <>
-                                <i className="ti ti-device-floppy" /> <span className="truncate">حفظ والتالي</span>
+                                <i className="ti ti-plus" /> أنشئ خطة فردية
                               </>
                             )}
                           </button>
                         )}
+
+                        {hasIndividualPlan &&
+                          linkedPlan &&
+                          planPanelStudentId === id &&
+                          (openPlan ? (
+                            <OpenWardLog planId={linkedPlan._id} studentId={id} />
+                          ) : linkedPlan.segments.length > 1 ? (
+                            linkedPlan.segments.map((seg) => (
+                              <IndividualPlanPanel
+                                key={seg.type}
+                                planId={linkedPlan._id}
+                                studentId={id}
+                                studentName={name}
+                                basePlan={linkedPlan}
+                                type={seg.type}
+                              />
+                            ))
+                          ) : (
+                            <IndividualPlanPanel
+                              planId={linkedPlan._id}
+                              studentId={id}
+                              studentName={name}
+                              basePlan={linkedPlan}
+                            />
+                          ))}
+
+                        {!hasIndividualPlan && (
+                          <button
+                            type="button"
+                            className="topbar-btn btn-ghost"
+                            style={{
+                              fontSize: 11,
+                              padding: "5px 10px",
+                              marginBottom: 4,
+                              color: "var(--green)",
+                              borderColor: "rgba(26,92,42,0.25)",
+                            }}
+                            onClick={(ev) => {
+                              ev.stopPropagation();
+                              createPlanForStudent(id);
+                            }}
+                          >
+                            <i className="ti ti-plus" /> أضف خطة للمسار
+                          </button>
+                        )}
                       </div>
-                      <button
-                        type="button"
-                        className={navBtn}
-                        disabled={selIdx >= roster.length - 1}
-                        onClick={() => selectSessionStudent(roster[selIdx + 1]._id)}
-                      >
-                        التالي <i className="ti ti-chevron-left" />
-                      </button>
+                    </div>
+
+                    {/* Sticky bottom action bar */}
+                    <div className="sticky bottom-0 z-20 -mx-1 mt-4 bg-background/90 px-1 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
+                      <div className="flex items-center gap-2 rounded-2xl border border-border bg-card p-2 shadow-sm">
+                        <button
+                          type="button"
+                          className={navBtn}
+                          disabled={selIdx <= 0}
+                          onClick={() => selectSessionStudent(roster[selIdx - 1]._id)}
+                        >
+                          <i className="ti ti-chevron-right" /> السابق
+                        </button>
+                        <div className="min-w-0 flex-1">
+                          {isFutureDay ? (
+                            <button
+                              type="button"
+                              className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-2 px-2 text-sm font-bold text-muted-foreground"
+                              disabled
+                            >
+                              <i className="ti ti-clock" />{" "}
+                              <span className="truncate">اليوم لم يحن بعد</span>
+                            </button>
+                          ) : hasSaved && !isUnlocked ? (
+                            <button
+                              type="button"
+                              className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-2 px-2 text-sm font-bold text-foreground transition-colors hover:bg-muted"
+                              onClick={() => unlockStudent(id)}
+                            >
+                              <i className="ti ti-edit" /> <span className="truncate">تعديل</span>
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-2 text-sm font-extrabold text-primary-foreground transition-opacity hover:opacity-90 disabled:pointer-events-none disabled:opacity-50"
+                              onClick={() => {
+                                setAdvanceAfter({ id, at: Date.now() });
+                                saveStudent(id, name);
+                              }}
+                              disabled={bulkEvaluate.isPending || noActivePlan}
+                              title={noActivePlan ? "أضف خطة أولاً لتفعيل الحفظ" : undefined}
+                            >
+                              {bulkEvaluate.isPending && lastSavedId === id ? (
+                                <>
+                                  <i
+                                    className="ti ti-loader-2"
+                                    style={{ animation: "spin 1s linear infinite" }}
+                                  />{" "}
+                                  <span className="truncate">جارٍ الحفظ...</span>
+                                </>
+                              ) : isUnlocked ? (
+                                <>
+                                  <i className="ti ti-device-floppy" />{" "}
+                                  <span className="truncate">حفظ التعديلات والتالي</span>
+                                </>
+                              ) : (
+                                <>
+                                  <i className="ti ti-device-floppy" />{" "}
+                                  <span className="truncate">حفظ والتالي</span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          className={navBtn}
+                          disabled={selIdx >= roster.length - 1}
+                          onClick={() => selectSessionStudent(roster[selIdx + 1]._id)}
+                        >
+                          التالي <i className="ti ti-chevron-left" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            );
-          })()}
+              );
+            })()
+          )}
         </>
       )}
 
@@ -2181,7 +2383,8 @@ export function TeacherTrackDetail() {
                 style={{
                   borderRadius: 10,
                   padding: "10px 12px",
-                  background: linkedPlan.todayAssignments.length > 0 ? "var(--green-pale)" : "var(--cream)",
+                  background:
+                    linkedPlan.todayAssignments.length > 0 ? "var(--green-pale)" : "var(--cream)",
                   marginBottom: 14,
                 }}
               >
@@ -2200,9 +2403,19 @@ export function TeacherTrackDetail() {
                   linkedPlan.todayAssignments.map((entry, idx) => {
                     if (!isSlice(entry)) {
                       return (
-                        <div key={idx} style={{ fontSize: 12, color: "var(--text)", fontWeight: 600, marginTop: idx > 0 ? 4 : 0 }}>
+                        <div
+                          key={idx}
+                          style={{
+                            fontSize: 12,
+                            color: "var(--text)",
+                            fontWeight: 600,
+                            marginTop: idx > 0 ? 4 : 0,
+                          }}
+                        >
                           {linkedPlan.todayAssignments.length > 1 && (
-                            <span style={{ fontWeight: 400, color: "var(--text2)" }}>{entry.type} · </span>
+                            <span style={{ fontWeight: 400, color: "var(--text2)" }}>
+                              {entry.type} ·{" "}
+                            </span>
                           )}
                           ورد حر — يُسجَّل في الحلقة
                         </div>
@@ -2210,9 +2423,19 @@ export function TeacherTrackDetail() {
                     }
                     const a = orientSlice(entry, segmentReversed(linkedPlan, entry.type));
                     return (
-                      <div key={idx} style={{ fontSize: 12, color: "var(--text)", fontWeight: 600, marginTop: idx > 0 ? 4 : 0 }}>
+                      <div
+                        key={idx}
+                        style={{
+                          fontSize: 12,
+                          color: "var(--text)",
+                          fontWeight: 600,
+                          marginTop: idx > 0 ? 4 : 0,
+                        }}
+                      >
                         {linkedPlan.todayAssignments.length > 1 && (
-                          <span style={{ fontWeight: 400, color: "var(--text2)" }}>{entry.type} · </span>
+                          <span style={{ fontWeight: 400, color: "var(--text2)" }}>
+                            {entry.type} ·{" "}
+                          </span>
                         )}
                         {surahName(a.surahStart)} : {a.ayahStart}
                         {" — "}
@@ -2231,7 +2454,10 @@ export function TeacherTrackDetail() {
                     <button className="topbar-btn btn-primary" onClick={editLinkedPlan}>
                       <i className="ti ti-pencil" /> تعديل الخطة
                     </button>
-                    <button className="topbar-btn btn-ghost" onClick={() => togglePlanSection("link")}>
+                    <button
+                      className="topbar-btn btn-ghost"
+                      onClick={() => togglePlanSection("link")}
+                    >
                       <i className={`ti ${openPlanSection === "link" ? "ti-x" : "ti-refresh"}`} />{" "}
                       {openPlanSection === "link" ? "إلغاء" : "ربط خطة أخرى"}
                     </button>
@@ -2251,8 +2477,16 @@ export function TeacherTrackDetail() {
 
               {openPlan && (
                 <div style={{ marginTop: 14 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text2)", marginBottom: 8 }}>
-                    <i className="ti ti-notebook" style={{ marginLeft: 4 }} />سجل الورد
+                  <div
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: "var(--text2)",
+                      marginBottom: 8,
+                    }}
+                  >
+                    <i className="ti ti-notebook" style={{ marginLeft: 4 }} />
+                    سجل الورد
                   </div>
                   <OpenWardLog planId={linkedPlan._id} />
                 </div>
@@ -2340,12 +2574,20 @@ export function TeacherTrackDetail() {
                     <table className="tbl">
                       <thead>
                         <tr>
-                          <SortTh t={schedTbl} k="idx">#</SortTh>
-                          <SortTh t={schedTbl} k="date">التاريخ</SortTh>
-                          <SortTh t={schedTbl} k="juz">الجزء</SortTh>
+                          <SortTh t={schedTbl} k="idx">
+                            #
+                          </SortTh>
+                          <SortTh t={schedTbl} k="date">
+                            التاريخ
+                          </SortTh>
+                          <SortTh t={schedTbl} k="juz">
+                            الجزء
+                          </SortTh>
                           <th>من</th>
                           <th>إلى</th>
-                          <SortTh t={schedTbl} k="pages">الصفحات</SortTh>
+                          <SortTh t={schedTbl} k="pages">
+                            الصفحات
+                          </SortTh>
                           <th></th>
                         </tr>
                       </thead>

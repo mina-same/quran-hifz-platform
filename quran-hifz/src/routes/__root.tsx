@@ -130,9 +130,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: "https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.x/dist/tabler-icons.min.css",
       },
     ],
-    scripts: [
-      { type: "application/ld+json", children: JSON_LD },
-    ],
+    scripts: [{ type: "application/ld+json", children: JSON_LD }],
   }),
   shellComponent: RootShell,
   component: RootComponent,
@@ -146,7 +144,8 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
       </head>
-      <body>
+      {/* Browser extensions add attributes to <body> before React loads. */}
+      <body suppressHydrationWarning>
         {children}
         <Scripts />
       </body>
