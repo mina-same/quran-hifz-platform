@@ -1,83 +1,57 @@
 import type { PlanForm } from "./usePlanForm";
 import { Card } from "../../../components/common/Card";
+import { NdField, NdInput, NdSegmented } from "@/redesign/components";
+
+const END_OPTIONS = [
+  { value: "activeDays", label: "عدد الأيام النشطة", icon: "ti-hash" },
+  { value: "date", label: "تاريخ محدد", icon: "ti-calendar" },
+];
+
+const Req = () => <span className="text-danger">*</span>;
 
 export function DurationCard({ form, sf }: Pick<PlanForm, "form" | "sf">) {
   return (
-    <>
-      {/* ── Duration card — start date + end condition ── */}
-      <Card icon="ti-calendar-due" title="مدة الخطة">
-        <div className="form-group">
-          <label className="form-label">
-            تاريخ البداية <span>*</span>
-          </label>
-          <input
-            className="form-input"
-            type="date"
-            dir="ltr"
-            value={form.startDate}
-            onChange={(e) => sf("startDate", e.target.value)}
+    <Card icon="ti-calendar-due" title="مدة الخطة">
+      <div className="flex flex-col gap-5">
+        <NdField
+          label={<>تاريخ البداية <Req /></>}
+          hint="يمكن اختيار تاريخ في الماضي إذا كانت الخطة قد بدأت بالفعل"
+        >
+          {(id) => (
+            <NdInput id={id} type="date" ltr value={form.startDate} onChange={(e) => sf("startDate", e.target.value)} />
+          )}
+        </NdField>
+
+        <div className="flex flex-col gap-2">
+          <span className="text-[13px] font-bold">نهاية الخطة</span>
+          <NdSegmented
+            options={END_OPTIONS}
+            value={form.endType}
+            onChange={(v) => sf("endType", v as PlanForm["form"]["endType"])}
           />
-          <p style={{ margin: "6px 0 0", fontSize: 11, color: "var(--text3)" }}>
-            يمكن اختيار تاريخ في الماضي إذا كانت الخطة قد بدأت بالفعل
-          </p>
         </div>
 
-        <div style={{ fontSize: 11, color: "var(--text3)", fontWeight: 700, margin: "16px 0 8px" }}>
-          نهاية الخطة
-        </div>
-        <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-          {[
-            { value: "activeDays" as const, label: "عدد الأيام النشطة" },
-            { value: "date" as const, label: "تاريخ محدد" },
-          ].map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => sf("endType", opt.value)}
-              style={{
-                flex: 1,
-                padding: "11px 0",
-                borderRadius: 10,
-                cursor: "pointer",
-                border: `2px solid ${form.endType === opt.value ? "var(--green)" : "var(--border)"}`,
-                background: form.endType === opt.value ? "var(--green-pale)" : "var(--cream)",
-                color: form.endType === opt.value ? "var(--green)" : "var(--text2)",
-                fontWeight: form.endType === opt.value ? 700 : 400,
-                fontSize: 13,
-              }}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
         {form.endType === "activeDays" ? (
-          <div className="form-group">
-            <label className="form-label">
-              عدد الأيام النشطة <span>*</span>
-            </label>
-            <input
-              className="form-input"
-              type="number"
-              min={1}
-              value={form.activeDaysCount}
-              onChange={(e) => sf("activeDaysCount", e.target.value)}
-            />
-          </div>
+          <NdField label={<>عدد الأيام النشطة <Req /></>}>
+            {(id) => (
+              <NdInput
+                id={id}
+                type="number"
+                min={1}
+                inputMode="numeric"
+                value={form.activeDaysCount}
+                onChange={(e) => sf("activeDaysCount", e.target.value)}
+              />
+            )}
+          </NdField>
         ) : (
-          <div className="form-group">
-            <label className="form-label">
-              تاريخ الانتهاء <span>*</span>
-            </label>
-            <input
-              className="form-input"
-              type="date"
-              dir="ltr"
-              value={form.endDate}
-              onChange={(e) => sf("endDate", e.target.value)}
-            />
-          </div>
+          <NdField label={<>تاريخ الانتهاء <Req /></>}>
+            {(id) => (
+              <NdInput id={id} type="date" ltr value={form.endDate} onChange={(e) => sf("endDate", e.target.value)} />
+            )}
+          </NdField>
         )}
-      </Card>
-    </>
+      </div>
+    </Card>
   );
 }

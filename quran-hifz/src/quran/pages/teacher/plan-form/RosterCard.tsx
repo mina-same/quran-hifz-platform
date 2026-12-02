@@ -2,6 +2,7 @@ import type { PlanForm } from "./usePlanForm";
 import { toAr } from "../../../../lib/format";
 import { Card } from "../../../components/common/Card";
 import { IndividualPlanPanel } from "../../../components/common/IndividualPlanPanel";
+import { NdAlert, NdBadge, NdButton } from "@/redesign/components";
 
 export function RosterCard({
   planRecord,
@@ -19,90 +20,57 @@ export function RosterCard({
 >) {
   return (
     <>
-      {/* ── Roster card — students covered by the chosen target ── */}
+      {/* Roster card — students covered by the chosen target */}
       {rosterStudents.length > 0 && (
-        <Card icon="ti-list-details" title="طلاب الخطة">
+        <Card
+          icon="ti-list-details"
+          title="طلاب الخطة"
+          headerExtra={
+            <NdBadge tone="neutral" dot={false}>
+              {toAr(rosterStudents.length)} طالب
+            </NdBadge>
+          }
+        >
           {!planRecord && (
-            <div
-              style={{
-                marginBottom: 12,
-                padding: "10px 14px",
-                borderRadius: 10,
-                background: "var(--cream)",
-                fontSize: 12,
-                color: "var(--text3)",
-              }}
-            >
+            <NdAlert tone="info" style={{ marginBottom: 12 }}>
               احفظ الخطة أولاً لتتمكن من إدارة خطط الطلاب الفردية
-            </div>
+            </NdAlert>
           )}
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <ul className="m-0 flex list-none flex-col gap-2 p-0">
             {rosterStudents.map((s) => (
-              <div
-                key={s._id}
-                style={{
-                  border: "1px solid var(--border)",
-                  borderRadius: 10,
-                  padding: "10px 12px",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 10,
-                  }}
-                >
-                  <span
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                      minWidth: 0,
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    <span style={{ fontSize: 13, fontWeight: 600, color: "var(--text)" }}>
+              <li key={s._id} className="rounded-xl border border-border px-3 py-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span className="truncate text-[13px] font-bold" title={s.name}>
                       {s.name}
                     </span>
                     {s.level != null && (
-                      <span
-                        style={{
-                          fontSize: 10,
-                          fontWeight: 700,
-                          flexShrink: 0,
-                          background: "var(--green-pale)",
-                          color: "var(--green)",
-                          borderRadius: 99,
-                          padding: "2px 8px",
-                        }}
-                      >
+                      <NdBadge tone="success" dot={false}>
                         المستوى {toAr(s.level)}
-                      </span>
+                      </NdBadge>
                     )}
                   </span>
                   {planRecord && (
-                    <button
-                      type="button"
-                      className="topbar-btn btn-ghost"
-                      style={{ fontSize: 11, padding: "5px 10px" }}
+                    <NdButton
+                      variant="ghost"
+                      size="sm"
+                      className="shrink-0"
+                      aria-expanded={planPanelStudentId === s._id}
+                      icon={
+                        planPanelStudentId === s._id
+                          ? "ti-chevron-up"
+                          : progressByStudentId[s._id]?.progressIsPersisted
+                            ? "ti-list-details"
+                            : "ti-plus"
+                      }
                       onClick={() => setPlanPanelStudentId((cur) => (cur === s._id ? null : s._id))}
                     >
-                      {planPanelStudentId === s._id ? (
-                        <>
-                          <i className="ti ti-chevron-up" /> إخفاء الخطة الفردية
-                        </>
-                      ) : progressByStudentId[s._id]?.progressIsPersisted ? (
-                        <>
-                          <i className="ti ti-list-details" /> عرض الخطة الفردية
-                        </>
-                      ) : (
-                        <>
-                          <i className="ti ti-plus" /> أنشئ خطة فردية
-                        </>
-                      )}
-                    </button>
+                      {planPanelStudentId === s._id
+                        ? "إخفاء الخطة الفردية"
+                        : progressByStudentId[s._id]?.progressIsPersisted
+                          ? "عرض الخطة الفردية"
+                          : "أنشئ خطة فردية"}
+                    </NdButton>
                   )}
                 </div>
                 {planRecord &&
@@ -126,9 +94,9 @@ export function RosterCard({
                       basePlan={planRecord}
                     />
                   ))}
-              </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </Card>
       )}
     </>

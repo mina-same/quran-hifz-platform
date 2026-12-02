@@ -1,5 +1,7 @@
 import { usePlanForm } from "./plan-form/usePlanForm";
-import { HeaderCard } from "./plan-form/HeaderCard";
+import { PlanSection } from "./plan-form/PlanSection";
+import { BasicsCard } from "./plan-form/BasicsCard";
+import { TypePickerCard } from "./plan-form/TypePickerCard";
 import { SegmentCards } from "./plan-form/SegmentCards";
 import { TargetCard } from "./plan-form/TargetCard";
 import { RosterCard } from "./plan-form/RosterCard";
@@ -7,42 +9,49 @@ import { HolidaysCard } from "./plan-form/HolidaysCard";
 import { DurationCard } from "./plan-form/DurationCard";
 import { RubricCard } from "./plan-form/RubricCard";
 import { SchedulePreviewCard } from "./plan-form/SchedulePreviewCard";
+import { PlanSaveBar, PlanSummary } from "./plan-form/PlanSummary";
 
 export function TeacherPlanForm() {
-  const { showPage, teacherId, tracks, allStudents, allTeachers, planRecord, planPanelStudentId, setPlanPanelStudentId, form, setForm, formError, holidayBoundMin, holidayBoundMax, holidayFrom, setHolidayFrom, holidayTo, setHolidayTo, addHolidays, sf, toggleType, setOpenWard, updateSegment, activeWeekdays, rosterStudents, progressByStudentId, handleSubmit, isPending, schedulePreview, openPreview, previewTbl, openPreviewTbl, headerTypeCfg, previewShortfall, previewDayCount } = usePlanForm();
+  const { showPage, teacherId, tracks, allStudents, allTeachers, planRecord, planPanelStudentId, setPlanPanelStudentId, form, setForm, formError, holidayBoundMin, holidayBoundMax, holidayFrom, setHolidayFrom, holidayTo, setHolidayTo, addHolidays, sf, toggleType, setOpenWard, updateSegment, activeWeekdays, rosterStudents, progressByStudentId, handleSubmit, isPending, schedulePreview, openPreview, previewTbl, openPreviewTbl, previewShortfall, previewDayCount } = usePlanForm();
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <HeaderCard showPage={showPage} planRecord={planRecord} form={form} formError={formError} sf={sf} toggleType={toggleType} setOpenWard={setOpenWard} handleSubmit={handleSubmit} isPending={isPending} headerTypeCfg={headerTypeCfg} />
+    <div className="flex flex-wrap items-start gap-6">
+      <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-8">
+        <PlanSection n={1} id="plan-sec-1" title="الأساسيات" desc="اسم الخطة وطريقة متابعة الورد">
+          <BasicsCard planRecord={planRecord} form={form} sf={sf} setOpenWard={setOpenWard} />
+        </PlanSection>
 
-      <SegmentCards form={form} updateSegment={updateSegment} />
-
-      <TargetCard teacherId={teacherId} tracks={tracks} allStudents={allStudents} allTeachers={allTeachers} form={form} setForm={setForm} sf={sf} />
-
-      <RosterCard planRecord={planRecord} planPanelStudentId={planPanelStudentId} setPlanPanelStudentId={setPlanPanelStudentId} rosterStudents={rosterStudents} progressByStudentId={progressByStudentId} />
-
-      <HolidaysCard form={form} holidayBoundMin={holidayBoundMin} holidayBoundMax={holidayBoundMax} holidayFrom={holidayFrom} setHolidayFrom={setHolidayFrom} holidayTo={holidayTo} setHolidayTo={setHolidayTo} addHolidays={addHolidays} sf={sf} activeWeekdays={activeWeekdays} />
-
-
-      <DurationCard form={form} sf={sf} />
-
-      <RubricCard form={form} sf={sf} />
-
-      <SchedulePreviewCard form={form} schedulePreview={schedulePreview} openPreview={openPreview} previewTbl={previewTbl} openPreviewTbl={openPreviewTbl} previewShortfall={previewShortfall} previewDayCount={previewDayCount} />
-
-      <div style={{ display: "flex", gap: 10 }}>
-        <button
-          className="topbar-btn btn-primary"
-          style={{ flex: 1, justifyContent: "center", padding: "11px 0" }}
-          onClick={handleSubmit} disabled={isPending}
+        <PlanSection
+          n={2}
+          id="plan-sec-2"
+          title="المحتوى"
+          desc={form.openWard ? "لكل نوع أيامه — المقطع يُسجَّل في كل حلقة" : "لكل نوع أيامه ونطاقه"}
         >
-          {isPending
-            ? <><i className="ti ti-loader-2" style={{ animation: "spin 1s linear infinite" }} /> جارٍ الحفظ...</>
-            : <><i className="ti ti-check" /> حفظ الخطة</>
-          }
-        </button>
-        <button className="topbar-btn btn-ghost" style={{ padding: "11px 20px" }} onClick={() => showPage("plans")}>إلغاء</button>
+          <TypePickerCard form={form} toggleType={toggleType} />
+          <SegmentCards form={form} updateSegment={updateSegment} />
+        </PlanSection>
+
+        <PlanSection n={3} id="plan-sec-3" title="لمن ومتى" desc="المسار والمدة والعطلات — المدة واحدة لكل الأنواع">
+          <TargetCard teacherId={teacherId} tracks={tracks} allStudents={allStudents} allTeachers={allTeachers} form={form} setForm={setForm} sf={sf} />
+          <RosterCard planRecord={planRecord} planPanelStudentId={planPanelStudentId} setPlanPanelStudentId={setPlanPanelStudentId} rosterStudents={rosterStudents} progressByStudentId={progressByStudentId} />
+          <DurationCard form={form} sf={sf} />
+          <HolidaysCard form={form} holidayBoundMin={holidayBoundMin} holidayBoundMax={holidayBoundMax} holidayFrom={holidayFrom} setHolidayFrom={setHolidayFrom} holidayTo={holidayTo} setHolidayTo={setHolidayTo} addHolidays={addHolidays} sf={sf} activeWeekdays={activeWeekdays} />
+        </PlanSection>
+
+        <PlanSection n={4} id="plan-sec-4" title="التقييم" desc="تقسيمة الدرجات اليومية">
+          <RubricCard form={form} sf={sf} />
+        </PlanSection>
+
+        <div id="plan-preview" className="scroll-mt-4">
+          <SchedulePreviewCard form={form} schedulePreview={schedulePreview} openPreview={openPreview} previewTbl={previewTbl} openPreviewTbl={openPreviewTbl} previewShortfall={previewShortfall} previewDayCount={previewDayCount} />
+        </div>
+
+        <PlanSaveBar handleSubmit={handleSubmit} isPending={isPending} showPage={showPage} previewDayCount={previewDayCount} previewShortfall={previewShortfall} formError={formError} />
       </div>
+
+      <aside aria-label="ملخص الخطة" className="w-full lg:sticky lg:top-4 lg:max-w-[340px] lg:flex-[1_1_300px]">
+        <PlanSummary form={form} teacherId={teacherId} formError={formError} handleSubmit={handleSubmit} isPending={isPending} showPage={showPage} previewShortfall={previewShortfall} previewDayCount={previewDayCount} />
+      </aside>
     </div>
   );
 }

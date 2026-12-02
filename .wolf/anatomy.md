@@ -1208,3 +1208,9 @@
 - `README.md` — Project documentation (~207 tok)
 - `sitemap[.]xml.ts` — API route: serves /sitemap.xml dynamically from request origin (~159 tok)
 - `pages/common/student-profile/` — StudentProfile page (id via STUDENT_PROFILE_ID_KEY in api/students.ts, page id `studentprofile`), tabs: Overview/Hifz/Attendance/Evaluations/Homework; StudentNameLink opens it.
+
+## quran-hifz/src/quran/pages/teacher/plan-form/
+- `PlanSection.tsx` — numbered step heading for the plan form + scrollToSection (no hash change; app routes on #page) (~350 tok)
+- `BasicsCard.tsx` — section 1: plan name, description, mode NdRadioCards (fixed range / open ward, locked after create) (~550 tok)
+- `TypePickerCard.tsx` — section 2: plan type chips (toggleType) (~450 tok)
+- `PlanSummary.tsx` — sticky aside: live numbers, read-only checklist mirroring handleSubmit's checks, error, save; PlanSaveBar for <lg (~1600 tok)

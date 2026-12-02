@@ -5,6 +5,8 @@ import { Pagination } from "../../../components/common/Pagination";
 import { SortTh } from "../../../components/common/TableTools";
 import { surahName } from "../../../lib/quranRange";
 import { fmtDate } from "./helpers";
+import { toAr } from "../../../../lib/format";
+import { NdAlert, Ti } from "@/redesign/components";
 
 export function SchedulePreviewCard({
   form,
@@ -30,30 +32,16 @@ export function SchedulePreviewCard({
       <Card icon="ti-calendar-stats" title="التقسيمة اليومية (معاينة)">
         {form.openWard ? (
           openPreview.length === 0 ? (
-            <p
-              style={{ margin: "16px 0", fontSize: 13, color: "var(--text3)", textAlign: "center" }}
-            >
+            <p className="my-4 flex flex-col items-center gap-2 text-center text-[13px] text-muted-foreground">
+              <Ti name="ti-calendar-search" className="text-2xl text-gold-ink" />
               اختر الأيام وتاريخ البداية والانتهاء لعرض أيام الخطة
             </p>
           ) : (
             <>
-              <div
-                style={{
-                  marginBottom: 12,
-                  padding: "10px 12px",
-                  borderRadius: 10,
-                  background: "var(--cream)",
-                  fontSize: 12,
-                  color: "var(--text2)",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  flexWrap: "wrap",
-                }}
-              >
-                <i className="ti ti-info-circle" style={{ color: "var(--green)" }} />
+              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-xs text-muted-foreground">
+                <Ti name="ti-info-circle" className="text-brand" />
                 <span>
-                  عدد الأيام: <strong>{previewDayCount}</strong>
+                  عدد الأيام: <strong className="text-foreground">{toAr(previewDayCount)}</strong>
                 </span>
                 <span>· يُسجَّل ما يحفظه الطالب في كل حلقة</span>
               </div>
@@ -78,10 +66,10 @@ export function SchedulePreviewCard({
                       <tr key={`${s.type}-${s.occurrenceIndex}`}>
                         <td>{s.occurrenceIndex}</td>
                         <td>
-                          <Badge tone="gold">{s.type}</Badge>
+                          <Badge tone={s.type === "مراجعة" ? "blue" : "brown"}>{s.type}</Badge>
                         </td>
                         <td>{fmtDate(s.date)}</td>
-                        <td style={{ color: "var(--text3)" }}>يُسجَّل في الحلقة</td>
+                        <td className="text-muted-foreground">يُسجَّل في الحلقة</td>
                       </tr>
                     ))}
                   </tbody>
@@ -98,49 +86,26 @@ export function SchedulePreviewCard({
             </>
           )
         ) : schedulePreview.length === 0 ? (
-          <p style={{ margin: "16px 0", fontSize: 13, color: "var(--text3)", textAlign: "center" }}>
+          <p className="my-4 flex flex-col items-center gap-2 text-center text-[13px] text-muted-foreground">
+            <Ti name="ti-calendar-search" className="text-2xl text-gold-ink" />
             اختر النطاق والأيام وتاريخ البداية والانتهاء لعرض تقسيمة الوِرد على الأيام
           </p>
         ) : (
           <>
-            <div
-              style={{
-                marginBottom: 12,
-                padding: "10px 12px",
-                borderRadius: 10,
-                background: "var(--cream)",
-                fontSize: 12,
-                color: "var(--text2)",
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                flexWrap: "wrap",
-              }}
-            >
-              <i className="ti ti-info-circle" style={{ color: "var(--green)" }} />
+            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-xs text-muted-foreground">
+                <Ti name="ti-info-circle" className="text-brand" />
               <span>
-                عدد الأيام: <strong>{previewDayCount}</strong>
+                عدد الأيام: <strong className="text-foreground">{toAr(previewDayCount)}</strong>
               </span>
               {form.segments.length > 1 && (
                 <span>· {form.segments.map((sg) => sg.type).join("، ")}</span>
               )}
             </div>
             {previewShortfall && (
-              <div
-                style={{
-                  marginBottom: 12,
-                  padding: "10px 12px",
-                  borderRadius: 10,
-                  background: "#fffbeb",
-                  border: "1px solid rgba(217,119,6,0.25)",
-                  fontSize: 12,
-                  color: "#92400e",
-                }}
-              >
-                <i className="ti ti-alert-triangle" style={{ marginLeft: 4 }} />
+              <NdAlert tone="warning" title="المدة لا تكفي" style={{ marginBottom: 12 }}>
                 عدد الأيام المطلوب أكبر من عدد صفحات النطاق — بعض الأيام لن يكون لها نصيب. قلّل عدد
                 الأيام أو وسّع النطاق.
-              </div>
+              </NdAlert>
             )}
             <div className="tbl-wrap" style={{ maxHeight: 360, overflowY: "auto" }}>
               <table className="tbl">
@@ -194,7 +159,7 @@ export function SchedulePreviewCard({
                       <tr key={`${s.type}-${s.occurrenceIndex}`}>
                         <td>{s.occurrenceIndex}</td>
                         <td>
-                          <Badge tone="gold">{s.type}</Badge>
+                          <Badge tone={s.type === "مراجعة" ? "blue" : "brown"}>{s.type}</Badge>
                         </td>
                         <td>{fmtDate(s.date)}</td>
                         <td>

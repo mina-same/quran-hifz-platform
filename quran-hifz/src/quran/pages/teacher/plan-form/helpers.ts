@@ -81,13 +81,12 @@ export function todayISO(): string {
 
 /** Distribution-bar palette — distinguishable in order, and each segment is
  *  also labelled in the legend so colour is never the only signal. */
+/** Validated chart palette (see redesign/theme.css); cycles past four items. */
 export const RUBRIC_BAR_COLORS = [
-  "var(--green)",
-  "#1d4ed8",
-  "#c2410c",
-  "#7c3aed",
-  "#0891b2",
-  "#b45309",
+  "var(--nd-series-1)",
+  "var(--nd-series-2)",
+  "var(--nd-series-3)",
+  "var(--nd-series-4)",
 ];
 
 export const EMPTY: FormFields = {

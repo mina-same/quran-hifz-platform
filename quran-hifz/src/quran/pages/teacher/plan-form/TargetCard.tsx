@@ -1,6 +1,6 @@
 import type { PlanForm } from "./usePlanForm";
 import { Card } from "../../../components/common/Card";
-import { NdCombobox } from "@/redesign/components";
+import { NdCombobox, NdSegmented } from "@/redesign/components";
 import { TARGET_TYPES, getId } from "./helpers";
 import { StudentPicker } from "./StudentPicker";
 
@@ -20,37 +20,19 @@ export function TargetCard({
     <>
       {/* ── Target card ── */}
       <Card icon="ti-users" title="الهدف">
-        <div style={{ display: "flex", gap: 8, marginBottom: 12, flexWrap: "wrap" }}>
-          {TARGET_TYPES.map((opt) => (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => sf("targetType", opt.value)}
-              style={{
-                flex: "1 1 140px",
-                padding: "11px 0",
-                borderRadius: 10,
-                cursor: "pointer",
-                border: `2px solid ${form.targetType === opt.value ? "var(--green)" : "var(--border)"}`,
-                background: form.targetType === opt.value ? "var(--green-pale)" : "var(--cream)",
-                color: form.targetType === opt.value ? "var(--green)" : "var(--text2)",
-                fontWeight: form.targetType === opt.value ? 700 : 400,
-                fontSize: 13,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: 7,
-              }}
-            >
-              <i className={`ti ${opt.icon}`} /> {opt.label}
-            </button>
-          ))}
-        </div>
+        <div className="flex flex-col gap-5">
+        {TARGET_TYPES.length > 1 && (
+          <NdSegmented
+            options={TARGET_TYPES}
+            value={form.targetType}
+            onChange={(v) => sf("targetType", v as PlanForm["form"]["targetType"])}
+          />
+        )}
 
         {form.targetType === "track" && (
-          <div className="form-group">
-            <label className="form-label" htmlFor="plan-track">
-              المسار <span>*</span>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[13px] font-bold" htmlFor="plan-track">
+              المسار <span className="text-danger">*</span>
             </label>
             <NdCombobox
               id="plan-track"
@@ -74,12 +56,15 @@ export function TargetCard({
                 }));
               }}
             />
+            <p className="text-xs text-muted-foreground">
+              يُضاف طلاب المسار إلى الخطة تلقائياً، ويمكن تخصيص خطة فردية لكل طالب بعد الحفظ.
+            </p>
           </div>
         )}
         {!teacherId && (
-          <div className="form-group">
-            <label className="form-label" htmlFor="plan-teacher">
-              المعلم <span>*</span>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[13px] font-bold" htmlFor="plan-teacher">
+              المعلم <span className="text-danger">*</span>
             </label>
             <NdCombobox
               id="plan-teacher"
@@ -113,6 +98,7 @@ export function TargetCard({
             onChange={(students) => sf("students", students)}
           />
         )}
+        </div>
       </Card>
     </>
   );

@@ -241,17 +241,18 @@ export function NdOtp({ value, onChange, length = 6 }: { value: string; onChange
 }
 
 /* ── Radio cards (pick one plan / track) ──────────────────── */
-export function NdRadioCards({ options, value, onChange }: { options: { value: string; label: string; desc: string; icon: string }[]; value: string; onChange: (v: string) => void }) {
+export function NdRadioCards({ options, value, onChange, disabled }: { options: { value: string; label: string; desc: string; icon: string }[]; value: string; onChange: (v: string) => void; disabled?: boolean }) {
   return (
-    <RadioGroup value={value} onValueChange={onChange} dir="rtl" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <RadioGroup value={value} onValueChange={onChange} disabled={disabled} dir="rtl" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {options.map((o) => {
         const on = o.value === value;
         return (
           <label
             key={o.value}
             className={cn(
-              "flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition-colors",
-              on ? "border-primary bg-brand-soft" : "border-border bg-card hover:border-gold-400",
+              "flex items-start gap-3 rounded-2xl border p-4 transition-colors",
+              disabled ? "cursor-not-allowed opacity-75" : "cursor-pointer",
+              on ? "border-primary bg-brand-soft" : cn("border-border bg-card", !disabled && "hover:border-gold-400"),
             )}
           >
             <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl text-xl", on ? "bg-primary text-primary-foreground" : "bg-surface-2 text-gold-ink")}>
