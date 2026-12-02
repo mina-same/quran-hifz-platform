@@ -47,12 +47,22 @@ export function NdLogo({
   );
 }
 
-/** Loading state: the brand symbol gently fading in and out (opacity only,
- * so the artwork itself is never altered). Replaces «جارٍ التحميل» text. */
-export function NdLoader({ size = 40, tone = "color", className }: { size?: number; tone?: "color" | "gold"; className?: string }) {
+/** Loading state: the brand symbol rising into view from its base, on a loop
+ * (the main site's ArchReveal motion; artwork never altered). Without `tone`
+ * it shows the colour symbol in light mode and the gold one in dark mode.
+ * Replaces «جارٍ التحميل» text. */
+export function NdLoader({ size = 40, tone, className }: { size?: number; tone?: "color" | "gold"; className?: string }) {
+  const anim = "animate-arch-rise motion-reduce:animate-pulse";
   return (
     <div role="status" aria-label="جارٍ التحميل" className={cn("flex justify-center py-4", className)}>
-      <NdLogo variant="symbol" tone={tone} height={size} className="animate-pulse" />
+      {tone ? (
+        <NdLogo variant="symbol" tone={tone} height={size} className={anim} />
+      ) : (
+        <>
+          <NdLogo variant="symbol" tone="color" height={size} className={cn(anim, "dark:hidden")} />
+          <NdLogo variant="symbol" tone="gold" height={size} className={cn(anim, "hidden dark:block")} />
+        </>
+      )}
     </div>
   );
 }

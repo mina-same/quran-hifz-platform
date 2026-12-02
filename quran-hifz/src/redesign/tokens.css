@@ -37,6 +37,17 @@
   @keyframes nd-shimmer {
     to { background-position: -200% 0; }
   }
+
+  /* Loader: the official symbol rises into view from its base (clip-path wipe
+   * + soft fade, as the main site's ArchReveal), holds, fades, repeats.
+   * The artwork itself is never redrawn, recoloured or distorted. */
+  --animate-arch-rise: nd-arch-rise 2.4s var(--ease-brand) infinite;
+  @keyframes nd-arch-rise {
+    0% { clip-path: inset(100% 0% 0% 0%); opacity: 0; transform: translateY(14px); }
+    15% { opacity: 1; }
+    55%, 80% { clip-path: inset(0% 0% 0% 0%); opacity: 1; transform: translateY(0); }
+    100% { clip-path: inset(0% 0% 0% 0%); opacity: 0; transform: translateY(0); }
+  }
 }
 
 /* Status + brand-semantic colours that flip in dark mode */
