@@ -1,35 +1,26 @@
 import { useMemo, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
-import {
-  ResponsiveContainer,
-  RadarChart,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
-  Radar,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  BarChart,
-  Bar,
-  LabelList,
-} from "recharts";
 import { Card } from "./Card";
 import { Badge, type BadgeTone } from "./Badge";
 import { SkeletonCard } from "./Skeleton";
 import { StatsRow } from "./StatsRow";
 import { Pagination } from "./Pagination";
-import { SortTh, TableToolbar, TableFilter } from "./TableTools";
-import { NdCombobox } from "@/redesign/components";
+import { TableToolbar, TableFilter } from "./TableTools";
+import {
+  NdAreaTrend,
+  NdBarRank,
+  NdCombobox,
+  NdEmpty,
+  NdJuzGrid,
+  NdPersonCell,
+  NdSkillRadar,
+  NdTable,
+} from "@/redesign/components";
 import { useTableControls } from "../../lib/useTableControls";
 import { useQuranPlans } from "../../api/quran-plans";
 import { openPlanIdsForReport } from "../../lib/openWard";
 import { openWardQueryOptions } from "../../api/open-ward";
 import { useEvaluations } from "../../api/evaluations";
-import { MAX_SCORES } from "../../lib/evaluationRubric";
 import { coveredFlatRanges } from "../../lib/quranRange";
 import {
   computeJuzRows,
@@ -38,6 +29,7 @@ import {
   computeTrendData,
   computeComparisonRows,
   computeOverallStats,
+  criterionLabels,
   type JuzStatus,
 } from "../../lib/studentReport";
 import { SURAHS } from "../../data/surahs";
@@ -54,6 +46,25 @@ const JUZ_TONE: Record<JuzStatus, BadgeTone> = {
   "قيد الحفظ": "gold",
   "غير مخصص": "gray",
 };
+
+function ChartPanel({
+  icon,
+  title,
+  children,
+}: {
+  icon: string;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-2xl border border-border p-4">
+      <h4 className="mb-2 flex items-center gap-2 text-sm font-extrabold text-foreground">
+        <i className={`ti ${icon} text-lg text-gold-ink`} /> {title}
+      </h4>
+      {children}
+    </section>
+  );
+}
 
 export function StudentReportPanel({
   students,
@@ -89,11 +100,15 @@ export function StudentReportPanel({
   // track-targeted open plan comes from the track's own plans.
   const { data: trackPlans = [] } = useQuranPlans({ track: aggregateFilter.track ?? "__none__" });
   const openWardResults = useQueries({
-    queries: (selectedId ? openPlanIdsForReport(plans, trackPlans) : [])
-      .map((id) => openWardQueryOptions(id, { student: selectedId })),
+    queries: (selectedId ? openPlanIdsForReport(plans, trackPlans) : []).map((id) =>
+      openWardQueryOptions(id, { student: selectedId }),
+    ),
   });
   const openSpans = useMemo(
-    () => coveredFlatRanges(openWardResults.flatMap((r) => r.data ?? []).filter((e) => e.type === "حفظ")),
+    () =>
+      coveredFlatRanges(
+        openWardResults.flatMap((r) => r.data ?? []).filter((e) => e.type === "حفظ"),
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [openWardResults.map((r) => r.dataUpdatedAt).join(",")],
   );
@@ -112,11 +127,6 @@ export function StudentReportPanel({
     [comparisonRows, allEvals],
   );
 
-  const aggregateBarData = useMemo(
-    () => comparisonRows.map((r) => ({ name: r.name, average: r.avgTotal })),
-    [comparisonRows],
-  );
-
   const juzT = useTableControls(juzRows, {
     search: (r) => [r.juz, toAr(r.juz), surahName(r.from.surahNumber), surahName(r.to.surahNumber)],
     sorters: { juz: (r) => r.juz, status: (r) => r.status },
@@ -128,25 +138,41 @@ export function StudentReportPanel({
     sorters: {
       name: (r) => r.name,
       attendance: (r) => r.attendancePct,
-      hifz: (r) => r.avgHifz,
-      tajweed: (r) => r.avgTajweed,
-      talawah: (r) => r.avgTalawah,
-      total: (r) => r.avgTotal,
+      total: (r) => r.avgPct,
       count: (r) => r.count,
     },
     pageSize: 10,
   });
 
+  const labels = criterionLabels(comparisonRows);
+  const juzDone = juzRows.filter((r) => r.status === "مكتمل").map((r) => r.juz);
+  const juzCurrent = juzRows.filter((r) => r.status === "قيد الحفظ").map((r) => r.juz);
+  // Bars are labelled with the first name so 15+ students fit under the
+  // chart; a repeated first name gets the second name so bars stay distinct.
+  const shortName = (n: string) => n.trim().split(/\s+/)[0];
+  const shortCount = new Map<string, number>();
+  for (const r of comparisonRows)
+    shortCount.set(shortName(r.name), (shortCount.get(shortName(r.name)) ?? 0) + 1);
+  const labelOf = new Map(
+    comparisonRows.map((r) => [
+      r.id,
+      (shortCount.get(shortName(r.name)) ?? 0) > 1
+        ? r.name.trim().split(/\s+/).slice(0, 2).join(" ")
+        : shortName(r.name),
+    ]),
+  );
+  const rankLabel = (id?: string) => (id ? labelOf.get(id) : undefined);
+  const rankData = comparisonRows.map((r) => ({
+    name: labelOf.get(r.id) ?? r.name,
+    pct: r.avgPct,
+  }));
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div className="flex flex-col gap-4">
       {overallStats && (
         <StatsRow
           items={[
-            {
-              num: `${toAr(overallStats.avgTotal)}/${toAr(10)}`,
-              label: "متوسط التقييم العام",
-              icon: "ti-star",
-            },
+            { num: pct(overallStats.avgPct), label: "متوسط التقييم العام", icon: "ti-star" },
             {
               num: pct(overallStats.avgAttendance),
               label: "نسبة الحضور العامة",
@@ -155,7 +181,7 @@ export function StudentReportPanel({
             },
             {
               num: overallStats.top.name,
-              label: `الأعلى تقييماً (${toAr(overallStats.top.avgTotal)}/${toAr(10)})`,
+              label: `الأعلى تقييماً (${pct(overallStats.top.avgPct)})`,
               icon: "ti-trophy",
               variant: "gold",
             },
@@ -169,169 +195,106 @@ export function StudentReportPanel({
       )}
 
       <Card icon="ti-user-search" title="تقرير طالب">
-        <div className="form-group" style={{ marginBottom: 16, maxWidth: 320 }}>
-          <label className="form-label" htmlFor="report-student">اختر الطالب</label>
-          <NdCombobox
-            id="report-student"
-            value={selectedId}
-            onChange={(v) => setPickedId(v)}
-            placeholder="لا يوجد طلاب"
-            options={[
-              ...(students.length === 0 ? [{ value: "", label: "لا يوجد طلاب" }] : []),
-              ...students.map((s) => ({ value: s._id, label: s.name })),
-            ]}
-          />
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4 rounded-2xl bg-secondary/60 p-4">
+          {selected ? <NdPersonCell name={selected.name} sub="الطالب المختار" /> : <span />}
+          <label
+            htmlFor="report-student"
+            className="flex w-full flex-col gap-1.5 text-xs font-bold text-muted-foreground sm:w-72"
+          >
+            اختر الطالب
+            <NdCombobox
+              id="report-student"
+              className="text-foreground"
+              value={selectedId}
+              onChange={(v) => setPickedId(v)}
+              placeholder="لا يوجد طلاب"
+              options={[
+                ...(students.length === 0 ? [{ value: "", label: "لا يوجد طلاب" }] : []),
+                ...students.map((s) => ({ value: s._id, label: s.name })),
+              ]}
+            />
+          </label>
         </div>
 
         {selected && (
           <>
             {studentEvals.length > 0 ? (
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-                  gap: 16,
-                  marginBottom: 22,
-                }}
-              >
-                <div>
-                  <h4 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 10px" }}>
-                    متوسط الدرجات (%)
-                  </h4>
-                  <ResponsiveContainer width="100%" height={230}>
-                    <RadarChart data={radarData}>
-                      <PolarGrid stroke="var(--border2)" />
-                      <PolarAngleAxis
-                        dataKey="category"
-                        tick={{ fill: "var(--text2)", fontSize: 12 }}
-                      />
-                      <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
-                      <Radar
-                        dataKey="value"
-                        stroke="var(--green)"
-                        fill="var(--green)"
-                        fillOpacity={0.18}
-                        strokeWidth={2}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          background: "var(--surface)",
-                          border: "1px solid var(--border)",
-                          borderRadius: 8,
-                          fontSize: 12,
-                        }}
-                        formatter={(v: number) => [pct(Number(v)), ""]}
-                      />
-                    </RadarChart>
-                  </ResponsiveContainer>
-                </div>
-                <div>
-                  <h4 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 10px" }}>
-                    تطور المجموع عبر الزمن
-                  </h4>
-                  <ResponsiveContainer width="100%" height={230}>
-                    <LineChart data={trendData}>
-                      <CartesianGrid stroke="var(--border)" vertical={false} />
-                      <XAxis
-                        dataKey="date"
-                        fontSize={11}
-                        stroke="var(--text3)"
-                        tick={{ fill: "var(--text2)" }}
-                      />
-                      <YAxis
-                        domain={[0, 10]}
-                        fontSize={11}
-                        stroke="var(--text3)"
-                        tick={{ fill: "var(--text2)" }}
-                        tickFormatter={(v: number) => toAr(v)}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          background: "var(--surface)",
-                          border: "1px solid var(--border)",
-                          borderRadius: 8,
-                          fontSize: 12,
-                        }}
-                        formatter={(v: number) => [toAr(Number(v)), ""]}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="total"
-                        stroke="var(--green)"
-                        strokeWidth={2}
-                        dot={{
-                          r: 4,
-                          fill: "var(--green)",
-                          stroke: "var(--surface)",
-                          strokeWidth: 2,
-                        }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
+              <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <ChartPanel icon="ti-chart-radar" title="مهارات الطالب (%)">
+                  <NdSkillRadar data={radarData} />
+                </ChartPanel>
+                <ChartPanel icon="ti-chart-line" title="تطور الدرجة عبر الزمن (%)">
+                  <NdAreaTrend
+                    data={trendData}
+                    xKey="date"
+                    yKey="pct"
+                    label="الدرجة"
+                    unit="٪"
+                    domain={[0, 100]}
+                  />
+                </ChartPanel>
               </div>
             ) : (
-              <div style={{ textAlign: "center", color: "var(--text3)", padding: 20 }}>
-                لا يوجد تقييمات بعد لهذا الطالب
-              </div>
+              <NdEmpty icon="ti-chart-line">لا يوجد تقييمات بعد لهذا الطالب</NdEmpty>
             )}
 
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                margin: "0 0 10px",
-              }}
-            >
-              <h4 style={{ fontSize: 13, fontWeight: 700, margin: 0 }}>تغطية الأجزاء الثلاثين</h4>
-              <div style={{ display: "flex", gap: 8, fontSize: 11 }}>
-                <Badge tone="green">مكتمل: {toAr(juzSummary.done)}</Badge>
-                <Badge tone="gold">قيد الحفظ: {toAr(juzSummary.inProgress)}</Badge>
-                <Badge tone="gray">غير مخصص: {toAr(juzSummary.notAssigned)}</Badge>
+            <ChartPanel icon="ti-book-2" title={`أجزاء القرآن: ${selected.name}`}>
+              <div className="mt-2">
+                <NdJuzGrid done={juzDone} current={juzCurrent} />
               </div>
-            </div>
-            <TableToolbar
-              t={juzT}
-              placeholder="بحث برقم الجزء أو السورة"
-              noun="جزء"
-              sortOptions={[{ key: "juz", label: "الجزء" }, { key: "status", label: "الحالة" }]}
-            >
-              <TableFilter
-                t={juzT}
-                k="status"
-                label="كل الحالات"
-                options={(["مكتمل", "قيد الحفظ", "غير مخصص"] as const).map((v) => ({ value: v, label: v }))}
-              />
-            </TableToolbar>
-            <div className="tbl-wrap" style={{ maxHeight: 360, overflowY: "auto" }}>
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <SortTh t={juzT} k="juz">الجزء</SortTh>
-                    <th>من</th>
-                    <th>إلى</th>
-                    <SortTh t={juzT} k="status">الحالة</SortTh>
-                  </tr>
-                </thead>
-                <tbody>
-                  {juzT.pageRows.map((r) => (
-                    <tr key={r.juz}>
-                      <td style={{ fontWeight: 700 }}>{toAr(r.juz)}</td>
-                      <td>
-                        {surahName(r.from.surahNumber)} : {toAr(r.from.ayah)}
-                      </td>
-                      <td>
-                        {surahName(r.to.surahNumber)} : {toAr(r.to.ayah)}
-                      </td>
-                      <td>
-                        <Badge tone={JUZ_TONE[r.status]}>{r.status}</Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+              <details className="group mt-4">
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[13px] font-bold text-brand">
+                  <i className="ti ti-chevron-down transition-transform group-open:rotate-180" />{" "}
+                  عرض جدول الأجزاء
+                </summary>
+                <div className="mt-3 flex flex-col gap-3">
+                  <TableToolbar
+                    t={juzT}
+                    placeholder="بحث برقم الجزء أو السورة"
+                    noun="جزء"
+                    sortOptions={[
+                      { key: "juz", label: "الجزء" },
+                      { key: "status", label: "الحالة" },
+                    ]}
+                  >
+                    <TableFilter
+                      t={juzT}
+                      k="status"
+                      label="كل الحالات"
+                      options={(["مكتمل", "قيد الحفظ", "غير مخصص"] as const).map((v) => ({
+                        value: v,
+                        label: v,
+                      }))}
+                    />
+                  </TableToolbar>
+                  <NdTable
+                    rows={juzT.pageRows.map((r) => ({ ...r, id: String(r.juz) }))}
+                    columns={[
+                      {
+                        key: "juz",
+                        header: "الجزء",
+                        render: (r) => <b className="tabular-nums">{toAr(r.juz)}</b>,
+                      },
+                      {
+                        key: "from",
+                        header: "من",
+                        render: (r) => `${surahName(r.from.surahNumber)} : ${toAr(r.from.ayah)}`,
+                      },
+                      {
+                        key: "to",
+                        header: "إلى",
+                        render: (r) => `${surahName(r.to.surahNumber)} : ${toAr(r.to.ayah)}`,
+                      },
+                      {
+                        key: "status",
+                        header: "الحالة",
+                        render: (r) => <Badge tone={JUZ_TONE[r.status]}>{r.status}</Badge>,
+                      },
+                    ]}
+                  />
+                </div>
+              </details>
+            </ChartPanel>
           </>
         )}
         {students.length === 0 && <SkeletonCard lines={2} />}
@@ -339,46 +302,16 @@ export function StudentReportPanel({
 
       {comparisonRows.length > 0 && (
         <Card icon="ti-chart-bar" title={aggregateTitle}>
-          <ResponsiveContainer width="100%" height={Math.max(200, comparisonRows.length * 34)}>
-            <BarChart data={aggregateBarData} layout="vertical" margin={{ left: 8, right: 28 }}>
-              <CartesianGrid stroke="var(--border)" horizontal={false} />
-              <XAxis
-                type="number"
-                domain={[0, 10]}
-                fontSize={11}
-                stroke="var(--text3)"
-                tick={{ fill: "var(--text2)" }}
-                tickFormatter={(v: number) => toAr(v)}
-              />
-              <YAxis
-                type="category"
-                dataKey="name"
-                width={150}
-                fontSize={12}
-                stroke="var(--text3)"
-                tick={{ fill: "var(--text)" }}
-              />
-              <Tooltip
-                contentStyle={{
-                  background: "var(--surface)",
-                  border: "1px solid var(--border)",
-                  borderRadius: 8,
-                  fontSize: 12,
-                }}
-                formatter={(v: number) => [toAr(Number(v)), ""]}
-              />
-              <Bar dataKey="average" fill="var(--green)" radius={[0, 4, 4, 0]} maxBarSize={22}>
-                <LabelList
-                  dataKey="average"
-                  position="right"
-                  style={{ fill: "var(--text)", fontSize: 11, fontWeight: 700 }}
-                  formatter={(v: number) => toAr(Number(v))}
-                />
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
+          <NdBarRank
+            data={rankData}
+            xKey="name"
+            yKey="pct"
+            label="متوسط الدرجة"
+            unit="٪"
+            highlight={rankLabel(selected?._id)}
+          />
 
-          <div style={{ marginTop: 16 }}>
+          <div className="mt-5 flex flex-col gap-3">
             <TableToolbar
               t={cmpT}
               placeholder="بحث باسم الطالب"
@@ -386,54 +319,47 @@ export function StudentReportPanel({
               sortOptions={[
                 { key: "name", label: "الطالب" },
                 { key: "attendance", label: "نسبة الحضور" },
-                { key: "hifz", label: "متوسط الحفظ" },
-                { key: "tajweed", label: "متوسط التجويد" },
-                { key: "talawah", label: "متوسط التلاوة" },
                 { key: "total", label: "المتوسط الكلي" },
                 { key: "count", label: "عدد الجلسات" },
               ]}
             />
-          </div>
-          <div className="tbl-wrap">
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <SortTh t={cmpT} k="name">الطالب</SortTh>
-                  <SortTh t={cmpT} k="attendance">نسبة الحضور</SortTh>
-                  <SortTh t={cmpT} k="hifz">متوسط الحفظ</SortTh>
-                  <SortTh t={cmpT} k="tajweed">متوسط التجويد</SortTh>
-                  <SortTh t={cmpT} k="talawah">متوسط التلاوة</SortTh>
-                  <SortTh t={cmpT} k="total">المتوسط الكلي</SortTh>
-                  <SortTh t={cmpT} k="count">عدد الجلسات</SortTh>
-                </tr>
-              </thead>
-              <tbody>
-                {cmpT.pageRows.map((r) => (
-                  <tr key={r.name}>
-                    <td style={{ fontWeight: 700 }}>{r.name}</td>
-                    <td>{pct(r.attendancePct)}</td>
-                    <td>
-                      {toAr(r.avgHifz)}/{toAr(MAX_SCORES.hifz)}
-                    </td>
-                    <td>
-                      {toAr(r.avgTajweed)}/{toAr(MAX_SCORES.tajweed)}
-                    </td>
-                    <td>
-                      {toAr(r.avgTalawah)}/{toAr(MAX_SCORES.talawah)}
-                    </td>
-                    <td>
-                      <strong>
-                        {toAr(r.avgTotal)}/{toAr(10)}
-                      </strong>
-                    </td>
-                    <td>{toAr(r.count)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="tbl-pager">
-            <Pagination page={cmpT.page} pageSize={cmpT.pageSize} total={cmpT.total} onChange={cmpT.setPage} />
+            <div className="overflow-x-auto">
+              <NdTable
+                rows={cmpT.pageRows}
+                columns={[
+                  { key: "name", header: "الطالب", render: (r) => <NdPersonCell name={r.name} /> },
+                  {
+                    key: "att",
+                    header: "الحضور",
+                    render: (r) => (
+                      <span className={r.attendancePct < 75 ? "font-bold text-danger" : undefined}>
+                        {pct(r.attendancePct)}
+                      </span>
+                    ),
+                  },
+                  ...labels.map((l) => ({
+                    key: `c-${l}`,
+                    header: l,
+                    render: (r: (typeof comparisonRows)[number]) => {
+                      const v = r.byCriterion.get(l);
+                      return v === undefined ? "—" : pct(v);
+                    },
+                  })),
+                  {
+                    key: "total",
+                    header: "المتوسط الكلي",
+                    render: (r) => <b className="tabular-nums">{pct(r.avgPct)}</b>,
+                  },
+                  { key: "count", header: "الجلسات", render: (r) => toAr(r.count) },
+                ]}
+              />
+            </div>
+            <Pagination
+              page={cmpT.page}
+              pageSize={cmpT.pageSize}
+              total={cmpT.total}
+              onChange={cmpT.setPage}
+            />
           </div>
         </Card>
       )}

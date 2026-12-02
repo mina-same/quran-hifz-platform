@@ -97,13 +97,21 @@ export function ReportsDashboard({
   );
 
   useTopbar(topbarIcon, topbarTitle, exportMenu);
-  const pdfSource = pdfTarget && rankings ? (
-    <div className="pr-source" ref={pdfRef} aria-hidden="true">
-      {pdfSections.map((g) => (
-        <PromoReport key={g} section={g} data={rankings.sections[g]!} period={rankings.period} from={rankings.from} to={rankings.to} />
-      ))}
-    </div>
-  ) : null;
+  const pdfSource =
+    pdfTarget && rankings ? (
+      <div className="pr-source" ref={pdfRef} aria-hidden="true">
+        {pdfSections.map((g) => (
+          <PromoReport
+            key={g}
+            section={g}
+            data={rankings.sections[g]!}
+            period={rankings.period}
+            from={rankings.from}
+            to={rankings.to}
+          />
+        ))}
+      </div>
+    ) : null;
 
   /* ── scope options ────────────────────────────────────────────────── */
   // Halqas grouped under their masjid for the scope picker; the masjid suffix
@@ -113,8 +121,16 @@ export function ReportsDashboard({
     for (const t of scopedTracks) {
       const mj = typeof t.masjid === "object" ? t.masjid : null;
       const name = mj?.name ?? "حلقات أخرى";
-      const label = mj?.gender && genderScope === "all" ? `${name} — ${mj.gender === "female" ? "بنات" : "بنين"}` : name;
-      const short = mj?.name ? t.title.replace(new RegExp(`\\s*-\\s*${mj.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`), "") : t.title;
+      const label =
+        mj?.gender && genderScope === "all"
+          ? `${name} — ${mj.gender === "female" ? "بنات" : "بنين"}`
+          : name;
+      const short = mj?.name
+        ? t.title.replace(
+            new RegExp(`\\s*-\\s*${mj.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`),
+            "",
+          )
+        : t.title;
       if (!groups.has(label)) groups.set(label, { label, tracks: [] });
       groups.get(label)!.tracks.push({ value: `track:${t._id}`, label: short || t.title });
     }
@@ -138,7 +154,7 @@ export function ReportsDashboard({
       <StatsRow
         items={[
           {
-            num: evalStats ? `${toAr(evalStats.avgTotal)}/${toAr(10)}` : "—",
+            num: evalStats ? pct(evalStats.avgTotal) : "—",
             label: "متوسط التقييم العام",
             icon: "ti-star",
             variant: "gold",
@@ -184,7 +200,12 @@ export function ReportsDashboard({
         <>
           <div className="bento-grid">
             {/* Hero: huge headline number + sparkline + trend delta, no ring/donut this time */}
-            <HeroTile evalStats={evalStats} halfSplit={halfSplit} trendData={trendData} tier={tier} />
+            <HeroTile
+              evalStats={evalStats}
+              halfSplit={halfSplit}
+              trendData={trendData}
+              tier={tier}
+            />
 
             {/* Rubric breakdown: 4 standalone bento tiles, not nested inside one card */}
             <DimTiles evalStats={evalStats} halfSplit={halfSplit} />
@@ -202,7 +223,12 @@ export function ReportsDashboard({
               label="بحاجة لمتابعة"
               badge={<Badge tone="red">{toAr(evalWatch.length)}</Badge>}
             >
-              <Leaderboard rows={evalWatch} variant="watch" emptyText="لا يوجد طلاب بتقييم منخفض — الحمد لله" emptyIcon="ti-mood-smile" />
+              <Leaderboard
+                rows={evalWatch}
+                variant="watch"
+                emptyText="لا يوجد طلاب بتقييم منخفض — الحمد لله"
+                emptyIcon="ti-mood-smile"
+              />
             </BentoTile>
 
             {/* Track comparison (only when more than one track is in play) */}
@@ -212,7 +238,12 @@ export function ReportsDashboard({
 
             {/* Hifz progress distribution — kept, complements the evaluation حفظ dimension */}
             <BentoTile span={showAdmin ? "2" : "4"} icon="ti-chart-donut" label="توزيع إنجاز الحفظ">
-              <Donut data={BUCKET_SLICES(progBuckets)} centerNum={pct(m.avgProg)} centerSub="متوسط الإنجاز" emptyText="لا توجد بيانات إنجاز" />
+              <Donut
+                data={BUCKET_SLICES(progBuckets)}
+                centerNum={pct(m.avgProg)}
+                centerSub="متوسط الإنجاز"
+                emptyText="لا توجد بيانات إنجاز"
+              />
             </BentoTile>
 
             {/* Admin-only: org-wide teacher workload */}
@@ -221,14 +252,16 @@ export function ReportsDashboard({
             )}
 
             {/* Admin-only: org-wide KPI scorecard */}
-            {showAdmin && (kpis?.length ?? 0) > 0 && (
-              <KpiTile kpis={kpis} />
-            )}
+            {showAdmin && (kpis?.length ?? 0) > 0 && <KpiTile kpis={kpis} />}
           </div>
 
           {/* Per-student deep dive */}
           <Card icon="ti-report-analytics" title="تقرير طالب مفصّل">
-            <StudentReportPanel students={students} aggregateFilter={scopedFilter} aggregateTitle={aggregateTitle} />
+            <StudentReportPanel
+              students={students}
+              aggregateFilter={scopedFilter}
+              aggregateTitle={aggregateTitle}
+            />
           </Card>
         </>
       )}

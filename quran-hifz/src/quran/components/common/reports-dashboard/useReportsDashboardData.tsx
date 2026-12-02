@@ -3,7 +3,8 @@ import { toAr, pct, AR_LOCALE } from "../../../../lib/format";
 import { useStudents, type StudentFilters } from "../../../api/students";
 import { useEvaluations, type EvaluationRecord } from "../../../api/evaluations";
 import { matchesGenderScope, teacherIdsInScope, type GenderScope } from "../../../lib/genderScope";
-import { MAX_SCORES, TOTAL_MAX, legacyScoresOf } from "../../../lib/evaluationRubric";
+import { legacyScoresOf } from "../../../lib/evaluationRubric";
+import { criterionPcts, legacyPctOf, meanDefined, totalPctOf } from "../../../lib/studentReport";
 import type { Teacher } from "../../../api/teachers";
 import type { Track } from "../../../api/tracks";
 import type { LeaderRow } from "../Leaderboard";
@@ -19,7 +20,6 @@ import {
   avg,
   bucket,
   DIM_META,
-  pctOfMax,
 } from "./helpers";
 
 export type Insight = {
@@ -114,24 +114,42 @@ export function useReportsDashboardData({
   /* ── evaluation rubric aggregate (the new centerpiece) ── */
   const evalStats = useMemo(() => {
     if (evaluations.length === 0) return null;
-    const sums = { attendance: 0, hifz: 0, tajweed: 0, talawah: 0, total: 0 };
-    for (const e of evaluations) {
-      sums.attendance += legacyScoresOf(e).attendance;
-      sums.hifz += legacyScoresOf(e).hifz;
-      sums.tajweed += legacyScoresOf(e).tajweed;
-      sums.talawah += legacyScoresOf(e).talawah;
-      sums.total += e.total;
-    }
+    // Every score as a % of the max it was graded on (rubrics differ per plan).
     const n = evaluations.length;
-    const dims = DIM_META.map((d) => ({
-      ...d,
-      pctVal: pctOfMax(sums[d.key] / n, MAX_SCORES[d.key]),
-    }));
+    // One tile per criterion the in-scope rubrics actually grade, named as the
+    // rubric names it; recent-half vs earlier-half delta in % points.
+    const sorted = [...evaluations].sort((a, b) => a.date.localeCompare(b.date));
+    const half = Math.floor(sorted.length / 2);
+    const acc = new Map<
+      string,
+      { key: string; all: number[]; first: number[]; second: number[] }
+    >();
+    sorted.forEach((e, idx) => {
+      for (const c of criterionPcts(e)) {
+        const a = acc.get(c.label) ?? { key: c.key, all: [], first: [], second: [] };
+        a.all.push(c.pct);
+        (idx < half ? a.first : a.second).push(c.pct);
+        acc.set(c.label, a);
+      }
+    });
+    const dims = [...acc].map(([label, a], idx) => {
+      const meta = DIM_META.find((d) => d.key === a.key);
+      return {
+        key: a.key,
+        label,
+        icon: meta?.icon ?? "ti-list-check",
+        color: meta?.color ?? `var(--nd-series-${(idx % 4) + 1})`,
+        pctVal: Math.round(avg(a.all)),
+        delta: a.first.length >= 4 && a.second.length >= 4 ? avg(a.second) - avg(a.first) : 0,
+      };
+    });
     const weakest = [...dims].sort((a, b) => a.pctVal - b.pctVal)[0];
+    const totalPct = Math.round(avg(evaluations.map(totalPctOf)));
     return {
       dims,
-      avgTotal: round1(sums.total / n),
-      avgTotalPct: pctOfMax(sums.total / n, TOTAL_MAX),
+      /** % of each evaluation's own rubric max, averaged. */
+      avgTotal: totalPct,
+      avgTotalPct: totalPct,
       sessions: n,
       weakest,
     };
@@ -143,7 +161,7 @@ export function useReportsDashboardData({
     for (const e of evaluations) {
       const key = e.date.slice(0, 10);
       const entry = byDate.get(key) ?? { sum: 0, count: 0 };
-      entry.sum += e.total;
+      entry.sum += totalPctOf(e);
       entry.count += 1;
       byDate.set(key, entry);
     }
@@ -153,7 +171,7 @@ export function useReportsDashboardData({
         date: toAr(
           new Date(date).toLocaleDateString(AR_LOCALE, { month: "numeric", day: "numeric" }),
         ),
-        avg: round1(v.sum / v.count),
+        avg: Math.round(v.sum / v.count),
       }));
   }, [evaluations]);
 
@@ -173,7 +191,7 @@ export function useReportsDashboardData({
     const deltaOf = (pick: (e: EvaluationRecord) => number) =>
       avg(second.map(pick)) - avg(first.map(pick));
     return {
-      total: round1(deltaOf((e) => e.total)),
+      total: round1(deltaOf(totalPctOf)),
       attendance: round1(deltaOf((e) => legacyScoresOf(e).attendance)),
       hifz: round1(deltaOf((e) => legacyScoresOf(e).hifz)),
       tajweed: round1(deltaOf((e) => legacyScoresOf(e).tajweed)),
@@ -187,7 +205,8 @@ export function useReportsDashboardData({
       string,
       {
         name: string;
-        sums: { attendance: number; hifz: number; tajweed: number; talawah: number; total: number };
+        sums: { total: number };
+        evals: EvaluationRecord[];
         count: number;
       }
     >();
@@ -197,25 +216,23 @@ export function useReportsDashboardData({
       const name = evalTrackName(e) || scopedTracks.find((t) => t._id === id)?.title || "—";
       const entry = map.get(id) ?? {
         name,
-        sums: { attendance: 0, hifz: 0, tajweed: 0, talawah: 0, total: 0 },
+        sums: { total: 0 },
+        evals: [],
         count: 0,
       };
-      entry.sums.attendance += legacyScoresOf(e).attendance;
-      entry.sums.hifz += legacyScoresOf(e).hifz;
-      entry.sums.tajweed += legacyScoresOf(e).tajweed;
-      entry.sums.talawah += legacyScoresOf(e).talawah;
-      entry.sums.total += e.total;
+      entry.evals.push(e);
+      entry.sums.total += totalPctOf(e);
       entry.count += 1;
       map.set(id, entry);
     }
     return Array.from(map.values())
       .map((e) => ({
         name: e.name,
-        avgTotal: round1(e.sums.total / e.count),
-        avgAttendance: pctOfMax(e.sums.attendance / e.count, MAX_SCORES.attendance),
-        avgHifz: pctOfMax(e.sums.hifz / e.count, MAX_SCORES.hifz),
-        avgTajweed: pctOfMax(e.sums.tajweed / e.count, MAX_SCORES.tajweed),
-        avgTalawah: pctOfMax(e.sums.talawah / e.count, MAX_SCORES.talawah),
+        avgTotal: Math.round(e.sums.total / e.count),
+        avgAttendance: Math.round(meanDefined(e.evals.map((x) => legacyPctOf(x, "attendance")))),
+        avgHifz: Math.round(meanDefined(e.evals.map((x) => legacyPctOf(x, "hifz")))),
+        avgTajweed: Math.round(meanDefined(e.evals.map((x) => legacyPctOf(x, "tajweed")))),
+        avgTalawah: Math.round(meanDefined(e.evals.map((x) => legacyPctOf(x, "talawah")))),
         count: e.count,
       }))
       .sort((a, b) => b.avgTotal - a.avgTotal);
@@ -242,14 +259,14 @@ export function useReportsDashboardData({
       const id = studentIdOf(e);
       const name = studentNameOf(e);
       const entry = map.get(id) ?? { name, sum: 0, count: 0 };
-      entry.sum += e.total;
+      entry.sum += totalPctOf(e);
       entry.count += 1;
       map.set(id, entry);
     }
     return Array.from(map.entries()).map(([id, e]) => ({
       id,
       name: e.name,
-      avgTotal: round1(e.sum / e.count),
+      avgTotal: Math.round(e.sum / e.count),
       count: e.count,
     }));
   }, [evaluations]);
@@ -263,23 +280,23 @@ export function useReportsDashboardData({
           id: s.id,
           name: s.name,
           subtitle: `${toAr(s.count)} جلسة تقييم`,
-          meter: pctOfMax(s.avgTotal, TOTAL_MAX),
-          display: `${toAr(s.avgTotal)}/${toAr(10)}`,
+          meter: s.avgTotal,
+          display: pct(s.avgTotal),
         })),
     [studentEvalStats],
   );
   const evalWatch: LeaderRow[] = useMemo(
     () =>
       [...studentEvalStats]
-        .filter((s) => s.avgTotal < 6)
+        .filter((s) => s.avgTotal < 60)
         .sort((a, b) => a.avgTotal - b.avgTotal)
         .slice(0, 8)
         .map((s) => ({
           id: s.id,
           name: s.name,
           subtitle: `${toAr(s.count)} جلسة تقييم`,
-          meter: pctOfMax(s.avgTotal, TOTAL_MAX),
-          display: `${toAr(s.avgTotal)}/${toAr(10)}`,
+          meter: s.avgTotal,
+          display: pct(s.avgTotal),
           reason: { tone: "red" as const, text: "تقييم منخفض" },
         })),
     [studentEvalStats],
@@ -288,7 +305,7 @@ export function useReportsDashboardData({
   /* ── auto insights ──────────────────────────────────────────────────── */
   const insights: Insight[] = [];
   if (!isLoading) {
-    if (evalStats && evalStats.weakest.pctVal < 70) {
+    if (evalStats?.weakest && evalStats.weakest.pctVal < 70) {
       insights.push({
         key: "weak",
         tone: "warning",
@@ -301,14 +318,14 @@ export function useReportsDashboardData({
         ),
       });
     }
-    if (halfSplit && halfSplit.total >= 0.3) {
+    if (halfSplit && halfSplit.total >= 3) {
       insights.push({
         key: "trend-up",
         tone: "success",
         icon: "ti-trending-up",
         text: <>متوسط التقييم في تحسّن مستمر خلال آخر الجلسات</>,
       });
-    } else if (halfSplit && halfSplit.total <= -0.3) {
+    } else if (halfSplit && halfSplit.total <= -3) {
       insights.push({
         key: "trend-down",
         tone: "danger",
@@ -324,9 +341,7 @@ export function useReportsDashboardData({
         text: (
           <>
             حلقة «<b>{trackEvalStats[0].name}</b>» تتصدّر التقييم بمتوسط{" "}
-            <b>
-              {toAr(trackEvalStats[0].avgTotal)}/{toAr(10)}
-            </b>
+            <b>{pct(trackEvalStats[0].avgTotal)}</b>
           </>
         ),
       });
@@ -339,7 +354,7 @@ export function useReportsDashboardData({
         text: (
           <>
             <b>{studentsCount(m.atRisk.length)}</b> {m.atRisk.length === 1 ? "يحتاج" : "يحتاجون"}{" "}
-            متابعة — غياب أكثر من ٢٥٪ أو متوسط دون ٥ من ١٠
+            متابعة — غياب أكثر من ٢٥٪ أو متوسط دون ٥٠٪
           </>
         ),
       });

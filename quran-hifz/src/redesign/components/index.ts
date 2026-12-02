@@ -10,3 +10,4 @@ export * from "./inputs";
 export * from "./widgets";
 export * from "./auth";
 export * from "./heatmap";
+export * from "./doodles";

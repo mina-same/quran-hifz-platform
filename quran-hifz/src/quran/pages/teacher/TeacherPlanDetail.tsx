@@ -19,7 +19,8 @@ import { Pagination } from "../../components/common/Pagination";
 import { SortTh, TableToolbar, TableFilter } from "../../components/common/TableTools";
 import { useTableControls } from "../../lib/useTableControls";
 import type { QuranPlan } from "../../api/quran-plans";
-import { NdEmpty } from "@/redesign/components";
+import { NdBadge, NdButton, NdEmpty, NdModal, NdProgress, Ti, type NdTone } from "@/redesign/components";
+import { cn } from "@/lib/utils";
 
 function surahName(n: number) {
   return SURAHS.find((s) => s.number === n)?.name ?? "";
@@ -34,10 +35,11 @@ function fmtDate(d: string) {
   return new Date(d).toLocaleDateString(AR_LOCALE, { year: "numeric", month: "short", day: "numeric" });
 }
 
-const PLAN_TYPE_CFG: Record<string, { icon: string; fg: string; bg: string }> = {
-  "حفظ":    { icon: "ti-book-2",     fg: "var(--green)", bg: "var(--green-pale)" },
-  "مراجعة": { icon: "ti-refresh",    fg: "var(--nd-info)", bg: "var(--nd-info-soft)" },
+const PLAN_TYPE_CFG: Record<string, { icon: string; tone: NdTone; cls: string }> = {
+  "حفظ":    { icon: "ti-book-2",  tone: "success", cls: "bg-success-soft text-success" },
+  "مراجعة": { icon: "ti-refresh", tone: "info",    cls: "bg-info-soft text-info" },
 };
+const STATUS_TONE: Record<string, NdTone> = { "نشطة": "success", "متوقفة": "gold" };
 
 export function TeacherPlanDetail() {
   const { showPage } = usePortal();
@@ -91,143 +93,139 @@ export function TeacherPlanDetail() {
     `${(plan.students ?? []).length} طالب`;
   const targetIcon =
     plan.targetType === "track" ? "ti-route" : "ti-users";
+  const today = plan.todayAssignments;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {/* ── Header card ── */}
-      <Card>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
-          <div className="flex min-w-0 items-center gap-3.5">
-            <div style={{
-              width: 52, height: 52, borderRadius: 14, flexShrink: 0,
-              background: typeCfg.bg, color: typeCfg.fg,
-              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22,
-            }}>
-              <i className={`ti ${typeCfg.icon}`} />
-            </div>
-            <div className="min-w-0">
-              <h2 className="m-0 break-words text-[19px] font-extrabold text-foreground">{plan.name}</h2>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
-                <Badge tone={plan.status === "نشطة" ? "green" : plan.status === "متوقفة" ? "gold" : "gray"}>{plan.status}</Badge>
-                <span style={{ fontSize: 11, background: typeCfg.bg, color: typeCfg.fg, borderRadius: 6, padding: "2px 9px", fontWeight: 600 }}>
-                  {plan.type}
-                </span>
-                {isOpenPlan(plan) && <Badge tone="gold">ورد حر</Badge>}
+    <div className="flex flex-col gap-5">
+      {/* ── Hero: identity, actions, progress ── */}
+      <section className="overflow-hidden rounded-3xl border border-border bg-card">
+        <div className="bg-deep bg-[radial-gradient(100%_140%_at_100%_0%,rgb(201_177_131/0.2),transparent_60%)] px-5 py-6 text-gold-50 sm:px-7 dark:border-b dark:border-gold-400/20">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-4">
+              <span className="grid h-16 w-14 shrink-0 place-items-center rounded-t-full rounded-b-xl border border-gold-300/40 bg-white/10 text-gold-200">
+                <Ti name={typeCfg.icon} className="mt-1.5 text-2xl" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="break-words text-xl font-extrabold text-gold-50 sm:text-2xl">{plan.name}</h2>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <NdBadge tone={STATUS_TONE[plan.status] ?? "neutral"}>{plan.status}</NdBadge>
+                  <NdBadge tone={typeCfg.tone} dot={false}>{plan.type}</NdBadge>
+                  {isOpenPlan(plan) && <NdBadge tone="gold" dot={false}>ورد حر</NdBadge>}
+                </div>
               </div>
             </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button className="topbar-btn btn-ghost" onClick={openEdit}>
-              <i className="ti ti-pencil" /> تعديل
-            </button>
-            <button className="topbar-btn btn-ghost" onClick={openDuplicate}>
-              <i className="ti ti-copy" /> نسخ
-            </button>
-            <button
-              className="topbar-btn btn-ghost"
-              style={{ color: "var(--nd-danger)", borderColor: "rgba(239,68,68,0.25)" }}
-              onClick={() => setConfirmDelete(true)}
-            >
-              <i className="ti ti-trash" /> حذف
-            </button>
-          </div>
-        </div>
-
-        {plan.description && <p style={{ margin: "16px 0 0", fontSize: 13, color: "var(--text2)" }}>{plan.description}</p>}
-
-        <div className="mt-5 grid grid-cols-1 gap-x-5 gap-y-3.5 border-t border-border pt-[18px] sm:grid-cols-2 lg:grid-cols-3">
-          <InfoRow icon={targetIcon} label="الهدف" val={targetLabel} />
-          {plan.endType === "date" && plan.endDate
-            ? <InfoRow icon="ti-calendar-due" label="ينتهي في" val={fmtDate(plan.endDate)} />
-            : <InfoRow icon="ti-calendar-due" label="عدد الأيام النشطة" val={String(plan.activeDaysCount ?? "—")} />
-          }
-        </div>
-
-        {/* One block per type: its own days, its own range, its own page count
-            — independent divisions of different content over one shared window. */}
-        {plan.segments.map((seg) => (
-          <div
-            key={seg.type}
-            style={{ marginTop: 16, paddingTop: 14, borderTop: "1px solid var(--border)" }}
-          >
-            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--green)", marginBottom: 10 }}>
-              {seg.type}
-            </div>
-            <div className="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2 lg:grid-cols-4">
-              <InfoRow icon="ti-calendar-week" label="الأيام" val={seg.days.join("، ")} />
-              {seg.rangeStart && seg.rangeEnd && seg.pageRange ? (
-                <>
-                  <InfoRow icon="ti-book" label="من" val={pointLabel(seg.rangeStart)} />
-                  <InfoRow icon="ti-book-2" label="إلى" val={pointLabel(seg.rangeEnd)} />
-                  <InfoRow
-                    icon="ti-files"
-                    label="عدد الصفحات"
-                    val={seg.pageRange.pageCount === 1
-                      ? `صفحة ${seg.pageRange.pageStart}`
-                      : `${seg.pageRange.pageCount} (${seg.pageRange.pageStart}-${seg.pageRange.pageEnd})`}
-                  />
-                </>
-              ) : (
-                <InfoRow icon="ti-book" label="الورد" val="بدون مقطع محدد — يُسجَّل ما حفظه الطالب في الحلقة" />
-              )}
+            <div className="flex flex-wrap gap-2">
+              <NdButton size="sm" variant="gold" icon="ti-pencil" className="h-9 px-4" onClick={openEdit}>تعديل</NdButton>
+              <NdButton size="sm" variant="outline" icon="ti-copy" className="h-9 border-white/25 px-4 text-gold-50 hover:bg-white/10 hover:text-gold-50" onClick={openDuplicate}>نسخ</NdButton>
+              <NdButton size="sm" variant="danger" icon="ti-trash" className="h-9 px-4" onClick={() => setConfirmDelete(true)}>حذف</NdButton>
             </div>
           </div>
-        ))}
 
-        {plan.progress && (
-          <div style={{ marginTop: 18 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-              <span style={{ fontSize: 12, color: "var(--text2)", fontWeight: 600 }}>
-                <i className="ti ti-progress" style={{ marginLeft: 4 }} />تقدّم الخطة
-              </span>
-              <span style={{ fontSize: 12, fontWeight: 700, color: "var(--green)" }}>
-                {plan.juzProgress ? `${plan.juzProgress.completed} / ${plan.juzProgress.total} جزء` : `${plan.progress.percent}%`}
-              </span>
-            </div>
-            <div className="progress-bar">
-              <div className="progress-fill" style={{ width: `${plan.progress.percent}%` }} />
-            </div>
-            <div style={{ fontSize: 11, color: "var(--text3)", marginTop: 4 }}>
-              {plan.progress.completed} / {plan.progress.total} يوم ({plan.progress.percent}%)
-            </div>
-          </div>
-        )}
+          {plan.description && <p className="mt-4 max-w-3xl text-sm leading-7 text-gold-50/75">{plan.description}</p>}
 
-        <div style={{
-          borderRadius: 10, padding: "12px 14px", marginTop: 16,
-          background: plan.todayAssignments.length > 0 ? "var(--green-pale)" : "var(--cream)",
-        }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: plan.todayAssignments.length > 0 ? "var(--green)" : "var(--text3)", marginBottom: plan.todayAssignments.length > 0 ? 5 : 0 }}>
-            <i className="ti ti-calendar-star" style={{ marginLeft: 4 }} />الجزء المطلوب اليوم
-          </div>
-          {plan.todayAssignments.length > 0 ? plan.todayAssignments.map((entry, idx) => {
-            if (!isSlice(entry)) {
-              return (
-                <div key={idx} style={{ fontSize: 13, color: "var(--text)", fontWeight: 600, marginTop: idx > 0 ? 6 : 0 }}>
-                  <span style={{ fontWeight: 400, color: "var(--text2)" }}>{entry.type} · </span>
-                  ورد حر — يُسجَّل في الحلقة
-                </div>
-              );
-            }
-            // Direction is per segment — orient by the type actually due today.
-            const a = orientSlice(entry, segmentReversed(plan, entry.type));
-            return (
-            <div key={idx} style={{ fontSize: 13, color: "var(--text)", fontWeight: 600, marginTop: idx > 0 ? 6 : 0 }}>
-              <span style={{ fontWeight: 400, color: "var(--text2)" }}>{entry.type} · </span>
-              {surahName(a.surahStart)} : {a.ayahStart}
-              {" — "}
-              {surahName(a.surahEnd)} : {a.ayahEnd}
-              <span style={{ fontWeight: 400, color: "var(--text2)" }}>
-                {" "}(صفحة {a.pageStart}
-                {a.pageEnd !== a.pageStart ? ` - ${a.pageEnd}` : ""})
-              </span>
+          {plan.progress && (
+            <div className="mt-5">
+              <div className="mb-2 flex items-baseline justify-between gap-3 text-[13px]">
+                <span className="flex items-center gap-1.5 text-gold-50/80"><Ti name="ti-progress" /> تقدّم الخطة</span>
+                <b className="tabular-nums text-gold-200">
+                  {plan.juzProgress ? `${plan.juzProgress.completed} / ${plan.juzProgress.total} جزء` : `${plan.progress.percent}%`}
+                </b>
+              </div>
+              <NdProgress pct={plan.progress.percent} variant="gold" className="bg-white/15" />
+              <div className="mt-1.5 text-xs text-gold-50/60">
+                {plan.progress.completed} / {plan.progress.total} يوم ({plan.progress.percent}%)
+              </div>
             </div>
-            );
-          }) : (
-            <div style={{ fontSize: 12, color: "var(--text3)" }}>لا يوجد جزء مخصص لليوم</div>
           )}
         </div>
-      </Card>
+
+        <dl className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2">
+          <Fact icon={targetIcon} label="الهدف" val={targetLabel} />
+          {plan.endType === "date" && plan.endDate
+            ? <Fact icon="ti-calendar-due" label="ينتهي في" val={fmtDate(plan.endDate)} />
+            : <Fact icon="ti-calendar-due" label="عدد الأيام النشطة" val={String(plan.activeDaysCount ?? "—")} />}
+        </dl>
+      </section>
+
+      {/* ── Today's portion ── */}
+      <section className={cn("rounded-2xl border p-5", today.length ? "border-gold-300/70 bg-secondary/60" : "border-border bg-card")}>
+        <h3 className="flex items-center gap-2 text-sm font-extrabold text-gold-ink">
+          <Ti name="ti-calendar-star" className="text-lg" /> الجزء المطلوب اليوم
+        </h3>
+        {today.length > 0 ? (
+          <ul className="mt-3 flex flex-col gap-2">
+            {today.map((entry, idx) => {
+              const cfg = PLAN_TYPE_CFG[entry.type] ?? typeCfg;
+              if (!isSlice(entry)) {
+                return (
+                  <li key={idx} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-4 py-3">
+                    <NdBadge tone={cfg.tone} dot={false}>{entry.type}</NdBadge>
+                    <span className="text-sm font-bold text-foreground">ورد حر — يُسجَّل في الحلقة</span>
+                  </li>
+                );
+              }
+              // Direction is per segment — orient by the type actually due today.
+              const a = orientSlice(entry, segmentReversed(plan, entry.type));
+              return (
+                <li key={idx} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border bg-card px-4 py-3">
+                  <NdBadge tone={cfg.tone} dot={false}>{entry.type}</NdBadge>
+                  <span className="text-sm font-bold text-foreground">
+                    {surahName(a.surahStart)} : {a.ayahStart}
+                    <Ti name="ti-arrow-left" className="mx-2 text-gold-ink" />
+                    {surahName(a.surahEnd)} : {a.ayahEnd}
+                  </span>
+                  <span className="ms-auto text-[13px] text-muted-foreground">
+                    صفحة {a.pageStart}{a.pageEnd !== a.pageStart ? ` - ${a.pageEnd}` : ""}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">لا يوجد جزء مخصص لليوم</p>
+        )}
+      </section>
+
+      {/* One card per type: its own days, its own range, its own page count
+          — independent divisions of different content over one shared window. */}
+      <div className={cn("grid gap-4", plan.segments.length > 1 && "lg:grid-cols-2")}>
+        {plan.segments.map((seg) => {
+          const cfg = PLAN_TYPE_CFG[seg.type] ?? typeCfg;
+          return (
+            <section key={seg.type} className="rounded-2xl border border-border bg-card p-5">
+              <h3 className="flex items-center gap-2.5 text-base font-extrabold text-foreground">
+                <span className={cn("grid size-8 place-items-center rounded-lg", cfg.cls)}><Ti name={cfg.icon} className="text-[17px]" /></span>
+                {seg.type}
+              </h3>
+              <div className="mt-4 text-xs font-bold text-muted-foreground">الأيام</div>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {seg.days.map((d) => (
+                  <span key={d} className="rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-bold text-foreground">{d}</span>
+                ))}
+              </div>
+              {seg.rangeStart && seg.rangeEnd && seg.pageRange ? (
+                <>
+                  <div className="mt-4 flex items-stretch gap-2">
+                    <RangePointBox label="من" val={pointLabel(seg.rangeStart)} />
+                    <Ti name="ti-arrow-left" className="self-center text-lg text-gold-ink" />
+                    <RangePointBox label="إلى" val={pointLabel(seg.rangeEnd)} />
+                  </div>
+                  <p className="mt-3 flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                    <Ti name="ti-files" className="text-gold-ink" />
+                    {seg.pageRange.pageCount === 1
+                      ? `صفحة ${seg.pageRange.pageStart}`
+                      : `${seg.pageRange.pageCount} صفحة (${seg.pageRange.pageStart}-${seg.pageRange.pageEnd})`}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-4 flex items-start gap-1.5 text-sm text-muted-foreground">
+                  <Ti name="ti-book" className="mt-1 text-gold-ink" /> بدون مقطع محدد — يُسجَّل ما حفظه الطالب في الحلقة
+                </p>
+              )}
+            </section>
+          );
+        })}
+      </div>
 
       {/* ── Schedule breakdown — or, for an open-ward plan, what was recorded ── */}
       {isOpenPlan(plan) ? (
@@ -245,58 +243,43 @@ export function TeacherPlanDetail() {
       )}
 
       {/* ── Delete confirm ── */}
-      {confirmDelete && (
-        <div
-          style={{
-            position: "fixed", inset: 0, zIndex: 1000,
-            background: "rgba(0,0,0,0.5)", backdropFilter: "blur(2px)",
-            display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
-          }}
-          onClick={() => setConfirmDelete(false)}
-        >
-          <div
-            className="w-full max-w-[360px] rounded-2xl border border-border bg-card px-6 py-7 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ textAlign: "center", marginBottom: 22 }}>
-              <div style={{
-                width: 56, height: 56, borderRadius: 14,
-                background: "var(--nd-danger-soft)", color: "var(--nd-danger)",
-                display: "flex", alignItems: "center", justifyContent: "center",
-                fontSize: 26, margin: "0 auto 14px",
-              }}>
-                <i className="ti ti-trash" />
-              </div>
-              <h3 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 800, color: "var(--text)" }}>حذف الخطة</h3>
-              <p style={{ margin: 0, fontSize: 13, color: "var(--text2)" }}>ستُحذف الخطة نهائياً ولا يمكن التراجع.</p>
-            </div>
-            <div style={{ display: "flex", gap: 10 }}>
-              <button
-                className="topbar-btn btn-primary"
-                style={{ flex: 1, justifyContent: "center", background: "var(--nd-danger)", borderColor: "var(--nd-danger)", padding: 11 }}
-                onClick={confirmDeletePlan}
-                disabled={deletePlan.isPending}
-              >
-                <i className="ti ti-trash" />
-                {deletePlan.isPending ? "جارٍ الحذف..." : "حذف"}
-              </button>
-              <button className="topbar-btn btn-ghost" style={{ padding: "11px 20px" }} onClick={() => setConfirmDelete(false)}>إلغاء</button>
-            </div>
+      <NdModal
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        title="حذف الخطة"
+        maxWidth={380}
+        footer={
+          <div className="flex w-full gap-2.5">
+            <NdButton variant="danger" icon="ti-trash" className="flex-1" onClick={confirmDeletePlan} disabled={deletePlan.isPending}>
+              {deletePlan.isPending ? "جارٍ الحذف..." : "حذف"}
+            </NdButton>
+            <NdButton variant="outline" onClick={() => setConfirmDelete(false)}>إلغاء</NdButton>
           </div>
-        </div>
-      )}
+        }
+      >
+        <p className="text-sm text-muted-foreground">ستُحذف الخطة «{plan.name}» نهائياً ولا يمكن التراجع.</p>
+      </NdModal>
     </div>
   );
 }
 
-function InfoRow({ icon, label, val }: { icon: string; label: string; val: string }) {
+function Fact({ icon, label, val }: { icon: string; label: string; val: string }) {
   return (
-    <div className="flex min-w-0 items-start gap-2">
-      <i className={`ti ${icon}`} style={{ color: "var(--green)", marginTop: 2, flexShrink: 0 }} />
+    <div className="flex min-w-0 items-center gap-3 bg-card px-5 py-4 sm:px-7">
+      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-secondary text-gold-ink"><Ti name={icon} className="text-lg" /></span>
       <div className="min-w-0">
-        <div className="text-[11px] leading-none text-muted-foreground">{label}</div>
-        <div className="mt-0.5 break-words text-[13px] font-semibold text-foreground">{val}</div>
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dd className="mt-0.5 break-words text-sm font-bold text-foreground">{val}</dd>
       </div>
+    </div>
+  );
+}
+
+function RangePointBox({ label, val }: { label: string; val: string }) {
+  return (
+    <div className="min-w-0 flex-1 rounded-xl border border-border bg-surface-2 px-3.5 py-2.5">
+      <div className="text-[11px] text-muted-foreground">{label}</div>
+      <div className="mt-0.5 break-words text-sm font-bold text-foreground">{val}</div>
     </div>
   );
 }

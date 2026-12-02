@@ -1,4 +1,5 @@
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
+import { NdDoodle, doodleFor } from "./doodles";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -237,21 +238,22 @@ export function NdStatsRow({ items }: { items: NdStat[] }) {
       {items.map((s, i) => {
         const t = STAT_TONE[s.variant ?? ""];
         return (
-          <div key={i} className="relative overflow-hidden rounded-2xl border border-border bg-card p-4 sm:p-5">
-            <span className={cn("absolute inset-x-0 top-0 h-[3px]", t.bar)} />
-            <div className="flex items-start justify-between">
-              <span className={cn("grid size-10 place-items-center rounded-xl", t.icon)}>
-                <Ti name={s.icon} className="text-xl" />
+          <div key={i} className="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+            <div className="flex items-center gap-2.5 text-[13px] font-bold text-muted-foreground">
+              <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", t.icon)}>
+                <Ti name={s.icon} className="text-[17px]" />
               </span>
+              <span className="min-w-0 leading-5">{s.label}</span>
+            </div>
+            <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+              <div className="min-w-0 text-[26px] leading-tight font-extrabold tabular-nums [overflow-wrap:anywhere] sm:text-3xl">{s.num}</div>
               {s.trend && (
-                <span className={cn("inline-flex items-center gap-1 text-xs font-bold", s.trend.up ? "text-success" : "text-danger")}>
+                <span className={cn("inline-flex items-center gap-1 pb-1 text-xs font-bold", s.trend.up ? "text-success" : "text-danger")}>
                   <Ti name={s.trend.up ? "ti-trending-up" : "ti-trending-down"} />
                   {s.trend.text}
                 </span>
               )}
             </div>
-            <div className="mt-3 text-[28px] leading-tight font-extrabold tabular-nums">{s.num}</div>
-            <div className="mt-0.5 text-[13px] text-muted-foreground">{s.label}</div>
           </div>
         );
       })}
@@ -363,12 +365,10 @@ export function NdAvatar({ name, className }: { name: string; className?: string
 /** Empty state: the icon sits in a small mihrab arch. */
 export function NdEmpty({ icon = "ti-mood-empty", children, action }: { icon?: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 px-4 py-8 text-center text-sm text-muted-foreground">
-      <span className="arch-top grid h-16 w-14 place-items-center rounded-b-lg border border-gold-300/70 bg-secondary text-gold-ink">
-        <Ti name={icon} className="mt-2 text-2xl" />
-      </span>
-      <span>{children}</span>
-      {action}
+    <div className="flex flex-col items-center justify-center gap-4 px-4 py-10 text-center">
+      <NdDoodle name={doodleFor(icon)} />
+      <div className="max-w-sm text-sm leading-7 text-muted-foreground [&_b]:text-foreground">{children}</div>
+      {action && <div className="mt-1">{action}</div>}
     </div>
   );
 }

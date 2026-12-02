@@ -1,6 +1,6 @@
 import type { PlanSegment } from "../api/quran-plans";
 import type { EvaluationRecord } from "../api/evaluations";
-import { MAX_SCORES, legacyScoresOf } from "./evaluationRubric";
+import { MAX_SCORES, TOTAL_MAX, legacyScoresOf } from "./evaluationRubric";
 import { toFlatIndex, fromFlatIndex, juzFlatRange } from "./quranRange";
 import { toAr, AR_LOCALE } from "../../lib/format";
 
@@ -61,22 +61,64 @@ export function computeJuzSummary(juzRows: ReturnType<typeof computeJuzRows>) {
   return { done, inProgress, notAssigned: 30 - done - inProgress };
 }
 
-export function computeRadarData(studentEvals: EvaluationRecord[]) {
-  if (studentEvals.length === 0) return [];
-  const sums = { attendance: 0, hifz: 0, tajweed: 0, talawah: 0 };
-  for (const e of studentEvals) {
-    sums.attendance += legacyScoresOf(e).attendance;
-    sums.hifz += legacyScoresOf(e).hifz;
-    sums.tajweed += legacyScoresOf(e).tajweed;
-    sums.talawah += legacyScoresOf(e).talawah;
+/** Each criterion of one evaluation as a 0–100 share of its own max — works
+ *  for the legacy fixed rubric and for a plan's custom rubric alike. */
+export function criterionPcts(e: EvaluationRecord): { key: string; label: string; pct: number }[] {
+  if (e.criteria?.length) {
+    return e.criteria
+      .filter((c) => c.max > 0)
+      .map((c) => ({ key: c.key, label: c.label, pct: (c.value / c.max) * 100 }));
   }
-  const n = studentEvals.length;
+  const s = legacyScoresOf(e);
   return [
-    { category: "حضور", value: Math.round((sums.attendance / n / MAX_SCORES.attendance) * 100) },
-    { category: "حفظ", value: Math.round((sums.hifz / n / MAX_SCORES.hifz) * 100) },
-    { category: "تجويد", value: Math.round((sums.tajweed / n / MAX_SCORES.tajweed) * 100) },
-    { category: "تلاوة", value: Math.round((sums.talawah / n / MAX_SCORES.talawah) * 100) },
+    { key: "attendance", label: "حضور", pct: (s.attendance / MAX_SCORES.attendance) * 100 },
+    { key: "hifz", label: "حفظ", pct: (s.hifz / MAX_SCORES.hifz) * 100 },
+    { key: "tajweed", label: "تجويد", pct: (s.tajweed / MAX_SCORES.tajweed) * 100 },
+    { key: "talawah", label: "تلاوة", pct: (s.talawah / MAX_SCORES.talawah) * 100 },
   ];
+}
+
+/** One evaluation's total as a 0–100 share of its own rubric's max. */
+export function totalPctOf(e: EvaluationRecord): number {
+  const max = e.totalMax || TOTAL_MAX;
+  return (e.total / max) * 100;
+}
+
+/** One legacy criterion (حضور/حفظ/تجويد/تلاوة) as a 0–100 share of the max
+ *  that evaluation was graded on; undefined when the rubric has no such key. */
+export function legacyPctOf(
+  e: EvaluationRecord,
+  key: "attendance" | "hifz" | "tajweed" | "talawah",
+): number | undefined {
+  if (e.criteria?.length) {
+    const c = e.criteria.find((x) => x.key === key);
+    return c && c.max > 0 ? (c.value / c.max) * 100 : undefined;
+  }
+  return e.scores ? (e.scores[key] / MAX_SCORES[key]) * 100 : undefined;
+}
+
+/** Mean of the defined values, or 0 when there are none. */
+export function meanDefined(vals: (number | undefined)[]): number {
+  const v = vals.filter((x): x is number => x !== undefined);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+}
+
+/** Average % per criterion label, in first-seen order. */
+function averageByLabel(evals: EvaluationRecord[]): Map<string, number> {
+  const acc = new Map<string, { sum: number; n: number }>();
+  for (const e of evals) {
+    for (const c of criterionPcts(e)) {
+      const a = acc.get(c.label) ?? { sum: 0, n: 0 };
+      a.sum += c.pct;
+      a.n += 1;
+      acc.set(c.label, a);
+    }
+  }
+  return new Map([...acc].map(([k, a]) => [k, Math.round(a.sum / a.n)]));
+}
+
+export function computeRadarData(studentEvals: EvaluationRecord[]) {
+  return [...averageByLabel(studentEvals)].map(([skill, value]) => ({ skill, value }));
 }
 
 export function computeTrendData(studentEvals: EvaluationRecord[]) {
@@ -86,56 +128,44 @@ export function computeTrendData(studentEvals: EvaluationRecord[]) {
       date: toAr(
         new Date(e.date).toLocaleDateString(AR_LOCALE, { month: "numeric", day: "numeric" }),
       ),
-      total: e.total,
+      pct: Math.round(totalPctOf(e)),
     }));
 }
 
 // One row per student — averages across every evaluation on record, sourced
 // from the same `allEvals` query the aggregate chart uses, so the chart and
-// the table never disagree.
+// the table never disagree. Every score is a % of its own rubric's max.
 export function computeComparisonRows(allEvals: EvaluationRecord[]) {
   const byStudent = new Map<
     string,
-    {
-      name: string;
-      sums: { attendance: number; hifz: number; tajweed: number; talawah: number; total: number };
-      count: number;
-      present: number;
-      /** Sessions that count for attendance % (excused left out). */
-      attCount: number;
-    }
+    { id: string; name: string; evals: EvaluationRecord[]; present: number; attCount: number }
   >();
   for (const e of allEvals) {
     const id = typeof e.student === "string" ? e.student : (e.student?._id ?? "");
     const name = typeof e.student === "string" ? id : (e.student?.name ?? "طالب محذوف");
-    const entry = byStudent.get(id) ?? {
-      name,
-      sums: { attendance: 0, hifz: 0, tajweed: 0, talawah: 0, total: 0 },
-      count: 0,
-      present: 0,
-      attCount: 0,
-    };
-    entry.sums.attendance += legacyScoresOf(e).attendance;
-    entry.sums.hifz += legacyScoresOf(e).hifz;
-    entry.sums.tajweed += legacyScoresOf(e).tajweed;
-    entry.sums.talawah += legacyScoresOf(e).talawah;
-    entry.sums.total += e.total;
-    entry.count += 1;
+    const entry = byStudent.get(id) ?? { id, name, evals: [], present: 0, attCount: 0 };
+    entry.evals.push(e);
     if (e.attendanceStatus !== "مستأذن") entry.attCount += 1;
     if (e.attendanceStatus === "حاضر") entry.present += 1;
     byStudent.set(id, entry);
   }
   return Array.from(byStudent.values())
     .map((s) => ({
+      id: s.id,
       name: s.name,
       attendancePct: s.attCount ? Math.round((s.present / s.attCount) * 100) : 0,
-      avgHifz: Math.round((s.sums.hifz / s.count) * 10) / 10,
-      avgTajweed: Math.round((s.sums.tajweed / s.count) * 10) / 10,
-      avgTalawah: Math.round((s.sums.talawah / s.count) * 10) / 10,
-      avgTotal: Math.round((s.sums.total / s.count) * 10) / 10,
-      count: s.count,
+      byCriterion: averageByLabel(s.evals),
+      avgPct: Math.round(s.evals.reduce((n, e) => n + totalPctOf(e), 0) / s.evals.length),
+      count: s.evals.length,
     }))
-    .sort((a, b) => b.avgTotal - a.avgTotal);
+    .sort((a, b) => b.avgPct - a.avgPct);
+}
+
+/** Criterion labels across all rows, for the comparison table's columns. */
+export function criterionLabels(rows: ReturnType<typeof computeComparisonRows>): string[] {
+  const seen = new Set<string>();
+  for (const r of rows) for (const k of r.byCriterion.keys()) seen.add(k);
+  return [...seen];
 }
 
 export function computeOverallStats(
@@ -143,12 +173,12 @@ export function computeOverallStats(
   allEvals: EvaluationRecord[],
 ) {
   if (comparisonRows.length === 0) return null;
-  const avgTotal = comparisonRows.reduce((sum, r) => sum + r.avgTotal, 0) / comparisonRows.length;
+  const avgPct = comparisonRows.reduce((sum, r) => sum + r.avgPct, 0) / comparisonRows.length;
   const avgAttendance =
     comparisonRows.reduce((sum, r) => sum + r.attendancePct, 0) / comparisonRows.length;
   return {
     studentCount: comparisonRows.length,
-    avgTotal: Math.round(avgTotal * 10) / 10,
+    avgPct: Math.round(avgPct),
     avgAttendance: Math.round(avgAttendance),
     top: comparisonRows[0],
     sessionsLogged: allEvals.length,

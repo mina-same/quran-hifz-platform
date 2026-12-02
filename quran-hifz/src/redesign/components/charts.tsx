@@ -289,13 +289,14 @@ export function NdSparkStat({ label, value, delta, up, data, icon }: { label: st
 }
 
 /* ── Juz grid: 30 cells for a student's Quran progress ────── */
-export function NdJuzGrid({ done, current, review = [] }: { done: number[]; current?: number; review?: number[] }) {
+export function NdJuzGrid({ done, current, review = [] }: { done: number[]; current?: number | number[]; review?: number[] }) {
+  const currents = Array.isArray(current) ? current : current !== undefined ? [current] : [];
   return (
     <TooltipProvider delayDuration={80}>
       <div className="flex flex-col gap-3">
         <div className="grid max-w-2xl grid-cols-10 gap-1.5">
           {Array.from({ length: 30 }, (_, i) => i + 1).map((j) => {
-            const state = done.includes(j) ? (review.includes(j) ? "review" : "done") : j === current ? "current" : "todo";
+            const state = done.includes(j) ? (review.includes(j) ? "review" : "done") : currents.includes(j) ? "current" : "todo";
             const text = { done: "محفوظ", review: "يحتاج مراجعة", current: "يحفظه الآن", todo: "لم يبدأ" }[state];
             return (
               <Tooltip key={j}>

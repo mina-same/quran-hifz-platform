@@ -69,9 +69,7 @@ export function TrackComparisonTile({
                 <td>{pct(h.avgTajweed)}</td>
                 <td>{pct(h.avgTalawah)}</td>
                 <td>
-                  <strong>
-                    {toAr(h.avgTotal)}/{toAr(10)}
-                  </strong>
+                  <strong>{pct(h.avgTotal)}</strong>
                 </td>
                 <td>{toAr(h.count)}</td>
               </tr>

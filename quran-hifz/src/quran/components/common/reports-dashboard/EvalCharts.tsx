@@ -32,13 +32,13 @@ export function HeroTile({
       <div className="hero-eyebrow">الأداء العام</div>
       <div className="hero-number-row">
         <span className="hero-number">{toAr(evalStats.avgTotal)}</span>
-        <span className="hero-number-max">/ {toAr(10)}</span>
+        <span className="hero-number-max">٪</span>
         {tier && <Badge tone={TIER_TONE[tier]}>{tier}</Badge>}
       </div>
-      {halfSplit && Math.abs(halfSplit.total) >= 0.1 && (
+      {halfSplit && Math.abs(halfSplit.total) >= 1 && (
         <div className={`hero-delta ${halfSplit.total > 0 ? "up" : "down"}`}>
           <i className={`ti ${halfSplit.total > 0 ? "ti-trending-up" : "ti-trending-down"}`} />
-          {toAr(Math.abs(halfSplit.total))} عن الفترة السابقة
+          {toAr(Math.round(Math.abs(halfSplit.total)))} نقطة مئوية عن الفترة السابقة
         </div>
       )}
       <div className="hero-spark">
@@ -73,10 +73,10 @@ export function DimTiles({
   return (
     <>
       {evalStats.dims.map((d) => {
-        const delta = halfSplit ? halfSplit[d.key] : 0;
-        const showDelta = halfSplit && Math.abs(delta) >= 0.1;
+        const delta = halfSplit ? d.delta : 0;
+        const showDelta = halfSplit && Math.abs(delta) >= 1;
         return (
-          <BentoTile key={d.key} icon={d.icon} label={d.label}>
+          <BentoTile key={d.label} icon={d.icon} label={d.label}>
             <div className="metric-tile-val" style={{ color: d.color }}>
               {pct(d.pctVal)}
             </div>
@@ -121,7 +121,7 @@ export function TrendTile({ trendData }: Pick<Data, "trendData">) {
               tick={{ fill: "var(--text2)" }}
             />
             <YAxis
-              domain={[0, 10]}
+              domain={[0, 100]}
               fontSize={11}
               stroke="var(--text3)"
               tick={{ fill: "var(--text2)" }}
