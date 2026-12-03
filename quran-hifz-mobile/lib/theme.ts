@@ -1,24 +1,36 @@
 export type ThemeMode = 'light' | 'dark';
 
+/*
+ * تحفيظ العماير brand — the SAME values as the web app
+ * (quran-hifz/src/redesign/theme.css + tokens.css). Change them there first.
+ * Brand guide: Pantone 19-1725 burgundy (#582c36) / 14-1026 gold (#c9b183).
+ */
+
+/** Brand scales (mode-independent) — verbatim from tokens.css. */
+const burgundy = {
+  50: '#f8f1f2', 100: '#efe0e3', 200: '#dcc0c6', 300: '#c096a0', 400: '#9c6875',
+  500: '#7e4655', 600: '#6a3743', 700: '#582c36', 800: '#47222b', 900: '#381a21', 950: '#2e1419',
+} as const;
+const goldScale = {
+  50: '#fbf8f2', 100: '#f4ede0', 200: '#e9dcc2', 300: '#dac8a3', 400: '#c9b183',
+  500: '#b59868', 600: '#9a7d52', 700: '#7c6443', 800: '#5f4d35', 900: '#3f3424',
+} as const;
+
 const base = {
-  // Brand colours
-  green:      '#1B5E20',
-  greenDark:  '#154716',
-  greenLight: '#2E7D32',
-  gold:       '#C9952A',
-  brown:      '#5D4037',
+  burgundy,
+  goldScale,
+  paper: '#faf7f2',
+
+  /** Gold-400 — the accent on burgundy / dark surfaces in both modes. */
+  gold:       goldScale[400],
 
   // Surfaces (mode-independent)
   white:      '#FFFFFF',
 
-  // Status (the saturated ink colours — same in both modes)
-  red:      '#EF4444',
-  blue:     '#3B82F6',
-  amber:    '#F59E0B',
-
-  // Shape
-  radius:   12,
-  radiusSm: 8,
+  // Shape (web: --radius 0.875rem; buttons/inputs rounded-xl; tiles rounded-2xl)
+  radius:   14,
+  radiusSm: 12,
+  radiusLg: 16,
   radiusFull: 999,
 
   // Spacing scale
@@ -44,11 +56,11 @@ const base = {
     xxl: 28,
   },
 
-  // Elevation
+  // Elevation (web cards are flat; keep shadows soft and warm)
   shadow: {
-    sm: { shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3, elevation: 1 },
-    md: { shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.06, shadowRadius: 4, elevation: 2 },
-    lg: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 12, elevation: 6 },
+    sm: { shadowColor: '#2e1419', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 3, elevation: 1 },
+    md: { shadowColor: '#2e1419', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 6, elevation: 2 },
+    lg: { shadowColor: '#2e1419', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.12, shadowRadius: 16, elevation: 6 },
   },
 
   // Font families
@@ -58,100 +70,139 @@ const base = {
   fontAmiriBold:  'Amiri_700Bold',
 } as const;
 
-/**
- * Every colour that has to FLIP between modes lives in one of these two maps —
- * nothing mode-dependent belongs in `base`. That includes the pastel tints
- * (`greenPale`, `cream`, the `tone` map): a pastel is a *light-mode surface*,
- * and leaving it in `base` is what used to leave cards and sheets glowing white
- * in dark mode. A dark tint is a desaturated near-black wash with the LIGHT
- * hue moved onto the text, not the same pastel dimmed.
- */
-const lightSurfaces = {
-  bg:         '#F5F5F0',
-  card:       '#FFFFFF',
-  /** Recessed surface inside a card: table headers, chip rows, inset panels. */
-  cardAlt:    '#F9FAFB',
-  /** Field fill for TextInput/Select — deliberately NOT `card`, so an input reads as inset on a card. */
-  inputBg:    '#FFFFFF',
-  /** Scrim behind modals and sheets. */
-  overlay:    'rgba(0,0,0,0.45)',
-  text:       '#1A1A1A',
-  textMuted:  '#6B7280',
-  textLight:  'rgba(255,255,255,0.85)',
-  textFaint:  'rgba(255,255,255,0.5)',
-  border:         '#E5E7EB',
-  dividerOnGreen: 'rgba(255,255,255,0.08)',
+/** Builds the mode map from the web's semantic values, then derives the legacy names. */
+function surfaces(v: {
+  background: string; foreground: string; card: string; primary: string; primaryFg: string;
+  secondary: string; secondaryFg: string; muted: string; mutedFg: string; accent: string;
+  destructive: string; border: string; input: string; ring: string;
+  brand: string; brandSoft: string; goldInk: string; surface2: string;
+  success: string; successSoft: string; warning: string; warningSoft: string;
+  danger: string; dangerSoft: string; info: string; infoSoft: string;
+  deep: string; deeper: string; deepGlow: string;
+  series: readonly [string, string, string, string];
+  seq: readonly [string, string, string, string];
+  grid: string; overlay: string; greenLight: string; goldBorder: string;
+}) {
+  /** 40% alpha of a #rrggbb colour — status chip borders. */
+  const a40 = (hex: string) => `${hex}66`;
+  return {
+    // ── Web semantic tokens (use these in new code) ──
+    primary: v.primary,
+    primaryFg: v.primaryFg,
+    secondary: v.secondary,
+    secondaryFg: v.secondaryFg,
+    muted: v.muted,
+    mutedFg: v.mutedFg,
+    accent: v.accent,
+    destructive: v.destructive,
+    input: v.input,
+    ring: v.ring,
+    brand: v.brand,
+    brandSoft: v.brandSoft,
+    goldInk: v.goldInk,
+    surface2: v.surface2,
+    success: v.success,
+    successSoft: v.successSoft,
+    warning: v.warning,
+    warningSoft: v.warningSoft,
+    danger: v.danger,
+    dangerSoft: v.dangerSoft,
+    info: v.info,
+    infoSoft: v.infoSoft,
+    /** Hero / feature / header bands: burgundy in light, deep wine in dark. */
+    deep: v.deep,
+    deeper: v.deeper,
+    deepGlow: v.deepGlow,
+    /** Chart palette (validated on the web with the dataviz checker). */
+    series: v.series,
+    seq: v.seq,
+    grid: v.grid,
 
-  /**
-   * The brand green used as a FILL behind white text — an active chip, a primary
-   * button, a card's header band. `green` (#1B5E20) is nearly black, so on a dark
-   * surface a fill painted with it all but disappears; this token lifts to
-   * greenLight there. Keep using `green` itself for a deliberately deep brand
-   *background (the lock screen) and `greenLight` for green INK on dark.
-   */
-  greenAccent:  '#1B5E20',
+    // ── Surfaces ──
+    bg:         v.background,
+    card:       v.card,
+    /** Recessed surface inside a card: table headers, chip rows, inset panels. */
+    cardAlt:    v.surface2,
+    /** Field fill for TextInput/Select. */
+    inputBg:    v.card,
+    /** Scrim behind modals and sheets. */
+    overlay:    v.overlay,
+    text:       v.foreground,
+    textMuted:  v.mutedFg,
+    /** Text on `deep` bands. */
+    textLight:  'rgba(251,248,242,0.85)',
+    textFaint:  'rgba(251,248,242,0.5)',
+    border:         v.border,
+    dividerOnGreen: 'rgba(201,177,131,0.15)',
 
-  /**
-   * Pull-to-refresh spinner ink. It is drawn directly on the page background
-   * with no surface behind it, so it cannot reuse `green` (#1B5E20) in dark
-   * mode — that is nearly black on the near-black `bg` and the spinner reads
-   * as invisible. Light mode keeps the brand green; dark lifts to near-white.
-   */
-  spinner:      '#1B5E20',
+    // ── Legacy names (aliases of the brand; removed in the final sweep) ──
+    green:       v.primary,
+    greenDark:   v.primary,
+    greenLight:  v.greenLight,
+    /** Brand fill behind light text (buttons, active chips). */
+    greenAccent: v.primary,
+    /** Pull-to-refresh spinner ink, drawn straight on `bg`. */
+    spinner:     v.primary,
+    brown:       v.goldInk,
+    red:         v.danger,
+    blue:        v.info,
+    amber:       v.warning,
+    cream:      v.secondary,
+    greenPale:  v.brandSoft,
+    goldPale:   v.secondary,
+    redPale:    v.dangerSoft,
+    bluePale:   v.infoSoft,
+    amberPale:  v.warningSoft,
+    redBorder:  a40(v.danger),
 
-  // Tints — soft washes used as backgrounds behind coloured content.
-  cream:      '#F5F1E6',
-  greenPale:  '#E8F5E9',
-  goldPale:   '#FFF8E1',
-  redPale:    '#FFF8F8',
-  bluePale:   '#EFF6FF',
-  amberPale:  '#FFFBEB',
-  redBorder:  '#FCA5A5',
+    /** Semantic bg/border/text triples shared by Badge, Alert and every status chip. */
+    tone: {
+      green: { bg: v.successSoft, border: a40(v.success), text: v.success },
+      gold:  { bg: v.secondary,   border: v.goldBorder,   text: v.goldInk },
+      red:   { bg: v.dangerSoft,  border: a40(v.danger),  text: v.danger },
+      blue:  { bg: v.infoSoft,    border: a40(v.info),    text: v.info },
+      gray:  { bg: v.muted,       border: v.border,       text: v.mutedFg },
+    },
+  };
+}
 
-  /** Semantic bg/border/text triples shared by Badge, Alert and every status chip. */
-  tone: {
-    green: { bg: '#DCFCE7', border: '#86EFAC', text: '#166534' },
-    gold:  { bg: '#FFF8E1', border: '#FCD34D', text: '#92400E' },
-    red:   { bg: '#FEE2E2', border: '#FCA5A5', text: '#991B1B' },
-    blue:  { bg: '#DBEAFE', border: '#93C5FD', text: '#1E40AF' },
-    gray:  { bg: '#F3F4F6', border: '#E5E7EB', text: '#374151' },
-  },
-} as const;
+/** theme.css `html:has(.nd-root)` */
+const lightSurfaces = surfaces({
+  background: '#faf7f2', foreground: '#2a171c', card: '#ffffff',
+  primary: '#582c36', primaryFg: '#fbf8f2',
+  secondary: '#f4ede0', secondaryFg: '#5f4d35',
+  muted: '#f3ede4', mutedFg: '#76605f', accent: '#f4ede0', destructive: '#a3323a',
+  border: '#ebe2d4', input: '#ddd0bd', ring: '#c9b183',
+  brand: '#582c36', brandSoft: '#f8f1f2', goldInk: '#7c6443', surface2: '#f6f1e8',
+  success: '#3f6b4a', successSoft: '#e8f0e9', warning: '#a86a12', warningSoft: '#fbf0dc',
+  danger: '#a3323a', dangerSoft: '#f9e6e7', info: '#3c5a7a', infoSoft: '#e6edf4',
+  deep: '#47222b', deeper: '#2e1419', deepGlow: '#582c36',
+  series: ['#93384f', '#c08a1e', '#3a6fc0', '#13907a'],
+  seq: ['#d2b277', '#b8934c', '#957130', '#6e5420'],
+  grid: '#ece5da',
+  overlay: 'rgba(46,20,25,0.45)',
+  greenLight: burgundy[500],
+  goldBorder: goldScale[300],
+});
 
-const darkSurfaces = {
-  bg:         '#101511',
-  card:       '#1A211C',
-  cardAlt:    '#222B24',
-  inputBg:    '#141A16',
-  overlay:    'rgba(0,0,0,0.65)',
-  text:       '#F2F2F0',
-  textMuted:  '#9CA3AF',
-  textLight:  'rgba(255,255,255,0.85)',
-  textFaint:  'rgba(255,255,255,0.5)',
-  border:         '#2C362F',
-  dividerOnGreen: 'rgba(255,255,255,0.08)',
-
-  greenAccent:  '#2E7D32',
-
-  /** See the note on `spinner` in lightSurfaces. */
-  spinner:      '#F2F2F0',
-
-  cream:      '#1F241C',
-  greenPale:  '#16291A',
-  goldPale:   '#2A2214',
-  redPale:    '#2A1A1A',
-  bluePale:   '#161F2C',
-  amberPale:  '#2A2214',
-  redBorder:  '#7F3438',
-
-  tone: {
-    green: { bg: '#14301B', border: '#2F6B3C', text: '#86EFAC' },
-    gold:  { bg: '#33280D', border: '#7A5E1B', text: '#FCD34D' },
-    red:   { bg: '#3A1618', border: '#7F2F33', text: '#FCA5A5' },
-    blue:  { bg: '#14243D', border: '#2C4E80', text: '#93C5FD' },
-    gray:  { bg: '#232A25', border: '#39433C', text: '#D1D5DB' },
-  },
-} as const;
+/** theme.css `html.dark:has(.nd-root)` — wine-black. */
+const darkSurfaces = surfaces({
+  background: '#1b1013', foreground: '#f2efe9', card: '#26171b',
+  primary: '#c9b183', primaryFg: '#1b1013',
+  secondary: '#3a2a24', secondaryFg: '#e9dcc2',
+  muted: '#2e1d22', mutedFg: '#bba9a8', accent: '#35222a', destructive: '#e58b91',
+  border: '#3e2a30', input: '#4d363d', ring: '#c9b183',
+  brand: '#dac8a3', brandSoft: '#3a2229', goldInk: '#dac8a3', surface2: '#301e23',
+  success: '#8dbb98', successSoft: '#22302a', warning: '#e0ad5c', warningSoft: '#3a2f1f',
+  danger: '#e58b91', dangerSoft: '#3a2427', info: '#9ab8d6', infoSoft: '#232d3a',
+  deep: '#3d1d26', deeper: '#36161e', deepGlow: '#4f2430',
+  series: ['#d06781', '#c4922c', '#6890d8', '#2aa087'],
+  seq: ['#6b5427', '#8e6e31', '#b48b3c', '#dcb66a'],
+  grid: '#3e2a30',
+  overlay: 'rgba(0,0,0,0.65)',
+  greenLight: goldScale[300],
+  goldBorder: goldScale[700],
+});
 
 export function buildTheme(mode: ThemeMode) {
   return {
