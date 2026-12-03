@@ -1,9 +1,21 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, View, RefreshControl, StyleSheet } from 'react-native';
+import { ScrollView, View, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  IconHome, IconBook, IconCalendarCheck, IconStar, IconMicrophone, IconBuildingMosque, IconRoute,
-  IconMapPin, IconCalendar, IconClock, IconLayoutGrid, IconChartAreaLine, IconChartLine, IconHistory, IconCalendarX,
+  IconHome,
+  IconBook,
+  IconCalendarCheck,
+  IconStar,
+  IconMicrophone,
+  IconBuildingMosque,
+  IconRoute,
+  IconMapPin,
+  IconCalendar,
+  IconClock,
+  IconLayoutGrid,
+  IconChartAreaLine,
+  IconChartLine,
+  IconHistory,
 } from '@tabler/icons-react-native';
 import Text from '@/components/ui/Text';
 import ScreenHeader from '@/components/layout/ScreenHeader';
@@ -18,7 +30,7 @@ import Alert from '@/components/ui/Alert';
 import InfoRow from '@/components/ui/InfoRow';
 import Empty from '@/components/ui/Empty';
 import JuzGrid from '@/components/ui/JuzGrid';
-import Timeline, { type TimelineItem } from '@/components/ui/Timeline';
+import Timeline from '@/components/ui/Timeline';
 import Pressable from '@/components/ui/Pressable';
 import ReportChartLine from '@/components/domain/ReportChartLine';
 import { SkeletonRows } from '@/components/ui/Skeleton';
@@ -30,10 +42,10 @@ import { useStudentJuz } from '@/lib/hooks/useStudentJuz';
 import { totalPctOf } from '@/lib/studentReport';
 import { nextSessionDate, relativeDay, activeDays } from '@/lib/sessions';
 import { toAr, pct, splitHalqaTitle } from '@/lib/format';
-import { AR_LOCALE } from '@/lib/date';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 
-type AppTheme = ReturnType<typeof useAppTheme>;
+import { buildActivity, shortDate } from '@/components/domain/student-dashboard/activity';
+import { createStyles } from '@/components/domain/student-dashboard/styles';
 
 /** Juz target of each memorisation path (web PATH_GOAL). */
 const PATH_GOAL: Record<string, number> = {
@@ -42,10 +54,6 @@ const PATH_GOAL: Record<string, number> = {
   'عشرة أجزاء': 10,
   'خمسة أجزاء': 5,
 };
-
-function shortDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(AR_LOCALE, { day: 'numeric', month: 'short' });
-}
 
 /** Web StudentDashboard: ayah, stats, journey tile, halqa card, juz map, grade trend, activity. */
 export default function StudentDashboard() {
@@ -64,35 +72,7 @@ export default function StudentDashboard() {
 
   const sortedEvals = useMemo(() => [...evaluations].sort((a, b) => a.date.localeCompare(b.date)), [evaluations]);
 
-  // Real activity: submitted homework + recorded evaluations, newest first.
-  const activity = useMemo<TimelineItem[]>(() => {
-    const hw = homework
-      .filter((h) => h.submittedAt)
-      .map((h) => ({
-        id: `hw-${h._id}`,
-        at: h.submittedAt!,
-        icon: (c: string) => <IconMicrophone size={14} color={c} />,
-        tone: (h.status === 'مراجع' ? 'success' : 'info') as TimelineItem['tone'],
-        title: `أرسلت واجب ${h.type}${h.segment ? ` — ${h.segment}` : ''}`,
-        meta: shortDate(h.submittedAt!),
-        body: h.rating ? `تقدير الأستاذ: ${h.rating}` : undefined,
-      }));
-    const ev = evaluations.map((e) => {
-      const present = e.attendanceStatus === 'حاضر';
-      return {
-        id: `ev-${e._id}`,
-        at: e.date,
-        icon: (c: string) => (present ? <IconStar size={14} color={c} /> : <IconCalendarX size={14} color={c} />),
-        tone: (present ? 'gold' : e.attendanceStatus === 'غائب' ? 'danger' : 'neutral') as TimelineItem['tone'],
-        title: present
-          ? `حضرت الحلقة — التقييم ${pct(totalPctOf(e))}`
-          : e.attendanceStatus === 'غائب' ? 'غياب عن الحلقة' : 'غياب بعذر',
-        meta: shortDate(e.date),
-        body: e.note,
-      };
-    });
-    return [...hw, ...ev].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6);
-  }, [homework, evaluations]);
+  const activity = useMemo(() => buildActivity(homework, evaluations), [homework, evaluations]);
 
   const isLoading = studentLoading || hwLoading;
   const isRefetching = studentRefetching || hwRefetching || evalRefetching;
@@ -286,32 +266,4 @@ export default function StudentDashboard() {
       </ScrollView>
     </SafeAreaView>
   );
-}
-
-function createStyles(theme: AppTheme) {
-  const g = theme.goldScale;
-  return StyleSheet.create({
-    safe: { flex: 1, backgroundColor: theme.bg },
-    page: { padding: theme.pagePadding, gap: 14, paddingBottom: 32 },
-    mt: { marginTop: 14 },
-    heroRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
-    heroCaption: { fontSize: 13, fontFamily: theme.fontRegular, color: 'rgba(251,248,242,0.7)' },
-    heroNumRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 },
-    heroNum: { fontSize: 44, lineHeight: 54, fontFamily: theme.fontExtraBold, color: g[50], fontVariant: ['tabular-nums'] },
-    heroGoal: { fontSize: 18, fontFamily: theme.fontBold, color: g[300] },
-    heroPct: { fontSize: 22, fontFamily: theme.fontExtraBold, color: g[300], fontVariant: ['tabular-nums'] },
-    heroFacts: { flexDirection: 'row', gap: 8, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.06)', padding: 12, marginTop: 4 },
-    heroFact: { flex: 1, minWidth: 0 },
-    heroFactLabel: { fontSize: 11, fontFamily: theme.fontRegular, color: 'rgba(251,248,242,0.6)' },
-    heroFactValue: { fontSize: 13, fontFamily: theme.fontBold, color: g[50], marginTop: 2 },
-    brandValue: { fontSize: 13, fontFamily: theme.fontBold, color: theme.brand },
-    gradeList: { marginTop: 14, borderTopWidth: 1, borderTopColor: theme.input },
-    gradeRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
-    dashed: { borderBottomWidth: 1, borderBottomColor: theme.input, borderStyle: 'dashed' },
-    gradeDate: { minWidth: 56, fontSize: 12, fontFamily: theme.fontRegular, color: theme.textMuted },
-    gradeNote: { flex: 1, minWidth: 0, fontSize: 12, fontFamily: theme.fontRegular, color: theme.textMuted },
-    gradeScore: { fontSize: 14, fontFamily: theme.fontExtraBold, color: theme.brand, fontVariant: ['tabular-nums'] },
-    showAll: { paddingTop: 10, alignItems: 'center' },
-    showAllText: { fontSize: 13, fontFamily: theme.fontBold, color: theme.brand },
-  });
 }
