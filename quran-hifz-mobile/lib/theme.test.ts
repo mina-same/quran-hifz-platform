@@ -48,3 +48,21 @@ test("tailwind config matches theme", () => {
   expect(tw.theme.extend.colors.burgundy[700]).toBe("#582c36");
   expect(tw.theme.extend.colors.gold[400]).toBe("#c9b183");
 });
+
+function lum(hex: string) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+const contrast = (a: string, b: string) => {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+
+test('legacy fill greenAccent keeps white text readable (>= 4.5) in both modes', () => {
+  for (const th of [light, dark]) expect(contrast('#ffffff', th.greenAccent)).toBeGreaterThanOrEqual(4.5);
+});
+
+test('primaryFg on primary is readable (>= 4.5) in both modes', () => {
+  for (const th of [light, dark]) expect(contrast(th.primaryFg, th.primary)).toBeGreaterThanOrEqual(4.5);
+});

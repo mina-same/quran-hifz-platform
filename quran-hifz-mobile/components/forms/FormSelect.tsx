@@ -184,7 +184,7 @@ export default function FormSelect({
                     {item.label}
                   </Text>
                   <View style={styles.optionSlot}>
-                    {active && <IconCheck size={17} color={theme.green} />}
+                    {active && <IconCheck size={17} color={theme.brand} />}
                   </View>
                 </Pressable>
               );
@@ -204,7 +204,7 @@ function createStyles(theme: ReturnType<typeof useAppTheme>) {
       justifyContent: 'space-between',
       gap: theme.space.sm,
       borderWidth: 1,
-      borderColor: theme.border,
+      borderColor: theme.input,
       borderRadius: theme.radiusSm,
       paddingHorizontal: 12,
       paddingVertical: 12,
@@ -214,7 +214,7 @@ function createStyles(theme: ReturnType<typeof useAppTheme>) {
       backgroundColor: theme.inputBg,
     },
     triggerError: { borderColor: theme.red },
-    triggerDisabled: { backgroundColor: theme.border, opacity: 0.7 },
+    triggerDisabled: { backgroundColor: theme.muted, opacity: 0.7 },
     triggerText: {
       flex: 1,
       fontSize: theme.fontSize.md,
@@ -292,7 +292,7 @@ function createStyles(theme: ReturnType<typeof useAppTheme>) {
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.border,
     },
-    optionActive: { backgroundColor: `${theme.green}1F` },
+    optionActive: { backgroundColor: theme.brandSoft },
     optionSlot: { width: 22, alignItems: 'center', justifyContent: 'center' },
     optionText: {
       flex: 1,
@@ -304,7 +304,7 @@ function createStyles(theme: ReturnType<typeof useAppTheme>) {
     optionTextActive: {
       fontSize: theme.fontSize.lg,
       fontFamily: theme.fontCairoBold,
-      color: theme.green,
+      color: theme.brand,
     },
   });
 }

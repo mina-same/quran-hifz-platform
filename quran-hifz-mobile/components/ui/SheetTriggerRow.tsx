@@ -65,7 +65,7 @@ function createStyles(theme: ReturnType<typeof useAppTheme>) {
       borderRadius: 10,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: `${theme.green}1A`,
+      backgroundColor: theme.brandSoft,
     },
     label: {
       flex: 1,

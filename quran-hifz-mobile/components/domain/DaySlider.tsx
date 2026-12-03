@@ -163,12 +163,12 @@ function createS(theme: AppTheme) {
       alignItems: 'center', gap: 1,
       backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border,
     },
-    dayChipActive: { backgroundColor: theme.greenAccent, borderColor: theme.green },
+    dayChipActive: { backgroundColor: theme.primary, borderColor: theme.primary },
     dayChipToday: { borderColor: theme.gold },
     dayChipOff: { opacity: 0.4, borderStyle: 'dashed' },
     dayChipWd: { fontSize: 9, fontFamily: theme.fontCairo, color: theme.textMuted },
     dayChipNum: { fontSize: 15, fontFamily: theme.fontCairoBold, color: theme.text },
-    dayChipTextActive: { color: theme.white },
+    dayChipTextActive: { color: theme.primaryFg },
     todayDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: theme.gold },
   });
 }

@@ -36,7 +36,7 @@ export default function ConfirmDialog({
         {/* Swallows the backdrop press so a tap inside the card never closes it. */}
         <Pressable haptic="none" style={s.dialog} onPress={() => {}}>
           <View style={s.icon}>
-            <IconAlertTriangle size={26} color={theme.red} />
+            <IconAlertTriangle size={26} color={theme.danger} />
           </View>
           <Text style={s.title}>{title}</Text>
           <Text style={s.body}>{message}</Text>

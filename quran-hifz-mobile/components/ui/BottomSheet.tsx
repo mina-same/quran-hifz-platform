@@ -53,11 +53,11 @@ export default function BottomSheet({
   const styles = useMemo(() => StyleSheet.create({
     background: {
       backgroundColor: theme.card,
-      borderTopLeftRadius: 20,
-      borderTopRightRadius: 20,
+      borderTopLeftRadius: 24,
+      borderTopRightRadius: 24,
     },
     handle: {
-      backgroundColor: theme.border,
+      backgroundColor: theme.input,
       width: 40,
     },
     /**

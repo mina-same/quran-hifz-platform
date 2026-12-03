@@ -121,7 +121,7 @@ export default function FormDatePicker({
                 display="inline"
                 locale={AR_LOCALE}
                 themeVariant={theme.mode}
-                accentColor={theme.green}
+                accentColor={theme.brand}
                 minimumDate={minimumDate}
                 maximumDate={maximumDate}
                 onChange={(_, date) => date && setDraft(date)}
@@ -142,7 +142,7 @@ function createStyles(theme: ReturnType<typeof useAppTheme>) {
       alignItems: 'center',
       justifyContent: 'space-between',
       borderWidth: 1,
-      borderColor: theme.border,
+      borderColor: theme.input,
       borderRadius: theme.radiusSm,
       paddingHorizontal: 12,
       paddingVertical: 12,

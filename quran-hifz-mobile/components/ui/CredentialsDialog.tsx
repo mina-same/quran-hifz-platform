@@ -28,7 +28,7 @@ export default function CredentialsDialog({ credentials, title, subtitle = 'اح
     <Modal visible={!!credentials} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable haptic="none" style={s.overlay} onPress={onClose}>
         <Pressable haptic="none" style={s.dialog} onPress={() => {}}>
-          <IconCircleCheck size={44} color={theme.mode === 'dark' ? theme.greenLight : theme.green} />
+          <IconCircleCheck size={44} color={theme.success} />
           <Text style={s.title}>{title}</Text>
           <Text style={s.sub}>{subtitle}</Text>
 

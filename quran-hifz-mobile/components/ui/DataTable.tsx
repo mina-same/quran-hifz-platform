@@ -23,9 +23,9 @@ export default function DataTable({ columns, rows, emptyMessage = 'لا توجد
     headerRow: {
       flexDirection: 'row',
       // Was a hard-coded '#F0FDF4' mint that stayed bright in dark mode.
-      backgroundColor: theme.tone.green.bg,
+      backgroundColor: theme.surface2,
       borderBottomWidth: 2,
-      borderBottomColor: theme.tone.green.border,
+      borderBottomColor: theme.border,
     },
     row: {
       flexDirection: 'row',
@@ -45,7 +45,7 @@ export default function DataTable({ columns, rows, emptyMessage = 'لا توجد
     headerText: {
       fontSize: 12,
       fontFamily: theme.fontCairoBold,
-      color: theme.tone.green.text,
+      color: theme.textMuted,
     },
     cellText: {
       fontSize: 13,

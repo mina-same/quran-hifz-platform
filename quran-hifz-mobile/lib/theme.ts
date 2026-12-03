@@ -90,6 +90,8 @@ function surfaces(v: {
   series: readonly [string, string, string, string];
   seq: readonly [string, string, string, string];
   grid: string; overlay: string; greenLight: string; goldBorder: string;
+  /** Legacy fill behind WHITE text (old screens): must stay dark enough for white in both modes. */
+  fillOnWhite: string;
 }) {
   /** 40% alpha of a #rrggbb colour — status chip borders. */
   const a40 = (hex: string) => `${hex}66`;
@@ -147,8 +149,9 @@ function surfaces(v: {
     green:       v.primary,
     greenDark:   v.primary,
     greenLight:  v.greenLight,
-    /** Brand fill behind light text (buttons, active chips). */
-    greenAccent: v.primary,
+    /** Legacy brand fill behind `theme.white` text. In dark mode `primary` is
+     *  gold (it pairs with dark text), so this stays a burgundy white can sit on. */
+    greenAccent: v.fillOnWhite,
     /** Pull-to-refresh spinner ink, drawn straight on `bg`. */
     spinner:     v.primary,
     brown:       v.goldInk,
@@ -191,6 +194,7 @@ const lightSurfaces = surfaces({
   overlay: 'rgba(46,20,25,0.45)',
   greenLight: burgundy[500],
   goldBorder: goldScale[300],
+  fillOnWhite: '#582c36',
 });
 
 /** theme.css `html.dark:has(.nd-root)` — wine-black. */
@@ -210,6 +214,7 @@ const darkSurfaces = surfaces({
   overlay: 'rgba(0,0,0,0.65)',
   greenLight: goldScale[300],
   goldBorder: goldScale[700],
+  fillOnWhite: burgundy[500],
 });
 
 export function buildTheme(mode: ThemeMode) {
