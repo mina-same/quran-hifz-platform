@@ -289,15 +289,64 @@ export function NdSparkStat({ label, value, delta, up, data, icon }: { label: st
 }
 
 /* ── Juz grid: 30 cells for a student's Quran progress ────── */
-export function NdJuzGrid({ done, current, review = [] }: { done: number[]; current?: number | number[]; review?: number[] }) {
+/** `ranges` (juz → its start/end as text) switches to the detailed layout:
+ *  one tile per juz showing where it starts and ends in the mushaf. */
+export function NdJuzGrid({ done, current, review = [], ranges }: { done: number[]; current?: number | number[]; review?: number[]; ranges?: Record<number, { from: string; to: string }> }) {
   const currents = Array.isArray(current) ? current : current !== undefined ? [current] : [];
+  const stateOf = (j: number) => (done.includes(j) ? (review.includes(j) ? "review" : "done") : currents.includes(j) ? "current" : "todo");
+  const TEXT = { done: "محفوظ", review: "يحتاج مراجعة", current: "يحفظه الآن", todo: "لم يبدأ" } as const;
+  const legend = (
+    <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+      <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-primary" />محفوظ</span>
+      {review.length > 0 && <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-warning-soft ring-1 ring-warning/50" />يحتاج مراجعة</span>}
+      <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-secondary ring-2 ring-gold-400" />يحفظه الآن</span>
+      <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-surface-2" />لم يبدأ</span>
+    </div>
+  );
+  if (ranges) {
+    return (
+      <div className="flex flex-col gap-4">
+        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {Array.from({ length: 30 }, (_, i) => i + 1).map((j) => {
+            const state = stateOf(j);
+            const r = ranges[j];
+            return (
+              <li
+                key={j}
+                aria-label={`الجزء ${toAr(j)}: ${TEXT[state]}`}
+                className={cn(
+                  "flex flex-col gap-1.5 rounded-xl p-3 text-xs",
+                  state === "done" && "bg-primary text-primary-foreground",
+                  state === "review" && "bg-warning-soft text-warning ring-1 ring-warning/50",
+                  state === "current" && "bg-secondary text-gold-ink ring-2 ring-gold-400",
+                  state === "todo" && "bg-surface-2 text-muted-foreground",
+                )}
+              >
+                <span className="flex items-center justify-between gap-2">
+                  <b className="text-sm font-extrabold">الجزء {toAr(j)}</b>
+                  {state !== "todo" && <span className="text-[10px] font-bold opacity-80">{TEXT[state]}</span>}
+                </span>
+                {r && (
+                  <span className="flex flex-col leading-5">
+                    <span><span className="opacity-60">من </span><b className="font-bold">{r.from}</b></span>
+                    <span><span className="opacity-60">إلى </span><b className="font-bold">{r.to}</b></span>
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+        {legend}
+      </div>
+    );
+  }
   return (
     <TooltipProvider delayDuration={80}>
       <div className="flex flex-col gap-3">
         <div className="grid max-w-2xl grid-cols-10 gap-1.5">
           {Array.from({ length: 30 }, (_, i) => i + 1).map((j) => {
-            const state = done.includes(j) ? (review.includes(j) ? "review" : "done") : currents.includes(j) ? "current" : "todo";
-            const text = { done: "محفوظ", review: "يحتاج مراجعة", current: "يحفظه الآن", todo: "لم يبدأ" }[state];
+            const state = stateOf(j);
+            const text = TEXT[state];
             return (
               <Tooltip key={j}>
                 <TooltipTrigger asChild>
@@ -320,12 +369,7 @@ export function NdJuzGrid({ done, current, review = [] }: { done: number[]; curr
             );
           })}
         </div>
-        <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-primary" />محفوظ</span>
-          <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-warning-soft ring-1 ring-warning/50" />يحتاج مراجعة</span>
-          <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-secondary ring-2 ring-gold-400" />يحفظه الآن</span>
-          <span className="flex items-center gap-1.5"><span className="size-3 rounded bg-surface-2" />لم يبدأ</span>
-        </div>
+        {legend}
       </div>
     </TooltipProvider>
   );

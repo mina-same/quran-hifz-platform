@@ -154,21 +154,35 @@ export function NdWeekSchedule({ sessions, days = ["الأحد", "الاثنين
 }
 
 /* ── Reward store item (replaces student/StudentStore card) ── */
-export function NdRewardCard({ title, cost, balance, icon, stock, onRedeem }: { title: string; cost: number; balance: number; icon: string; stock?: number; onRedeem: () => void }) {
+/** A reward the student saves points toward. Without `onRedeem` it shows
+ *  status only (no redeem backend): «متاح» or how many points are missing. */
+export function NdRewardCard({ title, cost, balance, icon, stock, onRedeem }: { title: string; cost: number; balance: number; icon: string; stock?: number; onRedeem?: () => void }) {
   const can = balance >= cost && stock !== 0;
+  const pct = Math.min(100, (balance / cost) * 100);
+  const fmt = (n: number) => toAr(Number.isInteger(n) ? n : Number(n.toFixed(2))).replace(".", "٫");
   return (
-    <article className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card">
-      <div className="relative grid h-28 place-items-center bg-secondary">
-        <span aria-hidden className="arch-top absolute inset-x-8 bottom-0 top-4 rounded-b-none border border-b-0 border-gold-400/40" />
-        <Ti name={icon} className="relative text-4xl text-gold-ink" />
+    <article className={cn("flex flex-col overflow-hidden rounded-2xl border bg-card transition-shadow hover:shadow-[0_12px_30px_-18px_rgb(46_20_25/0.45)]", can ? "border-gold-400/70" : "border-border")}>
+      <div className={cn("relative grid h-28 place-items-center", can ? "bg-gradient-to-br from-gold-100 to-gold-300" : "bg-secondary")}>
+        <span className={cn("grid size-16 place-items-center rounded-2xl text-3xl", can ? "bg-card text-gold-ink shadow-[0_8px_20px_-10px_rgb(220_182_106/0.9)]" : "bg-card/70 text-gold-ink/70")}>
+          <Ti name={icon} />
+        </span>
+        {can && <span className="absolute top-2.5 right-2.5"><NdBadge tone="success" dot={false}>متاح لك</NdBadge></span>}
         {stock !== undefined && <span className="absolute top-2.5 left-2.5"><NdBadge tone={stock === 0 ? "neutral" : "success"} dot={false}>{stock === 0 ? "نفدت" : `متبقٍ ${toAr(stock)}`}</NdBadge></span>}
       </div>
       <div className="flex flex-1 flex-col gap-3 p-4">
         <h3 className="text-sm font-extrabold">{title}</h3>
         <p className="flex items-center gap-1 text-lg font-extrabold text-gold-ink tabular-nums"><Ti name="ti-star-filled" className="text-base" />{toAr(cost)} <span className="text-xs font-bold text-muted-foreground">نقطة</span></p>
-        <NdButton size="sm" variant={can ? "primary" : "outline"} disabled={!can} onClick={onRedeem} className="mt-auto w-full">
-          {stock === 0 ? "غير متوفر" : can ? "استبدال" : `ينقصك ${toAr(cost - balance)} نقطة`}
-        </NdButton>
+        <div className="mt-auto flex flex-col gap-1.5">
+          <NdProgress pct={pct} variant="gold" className="h-1.5" />
+          <span className={cn("text-xs font-bold tabular-nums", can ? "text-success" : "text-muted-foreground")}>
+            {stock === 0 ? "غير متوفر حالياً" : can ? "رصيدك يكفي — اطلبها من أستاذك" : `ينقصك ${fmt(cost - balance)} نقطة`}
+          </span>
+        </div>
+        {onRedeem && (
+          <NdButton size="sm" variant={can ? "primary" : "outline"} disabled={!can} onClick={onRedeem} className="w-full">
+            {stock === 0 ? "غير متوفر" : can ? "استبدال" : "ادّخر نقاطك"}
+          </NdButton>
+        )}
       </div>
     </article>
   );

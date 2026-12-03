@@ -9,9 +9,9 @@ import { useStudent } from "../../api/students";
 import { useQuranPlans, segmentReversed, planScheduleRangeLabel, isSlice } from "../../api/quran-plans";
 import { SURAHS } from "../../data/surahs";
 import { isReversedRange, orientSlice } from "../../lib/quranRange";
-import { AR_LOCALE } from "@/lib/format";
+import { AR_LOCALE, pct, toAr } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { NdBadge, NdEmpty, NdProgress, Ti } from "@/redesign/components";
+import { NdBadge, NdEmpty, NdProgress, Ti, splitHalqaTitle } from "@/redesign/components";
 
 function surahName(n: number) {
   return SURAHS.find((s) => s.number === n)?.name ?? "";
@@ -66,15 +66,7 @@ function TrackCard({ track }: { track: Track }) {
   const hasToday = !!linkedPlan && linkedPlan.todayAssignments.length > 0;
 
   return (
-    <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card">
-      {/* Coloured top bar */}
-      <div
-        aria-hidden
-        className={cn(
-          "h-1.5",
-          track.status === "active" ? "bg-brand" : track.status === "upcoming" ? "bg-gold-400" : "bg-border",
-        )}
-      />
+    <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card transition-shadow hover:border-gold-400/60 hover:shadow-[0_12px_30px_-18px_rgb(46_20_25/0.45)]">
 
       <div className="flex flex-col gap-3 p-5">
         {/* Badges row */}
@@ -91,7 +83,14 @@ function TrackCard({ track }: { track: Track }) {
         </div>
 
         {/* Title */}
-        <h3 className="text-base font-extrabold break-words">{track.title}</h3>
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+            <Ti name="ti-building-mosque" className="text-lg" />
+          </span>
+          <h3 className="text-base font-extrabold break-words">
+            {splitHalqaTitle(track.title, track.isOnline ? undefined : getName(track.masjid)).name}
+          </h3>
+        </div>
 
         {/* Info grid */}
         <dl className="grid grid-cols-1 gap-x-4 gap-y-2.5 text-[13px] sm:grid-cols-2">
@@ -116,7 +115,7 @@ function TrackCard({ track }: { track: Track }) {
           </span>
           {track.status !== "ended" && days !== null && (
             <span className={cn("font-bold tabular-nums", days <= 7 ? "text-danger" : "text-foreground")}>
-              {days > 0 ? `${days} يوم متبقي` : "ينتهي اليوم"}
+              {days > 0 ? `متبقٍ ${toAr(days)} يوماً` : "ينتهي اليوم"}
             </span>
           )}
         </div>
@@ -132,7 +131,7 @@ function TrackCard({ track }: { track: Track }) {
                 <Ti name="ti-target" />{linkedPlan.name}
                 {linkedPlan.progress && (
                   <span className="rounded-full bg-primary px-2 py-px text-[10px] text-primary-foreground tabular-nums">
-                    {linkedPlan.progress.percent}%
+                    {pct(linkedPlan.progress.percent)}
                   </span>
                 )}
               </span>

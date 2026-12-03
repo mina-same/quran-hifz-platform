@@ -29,6 +29,7 @@
   --color-paper: #faf7f2;
 
   --font-almarai: "Almarai", system-ui, sans-serif;
+  --font-sans: var(--font-almarai); /* same mapping as the main site */
   --font-quran: "Amiri", serif;
 
   --ease-brand: cubic-bezier(0.22, 1, 0.36, 1);
