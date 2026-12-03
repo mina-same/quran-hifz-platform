@@ -66,7 +66,7 @@ export default function OnboardingScreen() {
   const g = theme.goldScale;
 
   return (
-    <DeepSurface>
+    <DeepSurface lifted testID="onboarding-surface">
       <StatusBar style="light" />
       <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
         <View style={s.topbar}>

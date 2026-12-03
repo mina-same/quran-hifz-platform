@@ -86,7 +86,7 @@ function surfaces(v: {
   brand: string; brandSoft: string; goldInk: string; surface2: string;
   success: string; successSoft: string; warning: string; warningSoft: string;
   danger: string; dangerSoft: string; info: string; infoSoft: string;
-  deep: string; deeper: string; deepGlow: string;
+  deep: string; deeper: string; deepGlow: string; liftGlow: string;
   series: readonly [string, string, string, string];
   seq: readonly [string, string, string, string];
   grid: string; overlay: string; greenLight: string; goldBorder: string;
@@ -123,6 +123,7 @@ function surfaces(v: {
     deep: v.deep,
     deeper: v.deeper,
     deepGlow: v.deepGlow,
+    liftGlow: v.liftGlow,
     /** Chart palette (validated on the web with the dataviz checker). */
     series: v.series,
     seq: v.seq,
@@ -187,7 +188,7 @@ const lightSurfaces = surfaces({
   brand: '#582c36', brandSoft: '#f8f1f2', goldInk: '#7c6443', surface2: '#f6f1e8',
   success: '#3f6b4a', successSoft: '#e8f0e9', warning: '#a86a12', warningSoft: '#fbf0dc',
   danger: '#a3323a', dangerSoft: '#f9e6e7', info: '#3c5a7a', infoSoft: '#e6edf4',
-  deep: '#47222b', deeper: '#2e1419', deepGlow: '#582c36',
+  deep: '#47222b', deeper: '#2e1419', deepGlow: '#582c36', liftGlow: '#7a4250',
   series: ['#93384f', '#c08a1e', '#3a6fc0', '#13907a'],
   seq: ['#d2b277', '#b8934c', '#957130', '#6e5420'],
   grid: '#ece5da',
@@ -207,7 +208,7 @@ const darkSurfaces = surfaces({
   brand: '#dac8a3', brandSoft: '#3a2229', goldInk: '#dac8a3', surface2: '#301e23',
   success: '#8dbb98', successSoft: '#22302a', warning: '#e0ad5c', warningSoft: '#3a2f1f',
   danger: '#e58b91', dangerSoft: '#3a2427', info: '#9ab8d6', infoSoft: '#232d3a',
-  deep: '#3d1d26', deeper: '#36161e', deepGlow: '#4f2430',
+  deep: '#3d1d26', deeper: '#36161e', deepGlow: '#4f2430', liftGlow: '#62303c',
   series: ['#d06781', '#c4922c', '#6890d8', '#2aa087'],
   seq: ['#6b5427', '#8e6e31', '#b48b3c', '#dcb66a'],
   grid: '#3e2a30',
