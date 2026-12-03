@@ -1,10 +1,11 @@
 import { useMemo, useEffect } from 'react';
-import { View, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import Text from '@/components/ui/Text';
 import Pressable from '@/components/ui/Pressable';
 import { useParentChildren } from '@/lib/queries/parent';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
+import Loader from '@/components/brand/Loader';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -35,7 +36,7 @@ export default function ChildSelector() {
   if (isLoading) {
     return (
       <View style={s.center}>
-        <ActivityIndicator color={theme.green} />
+        <Loader size={28} />
       </View>
     );
   }
@@ -73,7 +74,10 @@ export default function ChildSelector() {
             onPress={() => setSelectedChild(child._id)}
             style={[s.pill, active && s.pillActive]}
           >
-            <Text style={[s.pillText, active && s.pillTextActive]}>{child.name}</Text>
+            <View testID="avatar" style={[s.initial, active && s.initialActive]}>
+              <Text style={[s.initialText, active && s.initialTextActive]}>{child.name.trim().charAt(0)}</Text>
+            </View>
+            <Text style={[s.pillText, active && s.pillTextActive]} numberOfLines={1}>{child.name}</Text>
           </Pressable>
         );
       })}
@@ -81,31 +85,36 @@ export default function ChildSelector() {
   );
 }
 
+/** Web ParentChildSwitch: initials + name pills, the active one in the brand fill. */
 function createS(theme: AppTheme) {
   return StyleSheet.create({
     row: { flexDirection: 'row', gap: 8, paddingBottom: 2 },
     center: { paddingVertical: 10, alignItems: 'center' },
     pill: {
-      paddingHorizontal: 14,
-      paddingVertical: 8,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingStart: 4,
+      paddingEnd: 14,
+      height: 40,
+      maxWidth: 220,
       borderRadius: theme.radiusFull,
       borderWidth: 1,
       borderColor: theme.border,
       backgroundColor: theme.card,
     },
-    pillActive: {
-      backgroundColor: theme.greenAccent,
-      borderColor: theme.green,
+    pillActive: { backgroundColor: theme.primary, borderColor: theme.primary },
+    initial: {
+      width: 30, height: 30, borderRadius: 15,
+      alignItems: 'center', justifyContent: 'center',
+      backgroundColor: theme.secondary,
     },
-    pillText: {
-      fontSize: 12,
-      fontFamily: theme.fontCairoBold,
-      color: theme.text,
-    },
-    pillTextActive: {
-      color: theme.white,
-    },
-    errorText: { fontSize: 12, fontFamily: theme.fontCairo, color: theme.red },
-    emptyText: { fontSize: 12, fontFamily: theme.fontCairo, color: theme.textMuted },
+    initialActive: { backgroundColor: 'rgba(255,255,255,0.18)' },
+    initialText: { fontSize: 13, fontFamily: theme.fontExtraBold, color: theme.goldInk },
+    initialTextActive: { color: theme.primaryFg },
+    pillText: { fontSize: 13, fontFamily: theme.fontBold, color: theme.text, flexShrink: 1 },
+    pillTextActive: { color: theme.primaryFg },
+    errorText: { fontSize: 12, fontFamily: theme.fontRegular, color: theme.danger },
+    emptyText: { fontSize: 12, fontFamily: theme.fontRegular, color: theme.textMuted },
   });
 }

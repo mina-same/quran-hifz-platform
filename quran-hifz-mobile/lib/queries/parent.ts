@@ -5,7 +5,8 @@ export type ParentChild = {
   _id: string;
   name: string;
   path: string;
-  track: { _id: string; title: string } | string;
+  /** Server populates the halqa's masjid name (parent controller). */
+  track: { _id: string; title: string; masjid?: { name: string } | string } | string;
   attendancePct: number;
   progressPct: number;
   progressPages: number;

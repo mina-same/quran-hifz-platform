@@ -1,5 +1,5 @@
 import { useMemo, useEffect, useState } from 'react';
-import { View, Image, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import Text from '@/components/ui/Text';
 import Pressable from '@/components/ui/Pressable';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,6 +7,8 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { IconFaceId, IconFingerprint } from '@tabler/icons-react-native';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
+import Logo from '@/components/brand/Logo';
+import DeepSurface from '@/components/brand/DeepSurface';
 
 import { success, error as errorHaptic } from '@/lib/haptics';
 
@@ -66,14 +68,15 @@ export default function BiometricLockScreen() {
   const Icon = faceId ? IconFaceId : IconFingerprint;
 
   return (
+    <DeepSurface testID="lock-screen">
     <SafeAreaView style={styles.safe}>
       <View style={styles.center}>
-        <Image source={require('@/assets/logo.png')} style={styles.logo} resizeMode="contain" />
+        <Logo variant="symbol" tone="gold" height={72} style={styles.logo} />
         <Text style={styles.title}>الجلسة مقفلة</Text>
         <Text style={styles.sub}>تحقق من هويتك للمتابعة إلى حسابك</Text>
 
-        <Pressable style={styles.unlockBtn} onPress={attempt} disabled={checking}>
-          <Icon size={22} color={theme.white} />
+        <Pressable haptic="medium" style={styles.unlockBtn} onPress={attempt} disabled={checking} accessibilityRole="button">
+          <Icon size={22} color={theme.burgundy[950]} />
           <Text style={styles.unlockText}>{checking ? 'جارٍ التحقق...' : 'فتح'}</Text>
         </Pressable>
 
@@ -84,23 +87,26 @@ export default function BiometricLockScreen() {
         </Pressable>
       </View>
     </SafeAreaView>
+    </DeepSurface>
   );
 }
 
 function createStyles(theme: AppTheme) {
+  const g = theme.goldScale;
   return StyleSheet.create({
-    safe: { flex: 1, backgroundColor: theme.green },
+    safe: { flex: 1 },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 6 },
-    logo: { width: 72, height: 72, marginBottom: 16 },
-    title: { fontSize: 17, fontFamily: theme.fontCairoBold, color: theme.white },
-    sub: { fontSize: 13, fontFamily: theme.fontCairo, color: 'rgba(255,255,255,0.7)', marginBottom: 24, textAlign: 'center' },
+    logo: { marginBottom: 20 },
+    title: { fontSize: 20, fontFamily: theme.fontExtraBold, color: g[50] },
+    sub: { fontSize: 13, fontFamily: theme.fontRegular, color: 'rgba(251,248,242,0.7)', marginBottom: 28, textAlign: 'center' },
+    // Web NdButton variant="gold".
     unlockBtn: {
       flexDirection: 'row', alignItems: 'center', gap: 8,
-      backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)',
-      borderRadius: theme.radiusFull, paddingHorizontal: 24, paddingVertical: 12,
+      backgroundColor: g[400],
+      borderRadius: 12, paddingHorizontal: 28, minHeight: 48,
     },
-    unlockText: { fontSize: 14, fontFamily: theme.fontCairoBold, color: theme.white },
-    error: { fontSize: 12, fontFamily: theme.fontCairo, color: '#FCA5A5', marginTop: 14, textAlign: 'center' },
-    logoutLink: { fontSize: 12, fontFamily: theme.fontCairo, color: 'rgba(255,255,255,0.6)', textDecorationLine: 'underline' },
+    unlockText: { fontSize: 15, fontFamily: theme.fontBold, color: theme.burgundy[950] },
+    error: { fontSize: 12, fontFamily: theme.fontRegular, color: '#f3b4b4', marginTop: 14, textAlign: 'center' },
+    logoutLink: { fontSize: 12, fontFamily: theme.fontRegular, color: 'rgba(218,200,163,0.75)', textDecorationLine: 'underline' },
   });
 }

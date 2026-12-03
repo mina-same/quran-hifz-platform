@@ -7,6 +7,11 @@ export function toAr(n: number | string): string {
   return String(n).replace(/\d/g, (d) => AR_DIGITS[parseInt(d, 10)]);
 }
 
+/** Rounded percentage in Arabic digits: 92.4 → «٩٢٪» (web `pct`). */
+export function pct(n: number): string {
+  return `${toAr(Math.round(n))}٪`;
+}
+
 /** Arabic counted noun: ١ طالب واحد، ٢ طالبان، ٣–١٠ طلاب، ١١+ طالباً. */
 export function studentsWord(n: number): string {
   if (n === 1) return 'طالب واحد';
