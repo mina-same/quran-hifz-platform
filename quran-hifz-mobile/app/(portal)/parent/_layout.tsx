@@ -8,13 +8,14 @@ import { useAppTheme } from '@/lib/hooks/useAppTheme';
 type AppTheme = ReturnType<typeof useAppTheme>;
 import { tap } from '@/lib/haptics';
 import MoreSheet from '@/components/layout/MoreSheet';
+import { useTabBarOptions } from '@/components/layout/useTabBarOptions';
 import { createMoreTabButton } from '@/components/layout/MoreTabButton';
 
 // Nav items with no tab of their own — the "المزيد" sheet lists exactly these.
 const MORE_IDS = ['homework_view'];
 
 export default function ParentTabLayout() {
-  const theme = useAppTheme();
+  const tabBarOptions = useTabBarOptions();
   const [moreOpen, setMoreOpen] = useState(false);
   // Memoised so the tab button keeps its identity across renders — an inline
   // component would be a new type every render and remount the tab.
@@ -26,13 +27,7 @@ export default function ParentTabLayout() {
       // Every tab press ticks. The "المزيد" tab never reaches this listener —
       // its custom tabBarButton short-circuits navigation and fires its own.
       screenListeners={{ tabPress: () => tap() }}
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: theme.greenAccent,
-        tabBarInactiveTintColor: theme.textMuted,
-        tabBarStyle: { backgroundColor: theme.card, borderTopColor: theme.border },
-        tabBarLabelStyle: { fontFamily: theme.fontCairo, fontSize: 11 },
-      }}
+      screenOptions={tabBarOptions}
     >
       <Tabs.Screen name="dashboard"    options={{ title: 'لوحتي',       tabBarIcon: ({ color, size }) => <IconHome          size={size} color={color} /> }} />
       <Tabs.Screen name="timeline"     options={{ title: 'مسيرة الحفظ', tabBarIcon: ({ color, size }) => <IconTimeline      size={size} color={color} /> }} />

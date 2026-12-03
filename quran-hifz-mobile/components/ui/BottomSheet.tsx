@@ -29,6 +29,8 @@ interface Props {
   rawContent?: boolean;
   /** Pinned footer, rendered by the library on top of the content (use BottomSheetFooter). */
   footerComponent?: React.FC<BottomSheetFooterProps>;
+  /** 'deep' = the web sidebar's burgundy panel (used by the "المزيد" sheet). */
+  tone?: 'default' | 'deep';
 }
 
 /**
@@ -44,6 +46,7 @@ export default function BottomSheet({
   snapPoints,
   rawContent = false,
   footerComponent,
+  tone = 'default',
 }: Props) {
   const theme = useAppTheme();
   const ref = useRef<BottomSheetModal>(null);
@@ -52,12 +55,12 @@ export default function BottomSheet({
 
   const styles = useMemo(() => StyleSheet.create({
     background: {
-      backgroundColor: theme.card,
+      backgroundColor: tone === 'deep' ? theme.deeper : theme.card,
       borderTopLeftRadius: 24,
       borderTopRightRadius: 24,
     },
     handle: {
-      backgroundColor: theme.input,
+      backgroundColor: tone === 'deep' ? 'rgba(201,177,131,0.35)' : theme.input,
       width: 40,
     },
     /**
@@ -72,7 +75,7 @@ export default function BottomSheet({
     contentFill: {
       bottom: 0,
     },
-  }), [theme]);
+  }), [theme, tone]);
 
   // The sheet is drawn over the home indicator, so a footer button laid out at
   // the very bottom of the content ends up half-swallowed by it. Every sheet

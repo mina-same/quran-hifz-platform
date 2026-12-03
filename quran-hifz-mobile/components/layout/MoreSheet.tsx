@@ -17,6 +17,9 @@ import { ICON_MAP } from './iconMap';
 import BottomSheet from '@/components/ui/BottomSheet';
 import Pressable from '@/components/ui/Pressable';
 import ScopeTabs from '@/components/ui/ScopeTabs';
+import Logo from '@/components/brand/Logo';
+import Pattern from '@/components/brand/Pattern';
+import { initials } from '@/components/ui/Avatar';
 import type { GenderScope } from '@/lib/constants/genderScope';
 
 const GENDER_SCOPE_OPTIONS = [
@@ -33,46 +36,15 @@ interface Props {
 }
 
 /**
- * Accent per icon rather than per position, so an item keeps the same colour no
- * matter which portal or group it lands in — the teacher sheet's target/red,
- * list-check/blue, video/gold, star/green, chart-bar/brown run comes out of this.
+ * The web's NdSidebar on a phone: a deep burgundy sheet with the gold logo and
+ * portal badge on top, the portal's nav groups (only the items with no tab of
+ * their own), and the user / theme / logout footer.
  */
-const ACCENT_BY_ICON: Record<string, keyof ReturnType<typeof useAppTheme> & string> = {
-  target: 'red',
-  'list-check': 'blue',
-  video: 'gold',
-  star: 'green',
-  'chart-bar': 'brown',
-  'calendar-event': 'green',
-  'user-circle': 'amber',
-  clock: 'blue',
-  gift: 'gold',
-  'user-plus': 'blue',
-  chalkboard: 'brown',
-  'user-heart': 'red',
-  'shield-check': 'blue',
-  'building-arch': 'gold',
-  microphone: 'red',
-  message: 'blue',
-  school: 'green',
-  users: 'blue',
-  timeline: 'brown',
-  'calendar-check': 'green',
-  book: 'green',
-  home: 'green',
-  'layout-dashboard': 'green',
-};
-
 export default function MoreSheet({ visible, onClose, portal, hiddenIds }: Props) {
   const router = useRouter();
   const theme = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const insets = useSafeAreaInsets();
-  const { user, logout, themeMode, toggleTheme, genderScope, setGenderScope, readOnly } = usePortalStore();
-
-  // Icon washes sit on the row surface, so dark mode needs a stronger alpha than
-  // light to read as a tint rather than as dirt.
-  const tint = theme.mode === 'dark' ? '33' : '1A';
+  const { genderScope, setGenderScope, readOnly } = usePortalStore();
 
   const groups: NavGroup[] = PORTALS[portal].nav
     .map((g) => ({ ...g, items: g.items.filter((i) => hiddenIds.includes(i.id)) }))
@@ -80,73 +52,42 @@ export default function MoreSheet({ visible, onClose, portal, hiddenIds }: Props
 
   const handleNavigate = (id: string) => {
     onClose();
-    router.push(`/(portal)/${portal}/${id}` as any);
+    router.push(`/(portal)/${portal}/${id}` as never);
   };
 
-  const handleLogout = () => {
-    onClose();
-    logout();
-    router.replace('/');
-  };
-
-  // Pinned by the library on top of the scroll content (absolute + zIndex), so it
-  // survives regardless of how the content lays out — the previous version was a
-  // flex sibling inside BottomSheetView and got pushed off the bottom edge.
+  // Pinned by the library on top of the scroll content (absolute + zIndex).
   const renderFooter = useCallback(
-    // The safe-area gap is PADDING INSIDE the footer, not `bottomInset`: the
-    // library measures only the footer container's own height and feeds that to
-    // `enableFooterMarginAdjustment`, so an inset applied as a translate leaves
-    // the last rows sitting under the footer card.
     (props: BottomSheetFooterProps) => (
       <BottomSheetFooter {...props}>
-        <View style={[styles.footer, { paddingBottom: theme.space.md + insets.bottom }]}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{user?.initials}</Text>
-          </View>
-          <View style={styles.userInfo}>
-            <Text style={styles.userName} numberOfLines={1}>{user?.name}</Text>
-            <Text style={styles.userRole} numberOfLines={1}>{user?.role}</Text>
-          </View>
-          <Pressable haptic="select" onPress={toggleTheme} hitSlop={8} style={styles.footerBtn}>
-            {themeMode === 'dark' ? (
-              <IconSun size={17} color={theme.textMuted} />
-            ) : (
-              <IconMoon size={17} color={theme.textMuted} />
-            )}
-          </Pressable>
-        </View>
+        <MoreSheetFooter onClose={onClose} />
       </BottomSheetFooter>
     ),
-    [insets.bottom, styles, user, themeMode, toggleTheme, theme.textMuted, theme.space.md],
+    [onClose],
   );
 
   return (
-    <BottomSheet
-      visible={visible}
-      onClose={onClose}
-      snapPoints={['85%']}
-      rawContent
-      footerComponent={renderFooter}
-    >
+    <BottomSheet visible={visible} onClose={onClose} snapPoints={['85%']} rawContent footerComponent={renderFooter} tone="deep">
       <View style={styles.sheetInner}>
+        <Pattern opacity={0.05} />
         <View style={styles.header}>
-          <Text style={styles.title}>المزيد</Text>
-          <Pressable onPress={onClose} hitSlop={10} style={styles.closeBtn}>
-            <IconX size={19} color={theme.text} />
+          <View style={{ gap: 10 }}>
+            <Logo tone="gold" height={36} />
+            <View style={styles.badge}>
+              <View style={styles.badgeDot} />
+              <Text style={styles.badgeText}>{PORTALS[portal].badge}</Text>
+            </View>
+          </View>
+          <Pressable onPress={onClose} hitSlop={10} style={styles.closeBtn} accessibilityLabel="إغلاق">
+            <IconX size={19} color={theme.goldScale[200]} />
           </Pressable>
         </View>
-        <View style={styles.headerRule} />
 
-        {/* A supervisor's gender scope is fixed at account creation — there is
-            nothing to switch, so the control is hidden entirely (readOnly). */}
+        {/* A supervisor's gender scope is fixed at account creation — nothing to
+            switch, so the control is hidden entirely (readOnly). */}
         {portal === 'admin' && !readOnly && (
           <View style={styles.genderScope}>
             <Text style={styles.groupLabel}>النطاق</Text>
-            <ScopeTabs
-              options={GENDER_SCOPE_OPTIONS}
-              value={genderScope}
-              onChange={(v) => setGenderScope(v as GenderScope)}
-            />
+            <ScopeTabs options={GENDER_SCOPE_OPTIONS} value={genderScope} onChange={(v) => setGenderScope(v as GenderScope)} />
           </View>
         )}
 
@@ -157,217 +98,151 @@ export default function MoreSheet({ visible, onClose, portal, hiddenIds }: Props
           enableFooterMarginAdjustment
         >
           {groups.map((g) => (
-            <View key={g.group} style={styles.group}>
-              <Text style={styles.groupLabel}>{g.group}</Text>
-
+            <View key={g.group}>
+              <Text testID="more-group" style={styles.groupLabel}>{g.group}</Text>
               {g.items.map((item) => {
                 const Icon = ICON_MAP[item.icon] ?? IconX;
-                const accent = (theme[ACCENT_BY_ICON[item.icon] ?? 'green'] ?? theme.green) as string;
                 return (
-                  <Pressable
-                    key={item.id}
-                    style={styles.row}
-                    onPress={() => handleNavigate(item.id)}
-                  >
-                    <View style={[styles.iconWrap, { backgroundColor: `${accent}${tint}` }]}>
-                      <Icon size={20} color={accent} />
-                    </View>
+                  <Pressable key={item.id} style={styles.row} onPress={() => handleNavigate(item.id)}>
+                    <Icon size={20} color={theme.goldScale[400]} />
                     <View style={styles.rowText}>
                       <Text style={styles.rowLabel} numberOfLines={1}>{item.label}</Text>
-                      {!!item.desc && (
-                        <Text style={styles.rowDesc} numberOfLines={1}>{item.desc}</Text>
-                      )}
+                      {!!item.desc && <Text style={styles.rowDesc} numberOfLines={1}>{item.desc}</Text>}
                     </View>
-                    {item.dot && <View style={styles.rowDot} />}
-                    <IconChevronLeft size={18} color={theme.textMuted} />
+                    {item.dot && <View style={styles.rowDot} accessibilityLabel="جديد" />}
+                    <IconChevronLeft size={17} color="rgba(218,200,163,0.5)" />
                   </Pressable>
                 );
               })}
             </View>
           ))}
-
-          {/* Logout reads as one of the menu rows, but it is an action rather than
-              a destination — hence the red treatment and no chevron. */}
-          <View style={styles.group}>
-            <Text style={styles.groupLabel}>الخروج</Text>
-            <Pressable
-              haptic="medium"
-              style={[styles.row, styles.logoutRow]}
-              onPress={handleLogout}
-            >
-              <View style={[styles.iconWrap, { backgroundColor: `${theme.red}${tint}` }]}>
-                <IconLogout size={20} color={theme.red} />
-              </View>
-              <View style={styles.rowText}>
-                <Text style={[styles.rowLabel, { color: theme.red }]} numberOfLines={1}>تسجيل الخروج</Text>
-                <Text style={styles.rowDesc} numberOfLines={1}>الخروج من حسابك في التطبيق</Text>
-              </View>
-            </Pressable>
-          </View>
         </BottomSheetScrollView>
       </View>
     </BottomSheet>
   );
 }
 
+/**
+ * User chip, theme toggle and logout. The safe-area gap is PADDING INSIDE the
+ * footer, not `bottomInset`: the library measures only the footer's own height
+ * for enableFooterMarginAdjustment. Exported for tests (the sheet mock does
+ * not render footers).
+ */
+export function MoreSheetFooter({ onClose }: { onClose: () => void }) {
+  const router = useRouter();
+  const theme = useAppTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const insets = useSafeAreaInsets();
+  const { user, logout, themeMode, toggleTheme } = usePortalStore();
+
+  const handleLogout = () => {
+    onClose();
+    logout();
+    router.replace('/');
+  };
+
+  return (
+    <View style={[styles.footer, { paddingBottom: theme.space.md + insets.bottom }]}>
+      <View style={styles.avatar}>
+        <Text style={styles.avatarText}>{user?.initials || initials(user?.name ?? '')}</Text>
+      </View>
+      <View style={styles.userInfo}>
+        <Text style={styles.userName} numberOfLines={1}>{user?.name}</Text>
+        <Text style={styles.userRole} numberOfLines={1}>{user?.role}</Text>
+      </View>
+      <Pressable
+        haptic="select"
+        onPress={toggleTheme}
+        hitSlop={8}
+        style={styles.footerBtn}
+        accessibilityLabel={themeMode === 'dark' ? 'وضع النهار' : 'وضع الليل'}
+      >
+        {themeMode === 'dark' ? <IconSun size={19} color={theme.goldScale[300]} /> : <IconMoon size={19} color={theme.goldScale[300]} />}
+      </Pressable>
+      <Pressable haptic="medium" onPress={handleLogout} hitSlop={8} style={styles.footerBtn} accessibilityLabel="تسجيل الخروج">
+        <IconLogout size={19} color={theme.goldScale[300]} />
+      </Pressable>
+    </View>
+  );
+}
+
 function createStyles(theme: ReturnType<typeof useAppTheme>) {
+  const goldLine = 'rgba(201,177,131,0.15)';
   return StyleSheet.create({
-    sheetInner: {
-      flex: 1,
-    },
+    sheetInner: { flex: 1, overflow: 'hidden' },
     header: {
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       justifyContent: 'space-between',
       paddingHorizontal: 22,
       paddingTop: 6,
       paddingBottom: 16,
+      borderBottomWidth: 1,
+      borderBottomColor: goldLine,
     },
-    title: {
-      fontSize: theme.fontSize.xl,
-      fontFamily: theme.fontCairoBold,
-      color: theme.text,
-    },
-    closeBtn: {
-      width: 40,
-      height: 40,
-      borderRadius: theme.radiusFull,
-      backgroundColor: theme.card,
-      borderWidth: 1,
-      borderColor: theme.border,
+    badge: {
+      flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
-      ...theme.shadow.sm,
+      alignSelf: 'flex-start',
+      gap: 6,
+      borderRadius: theme.radiusFull,
+      backgroundColor: 'rgba(201,177,131,0.15)',
+      paddingHorizontal: 12,
+      paddingVertical: 2,
     },
-    headerRule: {
-      height: StyleSheet.hairlineWidth,
-      backgroundColor: theme.border,
-      marginHorizontal: 22,
+    badgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: theme.goldScale[400] },
+    badgeText: { fontSize: 12, fontFamily: theme.fontBold, color: theme.goldScale[300] },
+    closeBtn: {
+      width: 38, height: 38, borderRadius: theme.radiusFull,
+      alignItems: 'center', justifyContent: 'center',
+      backgroundColor: 'rgba(201,177,131,0.1)',
     },
-    genderScope: {
-      paddingHorizontal: 22,
-      paddingTop: 14,
-    },
-    list: {
-      flex: 1,
-    },
-    listContent: {
-      paddingHorizontal: 22,
-      // Breathing room under the last row, on top of the footer height that
-      // `enableFooterMarginAdjustment` adds — otherwise the logout card ends
-      // flush against the pinned footer at full scroll.
-      paddingBottom: theme.space.xl,
-    },
-    group: {
-      marginTop: theme.space.lg,
-    },
+    genderScope: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 4 },
+    list: { flex: 1 },
+    listContent: { paddingHorizontal: 14, paddingBottom: theme.space.xl },
     groupLabel: {
-      // Deliberately left, against the RTL flow of everything else in the sheet:
-      // the section labels read as quiet markers down the far edge rather than
-      // as headings competing with the row titles they sit above.
-      textAlign: 'left',
-      fontSize: theme.fontSize.sm,
-      color: theme.textMuted,
-      fontFamily: theme.fontCairo,
-      marginBottom: theme.space.sm,
+      fontSize: 11,
+      fontFamily: theme.fontBold,
+      color: 'rgba(218,200,163,0.55)',
+      marginTop: 18,
+      marginBottom: 6,
+      paddingHorizontal: 10,
     },
-    /**
-     * Styled with a plain object, never `style={({ pressed }) => ...}`. The
-     * function form is the one thing the header's close button did NOT use, and
-     * it is the only difference between that button rendering correctly and
-     * these rows losing their background, border, padding and flexDirection
-     * entirely — the row collapsed into a bare vertical stack. Press feedback
-     * comes from the haptic on press-in instead.
-     */
+    /** Plain object style, never `({ pressed }) => …` — NativeWind's interop drops function styles on native. */
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: theme.space.md,
-      paddingHorizontal: theme.space.md,
-      paddingVertical: 11,
-      marginBottom: 10,
-      minHeight: 64,
-      backgroundColor: theme.bg,
-      borderWidth: 1,
-      borderColor: theme.border,
+      gap: 12,
+      minHeight: 52,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
       borderRadius: 14,
     },
-    logoutRow: {
-      borderColor: `${theme.red}44`,
-    },
-    iconWrap: {
-      width: 40,
-      height: 40,
-      borderRadius: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    rowText: {
-      flex: 1,
-    },
-    rowLabel: {
-      fontSize: theme.fontSize.lg,
-      color: theme.text,
-      fontFamily: theme.fontCairoBold,
-    },
-    rowDesc: {
-      fontSize: theme.fontSize.sm,
-      color: theme.textMuted,
-      fontFamily: theme.fontCairo,
-      marginTop: 2,
-    },
-    rowDot: {
-      width: 8,
-      height: 8,
-      borderRadius: theme.radiusFull,
-      backgroundColor: theme.gold,
-    },
-    // Pinned over the scroll content, so it has to paint its own opaque
-    // background rather than letting rows slide visibly underneath it.
+    rowText: { flex: 1, minWidth: 0 },
+    rowLabel: { fontSize: 15, color: 'rgba(251,248,242,0.9)', fontFamily: theme.fontBold },
+    rowDesc: { fontSize: 12, color: 'rgba(218,200,163,0.6)', fontFamily: theme.fontRegular, marginTop: 1 },
+    rowDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: theme.goldScale[400] },
+    // Pinned over the scroll content, so it paints its own opaque background.
     footer: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: theme.space.md,
-      paddingHorizontal: 22,
+      gap: 10,
+      paddingHorizontal: 18,
       paddingTop: theme.space.md,
-      paddingBottom: theme.space.md,
-      backgroundColor: theme.card,
+      backgroundColor: theme.deeper,
       borderTopWidth: 1,
-      borderTopColor: theme.border,
+      borderTopColor: goldLine,
     },
     avatar: {
-      width: 38,
-      height: 38,
-      borderRadius: theme.radiusFull,
-      backgroundColor: `${theme.green}1A`,
-      alignItems: 'center',
-      justifyContent: 'center',
+      width: 40, height: 40, borderRadius: 20,
+      alignItems: 'center', justifyContent: 'center',
+      backgroundColor: 'rgba(201,177,131,0.15)',
+      borderWidth: 1, borderColor: 'rgba(201,177,131,0.4)',
     },
-    avatarText: {
-      fontSize: theme.fontSize.base,
-      color: theme.green,
-      fontFamily: theme.fontCairoBold,
-    },
-    userInfo: { flex: 1 },
-    userName: {
-      fontSize: theme.fontSize.base,
-      color: theme.text,
-      fontFamily: theme.fontCairoBold,
-    },
-    userRole: {
-      fontSize: theme.fontSize.xs,
-      color: theme.textMuted,
-      fontFamily: theme.fontCairo,
-      marginTop: 1,
-    },
-    footerBtn: {
-      width: 34,
-      height: 34,
-      borderRadius: theme.radiusSm,
-      borderWidth: 1,
-      borderColor: theme.border,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
+    avatarText: { fontSize: 14, color: theme.goldScale[200], fontFamily: theme.fontExtraBold },
+    userInfo: { flex: 1, minWidth: 0 },
+    userName: { fontSize: 13, color: theme.goldScale[50], fontFamily: theme.fontBold },
+    userRole: { fontSize: 12, color: 'rgba(218,200,163,0.6)', fontFamily: theme.fontRegular, marginTop: 1 },
+    footerBtn: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   });
 }

@@ -9,6 +9,7 @@ import { usePortalStore } from '@/lib/store/portalStore';
 type AppTheme = ReturnType<typeof useAppTheme>;
 import { tap } from '@/lib/haptics';
 import MoreSheet from '@/components/layout/MoreSheet';
+import { useTabBarOptions } from '@/components/layout/useTabBarOptions';
 import { createMoreTabButton } from '@/components/layout/MoreTabButton';
 
 // Nav items with no tab of their own — the "المزيد" sheet lists exactly these.
@@ -18,7 +19,7 @@ const ADMIN_MORE_IDS = ['register', 'teachers', 'parents', 'masajid', 'superviso
 const SUPERVISOR_MORE_IDS = ['teachers', 'parents', 'masajid', 'messages', 'dailyreports', 'gradechanges'];
 
 export default function AdminTabLayout() {
-  const theme = useAppTheme();
+  const tabBarOptions = useTabBarOptions();
   const [moreOpen, setMoreOpen] = useState(false);
   const isSupervisor = usePortalStore((s) => s.authUser?.role === 'supervisor');
   const moreIds = isSupervisor ? SUPERVISOR_MORE_IDS : ADMIN_MORE_IDS;
@@ -32,13 +33,7 @@ export default function AdminTabLayout() {
       // Every tab press ticks. The "المزيد" tab never reaches this listener —
       // its custom tabBarButton short-circuits navigation and fires its own.
       screenListeners={{ tabPress: () => tap() }}
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: theme.greenAccent,
-        tabBarInactiveTintColor: theme.textMuted,
-        tabBarStyle: { backgroundColor: theme.card, borderTopColor: theme.border },
-        tabBarLabelStyle: { fontFamily: theme.fontCairo, fontSize: 11 },
-      }}
+      screenOptions={tabBarOptions}
     >
       <Tabs.Screen name="dashboard" options={{ title: 'لوحة التحكم', tabBarIcon: ({ color, size }) => <IconLayoutDashboard size={size} color={color} /> }} />
       <Tabs.Screen name="students"  options={{ title: 'الطلاب',       tabBarIcon: ({ color, size }) => <IconUsers           size={size} color={color} /> }} />
