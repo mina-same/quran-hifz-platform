@@ -3,6 +3,7 @@ import { useParentContext } from "../../context/ParentContext";
 import { useChildAttendance } from "../../api/parent";
 import { useEvaluations } from "../../api/evaluations";
 import { StatsRow } from "../../components/common/StatsRow";
+import { AttendanceStrip } from "../../components/common/AttendanceStrip";
 import { Card } from "../../components/common/Card";
 import { Badge } from "../../components/common/Badge";
 import { SkeletonTable } from "../../components/common/Skeleton";
@@ -87,6 +88,7 @@ export function ParentAttendance() {
           { num: toAr(absent), label: "غائب", icon: "ti-alert-circle", variant: "red" },
         ]}
       />
+      {(records?.length ?? 0) > 0 && <AttendanceStrip records={records!} />}
       <Card icon="ti-calendar" title="سجل الحضور">
         <TableToolbar
           t={t}

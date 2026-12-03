@@ -4,7 +4,7 @@ import { Card } from "../../components/common/Card";
 import { Alert } from "../../components/common/Alert";
 import { SkeletonList } from "../../components/common/Skeleton";
 import { useMessages, useMarkRead, useSendNoteToSupervisors } from "../../api/messages";
-import { AR_LOCALE } from "@/lib/format";
+import { AR_LOCALE, toAr } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { NdBadge, NdButton, NdEmpty, NdTextarea } from "@/redesign/components";
 
@@ -19,6 +19,7 @@ export function MessagesInbox({ compose }: { compose?: ReactNode }) {
   const markRead = useMarkRead();
 
   useTopbar("ti-message", "الرسائل");
+  const unread = messages.filter((m) => !m.readAt).length;
 
   if (isLoading) {
     return (
@@ -34,9 +35,17 @@ export function MessagesInbox({ compose }: { compose?: ReactNode }) {
   return (
     <>
     {compose}
-    <Card>
+    <Card
+      icon="ti-inbox"
+      title="الرسائل الواردة"
+      headerExtra={
+        unread > 0 && <NdBadge tone="brand">{toAr(unread)} جديدة</NdBadge>
+      }
+    >
       {messages.length === 0 && (
-        <NdEmpty icon="ti-message">لا توجد رسائل بعد</NdEmpty>
+        <NdEmpty icon="ti-message">
+          لا توجد رسائل بعد. تظهر هنا الرسائل والملاحظات المرسلة إليك.
+        </NdEmpty>
       )}
       {messages.length > 0 && (
         <ul className="-mx-2 flex flex-col">
@@ -112,7 +121,9 @@ function NoteToSupervisors() {
         className="w-full resize-y"
       />
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground tabular-nums">{body.length}/{NOTE_MAX}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {toAr(body.length)} / {toAr(NOTE_MAX)}
+        </span>
         <NdButton icon="ti-send" onClick={submit} disabled={!trimmed || send.isPending}>
           {send.isPending ? "جارٍ الإرسال..." : "إرسال"}
         </NdButton>

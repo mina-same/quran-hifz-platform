@@ -11,7 +11,9 @@ export type ParentChild = {
   attendancePct: number;
   progressPct: number;
   progressPages: number;
-  track: { _id: string; title: string } | string;
+  track:
+    | { _id: string; title: string; timeSlot?: string; masjid?: { _id: string; name: string } | string }
+    | string;
 };
 
 export type ChildRecording = {

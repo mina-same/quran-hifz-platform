@@ -1,6 +1,7 @@
 import { useTopbar } from "../../context/useTopbar";
 import { useParentContext } from "../../context/ParentContext";
 import { useChildRecordings } from "../../api/parent";
+import { NdEmpty } from "@/redesign/components";
 import { Alert } from "../../components/common/Alert";
 import { Card } from "../../components/common/Card";
 import { Badge } from "../../components/common/Badge";
@@ -75,6 +76,10 @@ export function ParentRecordings() {
 
         {isLoading ? (
           <SkeletonTable cols={5} rows={5} />
+        ) : rows.length === 0 ? (
+          <NdEmpty icon="ti-microphone">
+            لا توجد دروس مسجّلة بعد. يظهر هنا كل درس يسجّله الأستاذ في الحلقة مع نقاطه وملاحظته.
+          </NdEmpty>
         ) : (
           <>
             <div className="tbl-wrap">

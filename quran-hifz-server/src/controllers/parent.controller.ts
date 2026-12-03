@@ -12,7 +12,12 @@ import { AppError } from '../middleware/error';
 export async function getChildren(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const links = await ParentStudent.find({ parent: req.user!.id })
-      .populate('student', 'name path juz track attendancePct progressPct progressPages');
+      .populate({
+        path: 'student',
+        select: 'name path juz track attendancePct progressPct progressPages',
+        // Halqa name + masjid for the child picker and parent pages.
+        populate: { path: 'track', select: 'title timeSlot masjid', populate: { path: 'masjid', select: 'name' } },
+      });
     res.json({ success: true, data: links.map((l) => l.student) });
   } catch (err) {
     next(err);

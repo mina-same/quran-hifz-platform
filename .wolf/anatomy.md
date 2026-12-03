@@ -1217,3 +1217,5 @@
 - `quran-hifz/src/quran/lib/useStudentJuz.ts` — hook: one student's juz coverage (student plans + track plans + open-ward حفظ) → {plans, rows, summary, done[], current[]}. Used by StudentDashboard. (~400 tok)
 - `quran-hifz/src/quran/lib/points.ts` — student points helpers: num() «٢٫٥», pointsWord, LEVELS+levelOf, attendanceStreaks, achievements (badges from evaluations). Used by StudentPoints/StudentLeaderboard. (~900 tok)
 - `quran-hifz/src/quran/lib/sessions.ts` — upcomingSessions(plans,n), nextSessionDate, relativeDay «اليوم/غداً/بعد غد», inDays «بعد ٥ أيام», activeDays. Used by StudentDashboard/StudentSchedule. (~500 tok)
+- `quran-hifz/src/quran/components/common/HifzJourney.tsx` — hero (goal/today ward), plan segment cards, detailed juz map for one student; `self` toggles first/third person. Used by StudentHifz, ParentTimeline. (~1.5k tok)
+- `quran-hifz/src/quran/components/common/AttendanceStrip.tsx` — last 30 sessions as coloured tiles + current streak. Used by StudentAttendance, ParentAttendance. (~500 tok)
