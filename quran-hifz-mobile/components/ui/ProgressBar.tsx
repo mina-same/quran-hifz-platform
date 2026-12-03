@@ -9,9 +9,11 @@ interface Props {
   label?: string;
   color?: string;
   showPercent?: boolean;
+  /** Track colour override — e.g. `rgba(255,255,255,0.15)` on the deep feature tile (web `bg-white/15`). */
+  trackColor?: string;
 }
 
-export default function ProgressBar({ value, max = 100, label, color, showPercent = true }: Props) {
+export default function ProgressBar({ value, max = 100, label, color, showPercent = true, trackColor }: Props) {
   const theme = useAppTheme();
   const fill = color ?? theme.brand;
   const pct = Math.min(100, Math.round((value / max) * 100));
@@ -54,7 +56,7 @@ export default function ProgressBar({ value, max = 100, label, color, showPercen
           {showPercent && <Text style={styles.pct}>{pct}%</Text>}
         </View>
       )}
-      <View testID="progress-track" style={styles.track}>
+      <View testID="progress-track" style={[styles.track, trackColor ? { backgroundColor: trackColor } : null]}>
         <View testID="progress-fill" style={[styles.fill, { width: `${pct}%`, backgroundColor: fill }]} />
       </View>
     </View>

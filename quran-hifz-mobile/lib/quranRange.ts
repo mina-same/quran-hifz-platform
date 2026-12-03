@@ -223,17 +223,17 @@ export function surahName(surahNumber: number): string {
   return SURAH_BY_NUMBER.get(surahNumber)?.name ?? "";
 }
 
-function dateOnly(d: Date): Date {
+export function dateOnly(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
-function dayLabel(d: Date): string {
+export function dayLabel(d: Date): string {
   return DAY_BY_JS_INDEX[d.getDay()];
 }
 
 /** Local calendar key (YYYY-MM-DD) for a date — the same shape holidays are
  * stored in, compared on local calendar fields like dateOnly/dayLabel do. */
-function dateKey(d: Date): string {
+export function dateKey(d: Date): string {
   const month = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${d.getFullYear()}-${month}-${day}`;

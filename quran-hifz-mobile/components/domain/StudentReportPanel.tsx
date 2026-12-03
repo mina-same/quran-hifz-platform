@@ -12,13 +12,13 @@ import { useQuranPlans, openWardQueryOptions, type PlanSegment } from '@/lib/que
 import { openPlanIdsForReport } from '@/lib/openWard';
 import { useEvaluations, type EvaluationRecord } from '@/lib/queries/evaluations';
 import { MAX_SCORES, legacyScoresOf } from '@/lib/evaluationRubric';
-import { toFlatIndex, fromFlatIndex, juzFlatRange, coveredFlatRanges } from '@/lib/quranRange';
+import { coveredFlatRanges } from '@/lib/quranRange';
+import { computeJuzRows, type JuzStatus } from '@/lib/studentReport';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import ReportChartLine from '@/components/domain/ReportChartLine';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 type ReportStudent = { _id: string; name: string };
-type JuzStatus = 'مكتمل' | 'قيد الحفظ' | 'غير مخصص';
 
 const JUZ_VARIANT: Record<JuzStatus, 'green' | 'gold' | 'gray'> = {
   'مكتمل': 'green',
@@ -35,41 +35,6 @@ function studentIdOf(e: EvaluationRecord): string {
 }
 function studentNameOf(e: EvaluationRecord): string {
   return typeof e.student === 'string' ? e.student : e.student.name;
-}
-
-/** Per-juz' coverage derived client-side from the student's plans — the same
- * overlap rule the web panel uses, so both clients colour a juz' identically. */
-/** A juz' is covered when ANY of the student's plan segments spans it. Each
- * segment carries its own range and its own progress — حفظ and مراجعة cover
- * different stretches of the mushaf and advance at different rates, so they
- * contribute independently rather than being averaged into one plan range. */
-function computeJuzRows(plans: { segments?: PlanSegment[] }[], openSpans: [number, number][] = []) {
-  // Open-ward plans have no segment range — what the student actually
-  // recorded counts instead, and a recorded span is memorized by definition.
-  const ranges = [
-    ...plans
-      .flatMap((p) => p.segments ?? [])
-      .filter((seg) => seg.rangeStart && seg.rangeEnd)
-      .map((seg) => ({
-        start: toFlatIndex(seg.rangeStart!),
-        end: toFlatIndex(seg.rangeEnd!),
-        percent: seg.progress?.percent ?? 0,
-      })),
-    ...openSpans.map(([start, end]) => ({ start, end, percent: 100 })),
-  ];
-
-  return Array.from({ length: 30 }, (_, i) => {
-    const juz = i + 1;
-    const { start: juzStart, end: juzEnd } = juzFlatRange(juz);
-    let status: JuzStatus = 'غير مخصص';
-    for (const p of ranges) {
-      if (!(p.start <= juzEnd && p.end >= juzStart)) continue;
-      const fullyCovered = p.start <= juzStart && p.end >= juzEnd;
-      if (fullyCovered && p.percent >= 100) { status = 'مكتمل'; break; }
-      status = 'قيد الحفظ';
-    }
-    return { juz, status, from: fromFlatIndex(juzStart), to: fromFlatIndex(juzEnd) };
-  });
 }
 
 interface Props {
