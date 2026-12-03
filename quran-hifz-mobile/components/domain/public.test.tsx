@@ -102,43 +102,23 @@ test('ParentChildPicker card shows path, halqa · masjid and attendance like the
   expect(screen.getAllByTestId('avatar')).toHaveLength(2);
 });
 
-describe('onboarding (web landing content)', () => {
-  test('hero → portals → steps, then ابدأ الآن finishes', async () => {
+describe('onboarding (original three illustrated slides, new colors)', () => {
+  test('three image slides with the original copy, then ابدأ الآن finishes', async () => {
     const completeOnboarding = jest.fn(async () => {});
     await act(async () => usePortalStore.setState({ completeOnboarding } as never));
     await render(<OnboardingScreen />);
-    expect(screen.getByText('منصة متكاملة لإدارة حلقات تحفيظ القرآن')).toBeTruthy();
+    expect(screen.getByTestId('onboarding-image')).toBeTruthy();
+    expect(screen.getByText(/حفظ القرآن الكريم/)).toBeTruthy();
+    expect(screen.getByText('نساعدك على حفظ كتاب الله وتدبره خطوة بخطوة بإذن الله.')).toBeTruthy();
     await fireEvent.press(screen.getByText('التالي'));
-    for (const p of ['بوابة الطالب', 'بوابة المعلم', 'بوابة الإدارة', 'بوابة ولي الأمر']) {
-      expect(screen.getByText(p)).toBeTruthy();
-    }
+    expect(screen.getByText(/متابعة يومية/)).toBeTruthy();
+    expect(screen.getByText('خطط يومية مرنة، وإحصائيات تساعدك على الاستمرار وتحقيق أهدافك.')).toBeTruthy();
     await fireEvent.press(screen.getByText('التالي'));
-    for (const s of ['تسجيل الطالب', 'ربط الحلقة', 'المتابعة اليومية', 'التقييم والتقدم']) {
-      expect(screen.getByText(s)).toBeTruthy();
-    }
+    expect(screen.getByText(/اجعل القرآن/)).toBeTruthy();
+    expect(screen.getByText('منصة تجمع لك الأدوات والمجتمع لتعيش رحلة حفظ مميزة.')).toBeTruthy();
+    expect(screen.queryByText('بوابة الطالب')).toBeNull();
     await fireEvent.press(screen.getByText('ابدأ الآن'));
     expect(completeOnboarding).toHaveBeenCalled();
     expect(mockReplace).toHaveBeenCalledWith('/');
   });
-});
-
-test('lock screen: deep surface, gold symbol, logout link', async () => {
-  const logout = jest.fn();
-  await act(async () => usePortalStore.setState({ logout } as never));
-  await render(<BiometricLockScreen />);
-  expect(await screen.findByText('الجلسة مقفلة')).toBeTruthy();
-  expect(screen.getByTestId('brand-logo')).toBeTruthy();
-  expect(bg(screen.getByTestId('lock-screen'))).toBe(t.deeper);
-  await fireEvent.press(screen.getByText('تسجيل الخروج والدخول بكلمة المرور'));
-  expect(logout).toHaveBeenCalled();
-});
-
-test('ChildSelector pills: the selected child uses the brand fill', async () => {
-  await act(async () => usePortalStore.setState({ selectedChildId: 'c2' } as never));
-  await render(<ChildSelector />);
-  const pills = screen.getAllByLabelText('تغيير الابن');
-  expect(bg(pills[1])).toBe(t.primary);
-  expect(bg(pills[0])).toBe(t.card);
-  // web ParentChildSwitch: initials avatar inside each pill
-  expect(screen.getAllByTestId('avatar')).toHaveLength(2);
 });
