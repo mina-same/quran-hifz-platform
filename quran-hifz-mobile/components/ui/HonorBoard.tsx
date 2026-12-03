@@ -1,12 +1,18 @@
 import { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { IconCrown, IconMedal, IconMedal2 } from '@tabler/icons-react-native';
 import Text from '@/components/ui/Text';
+import Avatar from '@/components/ui/Avatar';
+import ArchCard from '@/components/brand/ArchCard';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
+import { toAr } from '@/lib/format';
 
 export interface HonorRow {
   id: string;
   name: string;
   value: number | string;
+  subtitle?: string;
 }
 
 interface Props {
@@ -14,45 +20,59 @@ interface Props {
   top3: HonorRow[];
 }
 
-const MEDAL = ['🥇', '🥈', '🥉'];
-const PODIUM_HEIGHT = [64, 44, 32]; // rank1, rank2, rank3
+const STEP_H = [112, 80, 56]; // rank1, rank2, rank3
+const ICONS = [IconCrown, IconMedal, IconMedal2];
 
-/** Podium-style top-3 showcase. Displayed as [rank2, rank1, rank3] so with RTL row layout
- * rank 1 lands center, rank 2 on the visual right, rank 3 on the visual left. */
+/**
+ * Web NdHonorBoard: podium steps are mihrab arches. Displayed as
+ * [rank2, rank1, rank3] so with RTL row layout rank 1 lands centre; the rank
+ * comes from the ORIGINAL sorted index, never the display index.
+ */
 export default function HonorBoard({ top3 }: Props) {
   const theme = useAppTheme();
+  const dark = theme.mode === 'dark';
 
   const styles = useMemo(() => StyleSheet.create({
-    row: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 10 },
+    row: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, paddingTop: 8 },
     col: { flex: 1, alignItems: 'center', gap: 4 },
-    medal: { fontSize: 20 },
-    name: { fontSize: 12, fontFamily: theme.fontCairoBold, color: theme.text, maxWidth: 90 },
-    value: { fontSize: 11, fontFamily: theme.fontCairo, color: theme.textMuted },
-    bar: { width: '100%', borderRadius: theme.radiusSm, marginTop: 4 },
+    name: { fontSize: 13, fontFamily: theme.fontExtraBold, color: theme.text, textAlign: 'center', marginTop: 6 },
+    sub: { fontSize: 11, fontFamily: theme.fontRegular, color: theme.textMuted, textAlign: 'center' },
+    value: { fontSize: 13, fontFamily: theme.fontExtraBold, color: theme.goldInk, fontVariant: ['tabular-nums'] },
+    step: { width: '100%', marginTop: 8, borderBottomLeftRadius: 6, borderBottomRightRadius: 6 },
+    stepFill: { flex: 1, alignItems: 'center', paddingTop: 14 },
+    stepNum: { fontSize: 22, fontFamily: theme.fontExtraBold },
   }), [theme]);
 
-  // Silver reads as a light grey in light mode and a dimmer slate in dark mode.
-  const podiumColor = (rank: number) => {
-    if (rank === 0) return theme.gold;
-    if (rank === 1) return theme.mode === 'dark' ? '#64748B' : '#CBD5E1';
-    return theme.brown;
-  };
-
   if (top3.length === 0) return null;
-
-  // original index (0,1,2) drives medal/height regardless of display order below.
   const display = top3.length === 3 ? [top3[1], top3[0], top3[2]] : top3;
+
+  const stepColors = (rank: number): { colors: [string, string]; ink: string } =>
+    rank === 0
+      ? dark
+        ? { colors: [theme.goldScale[400], theme.goldScale[600]], ink: theme.burgundy[950] }
+        : { colors: [theme.burgundy[600], theme.burgundy[800]], ink: theme.goldScale[300] }
+      : dark
+        ? { colors: [theme.brandSoft, theme.surface2], ink: theme.goldScale[300] }
+        : { colors: [theme.goldScale[200], theme.goldScale[100]], ink: theme.goldScale[700] };
 
   return (
     <View style={styles.row}>
       {display.map((row) => {
         const rank = top3.indexOf(row);
+        const Icon = ICONS[rank] ?? IconMedal2;
+        const step = stepColors(rank);
         return (
           <View key={row.id} style={styles.col}>
-            <Text style={styles.medal}>{MEDAL[rank] ?? `#${rank + 1}`}</Text>
-            <Text style={styles.name} numberOfLines={1}>{row.name}</Text>
-            <Text style={styles.value}>{row.value}</Text>
-            <View style={[styles.bar, { height: PODIUM_HEIGHT[rank] ?? 32, backgroundColor: podiumColor(rank) }]} />
+            <Icon size={rank === 0 ? 28 : 22} color={theme.goldScale[500]} />
+            <Avatar name={row.name} size={rank === 0 ? 60 : 46} />
+            <Text testID="podium-name" style={styles.name} numberOfLines={2}>{row.name}</Text>
+            {row.subtitle ? <Text style={styles.sub} numberOfLines={1}>{row.subtitle}</Text> : null}
+            <Text style={styles.value}>{typeof row.value === 'number' ? toAr(row.value) : row.value}</Text>
+            <ArchCard archHeight={40} style={[styles.step, { height: STEP_H[rank] ?? 56 }]}>
+              <LinearGradient colors={step.colors} style={styles.stepFill}>
+                <Text style={[styles.stepNum, { color: step.ink }]}>{toAr(rank + 1)}</Text>
+              </LinearGradient>
+            </ArchCard>
           </View>
         );
       })}

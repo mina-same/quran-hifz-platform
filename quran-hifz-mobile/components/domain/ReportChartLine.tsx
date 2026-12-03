@@ -68,7 +68,7 @@ export default function ReportChartLine({ data, color, height = 200, yMax = 10, 
               </Defs>
             )}
             {ticks.map((t) => (
-              <Line key={`g${t}`} x1={PAD_LEFT} x2={PAD_LEFT + plotW} y1={yOf(t)} y2={yOf(t)} stroke={theme.border} strokeWidth={1} />
+              <Line key={`g${t}`} x1={PAD_LEFT} x2={PAD_LEFT + plotW} y1={yOf(t)} y2={yOf(t)} stroke={theme.grid} strokeWidth={1} />
             ))}
             {ticks.map((t) => (
               <SvgText key={`y${t}`} x={PAD_LEFT - 6} y={yOf(t) + 4} fontSize={10} fill={theme.textMuted} textAnchor="end">

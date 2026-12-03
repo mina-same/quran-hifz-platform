@@ -50,7 +50,7 @@ export default function Donut({ data, size = 140, strokeWidth = 16, centerLabel,
                 cx={size / 2}
                 cy={size / 2}
                 r={radius}
-                stroke={theme.border}
+                stroke={theme.surface2}
                 strokeWidth={strokeWidth}
                 fill="none"
               />
