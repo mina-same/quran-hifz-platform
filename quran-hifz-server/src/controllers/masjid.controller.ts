@@ -8,7 +8,7 @@ import { supervisorGenderOf } from '../lib/supervisorScope';
 const masjidSchema = z.object({
   name:     z.string().min(2, 'اسم المسجد مطلوب'),
   location: z.string().min(2, 'الموقع مطلوب'),
-  gender:   z.enum(['male', 'female'], { errorMap: () => ({ message: 'يجب تحديد جنس المسجد' }) }),
+  gender:   z.enum(['male', 'female'], { error: 'يجب تحديد جنس المسجد' }),
 });
 
 export async function getMasajid(req: Request, res: Response, next: NextFunction): Promise<void> {

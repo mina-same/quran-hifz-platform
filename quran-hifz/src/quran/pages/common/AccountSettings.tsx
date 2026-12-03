@@ -93,7 +93,7 @@ export function AccountSettings() {
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
       {/* ── Profile header ── */}
       <section className="flex flex-wrap items-center gap-5 overflow-hidden rounded-3xl bg-deep bg-[radial-gradient(100%_140%_at_100%_0%,rgb(201_177_131/0.2),transparent_60%)] px-5 py-6 text-gold-50 sm:px-7 dark:border dark:border-gold-400/20">
-        <span className="grid h-20 w-16 shrink-0 place-items-center rounded-t-full rounded-b-2xl border border-gold-300/40 bg-white/10 text-3xl font-extrabold text-gold-200">
+        <span className="grid size-16 shrink-0 place-items-center rounded-full border border-gold-300/40 bg-white/10 text-3xl font-extrabold text-gold-200">
           {isLoading ? <Ti name="ti-user" /> : (me?.name.trim().charAt(0) || <Ti name="ti-user" />)}
         </span>
         <div className="min-w-0 flex-1">

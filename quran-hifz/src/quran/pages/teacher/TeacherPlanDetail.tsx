@@ -102,8 +102,8 @@ export function TeacherPlanDetail() {
         <div className="bg-deep bg-[radial-gradient(100%_140%_at_100%_0%,rgb(201_177_131/0.2),transparent_60%)] px-5 py-6 text-gold-50 sm:px-7 dark:border-b dark:border-gold-400/20">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex min-w-0 items-center gap-4">
-              <span className="grid h-16 w-14 shrink-0 place-items-center rounded-t-full rounded-b-xl border border-gold-300/40 bg-white/10 text-gold-200">
-                <Ti name={typeCfg.icon} className="mt-1.5 text-2xl" />
+              <span className="grid size-14 shrink-0 place-items-center rounded-2xl border border-gold-300/40 bg-white/10 text-gold-200">
+                <Ti name={typeCfg.icon} className="text-2xl" />
               </span>
               <div className="min-w-0">
                 <h2 className="break-words text-xl font-extrabold text-gold-50 sm:text-2xl">{plan.name}</h2>

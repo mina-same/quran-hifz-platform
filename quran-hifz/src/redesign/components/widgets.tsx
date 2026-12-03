@@ -232,3 +232,131 @@ export function NdBreadcrumb({ items }: { items: { label: string; href?: string 
     </Breadcrumb>
   );
 }
+
+/* ── Halqa card — one look for every "pick / open a halqa" grid ──
+ * (teacher «مساراتي», «الحضور والتقييم», group homework). */
+
+/** «الإتقان ب - دار خديجة» + masjid «دار خديجة» → name «الإتقان ب», place «دار خديجة». */
+export function splitHalqaTitle(title: string, place?: string): { name: string; place?: string } {
+  if (!place) return { name: title };
+  const i = title.lastIndexOf(" - ");
+  if (i > 0 && title.slice(i + 3).trim() === place.trim()) return { name: title.slice(0, i).trim(), place };
+  return { name: title, place };
+}
+
+/** Arabic counted noun: ١ طالب واحد، ٢ طالبان، ٣–١٠ طلاب، ١١+ طالباً. */
+function studentsWord(n: number): string {
+  if (n === 1) return "طالب واحد";
+  if (n === 2) return "طالبان";
+  if (n >= 3 && n <= 10) return `${toAr(n)} طلاب`;
+  return `${toAr(n)} طالباً`;
+}
+
+export type NdHalqaFact = { icon: string; label: string; value: ReactNode };
+
+export function NdHalqaCard({
+  title,
+  place,
+  badges,
+  facts = [],
+  students,
+  maxStudents,
+  children,
+  actionLabel,
+  actionIcon = "ti-arrow-left",
+  onOpen,
+}: {
+  title: string;
+  /** Masjid / دار name (or «أونلاين»); dropped from the title when it repeats it. */
+  place?: string;
+  badges?: ReactNode;
+  facts?: NdHalqaFact[];
+  students?: number;
+  /** With a max the students line becomes a capacity bar. */
+  maxStudents?: number;
+  /** Extra block under the facts (e.g. today's portion). */
+  children?: ReactNode;
+  /** Shows a full-width primary button; without it the whole card is the target. */
+  actionLabel?: string;
+  actionIcon?: string;
+  onOpen: () => void;
+}) {
+  const { name, place: where } = splitHalqaTitle(title, place);
+  const fill = maxStudents ? Math.min(100, Math.round(((students ?? 0) / maxStudents) * 100)) : 0;
+  return (
+    <article
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onOpen();
+        }
+      }}
+      className="group flex min-w-0 cursor-pointer flex-col rounded-2xl border border-border bg-card p-5 transition-[border-color,box-shadow] duration-200 ease-brand hover:border-gold-400 hover:shadow-[0_10px_28px_-16px_rgb(90_30_45/0.35)] focus-visible:border-gold-400 focus-visible:outline-none"
+    >
+      <header className="flex items-start gap-3.5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
+          <Ti name="ti-building-mosque" className="text-lg" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-base leading-6 font-extrabold break-words text-foreground">{name}</h3>
+          {where && (
+            <p className="mt-0.5 flex items-center gap-1 text-[13px] text-muted-foreground">
+              <Ti name="ti-map-pin" className="shrink-0 text-gold-ink" />
+              <span className="min-w-0 break-words">{where}</span>
+            </p>
+          )}
+          {badges && <div className="mt-2 flex flex-wrap gap-1.5">{badges}</div>}
+        </div>
+        {!actionLabel && (
+          <Ti name="ti-chevron-left" className="mt-1 shrink-0 text-lg text-muted-foreground transition-colors group-hover:text-gold-ink" />
+        )}
+      </header>
+
+      {facts.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {facts.map((f) => (
+            <span key={f.label} className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5 text-xs">
+              <Ti name={f.icon} className="shrink-0 text-gold-ink" />
+              <span className="text-muted-foreground">{f.label}</span>
+              <b className="min-w-0 font-bold text-foreground">{f.value}</b>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {students !== undefined && (
+        <div className="mt-4">
+          <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-1 text-muted-foreground">
+              <Ti name="ti-users" /> الطلاب
+            </span>
+            <b className="text-foreground tabular-nums">
+              {maxStudents ? `${toAr(students)} / ${toAr(maxStudents)}` : studentsWord(students)}
+            </b>
+          </div>
+          {maxStudents ? <NdProgress pct={fill} variant={fill >= 90 ? "danger" : "brand"} /> : null}
+        </div>
+      )}
+
+      {children && <div className="mt-4">{children}</div>}
+
+      {actionLabel && (
+        <div className="mt-auto pt-5">
+          <NdButton
+            icon={actionIcon}
+            className="w-full"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen();
+            }}
+          >
+            {actionLabel}
+          </NdButton>
+        </div>
+      )}
+    </article>
+  );
+}

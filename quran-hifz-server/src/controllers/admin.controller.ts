@@ -23,7 +23,7 @@ const createSupervisorSchema = z.object({
   name:     z.string().min(2, 'الاسم مطلوب'),
   email:    z.string().email('البريد الإلكتروني غير صحيح'),
   password: z.string().min(6, 'كلمة المرور 6 أحرف على الأقل'),
-  gender:   z.enum(['male', 'female'], { errorMap: () => ({ message: 'يجب تحديد الفئة (بنين/بنات)' }) }),
+  gender:   z.enum(['male', 'female'], { error: 'يجب تحديد الفئة (بنين/بنات)' }),
 });
 
 export async function getParents(req: Request, res: Response, next: NextFunction): Promise<void> {

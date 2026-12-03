@@ -13,7 +13,7 @@ const studentSchema = z.object({
    *  string is normalised to undefined so a blank field reads as missing. */
   nationalId:       z.preprocess(
     (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
-    z.string({ required_error: 'رقم الهوية مطلوب' }).regex(NATIONAL_ID_RE, 'رقم الهوية يجب أن يكون ١٠ أرقام ويبدأ بـ ١ أو ٢'),
+    z.string({ error: (iss) => (iss.input === undefined ? 'رقم الهوية مطلوب' : undefined) }).regex(NATIONAL_ID_RE, 'رقم الهوية يجب أن يكون ١٠ أرقام ويبدأ بـ ١ أو ٢'),
   ),
   path:             z.enum(['حفظ كامل', 'عشرون جزءاً', 'عشرة أجزاء', 'خمسة أجزاء']),
   track:            z.string().min(1, 'المسار مطلوب'),

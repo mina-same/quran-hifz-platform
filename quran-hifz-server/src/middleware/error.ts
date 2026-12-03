@@ -18,7 +18,7 @@ export function errorHandler(
     res.status(400).json({
       success: false,
       message: 'بيانات غير صالحة',
-      errors: err.errors.map((e) => ({ path: e.path.join('.'), message: e.message })),
+      errors: err.issues.map((e) => ({ path: e.path.join('.'), message: e.message })),
     });
     return;
   }

@@ -79,6 +79,16 @@ export const quranPlanSchema = z.object({
 type SegmentBody = z.infer<typeof planSegmentSchema>;
 
 /** Open plans carry no range and no ختمة; fixed plans need both points. */
+/** Update body: every field optional and no defaults filled in. zod 4 applies
+ * `.default()` even under `.partial()`, which would reset pointsEnabled and
+ * pointRules on any edit that leaves them out. */
+export const quranPlanUpdateSchema = quranPlanSchema
+  .extend({
+    pointsEnabled: z.boolean().optional(),
+    pointRules:    z.array(pointRuleSchema).optional(),
+  })
+  .partial();
+
 export function checkSegmentRanges(segments: SegmentBody[], openWard: boolean): string | null {
   for (const seg of segments) {
     if (openWard) {

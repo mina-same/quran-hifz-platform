@@ -1,5 +1,5 @@
 import type { Track } from "../../api/tracks";
-import { NdEmpty } from "@/redesign/components";
+import { NdEmpty, NdHalqaCard } from "@/redesign/components";
 
 /** Unified shape for "teaching context" — always a Track now that Halqa is
  * gone and every track has direct students via `Student.track`. */
@@ -51,58 +51,19 @@ export function ContextPicker({
 
   return (
     <>
-      {heading && (
-        <p style={{ margin: "0 0 14px", fontSize: 13, color: "var(--text2)" }}>{heading}</p>
-      )}
-      <div className="grid grid-cols-1 gap-[18px] md:grid-cols-2">
+      {heading && <p className="mb-3.5 text-[13px] text-muted-foreground">{heading}</p>}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {contexts.map((ctx) => (
-          <div
+          <NdHalqaCard
             key={ctx.id}
-            className="card min-w-0"
-            style={{
-              cursor: "pointer",
-              border: "2px solid transparent",
-              transition: "border .15s",
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.borderColor = "var(--green)")}
-            onMouseLeave={(e) => (e.currentTarget.style.borderColor = "transparent")}
-            onClick={() => onSelect(ctx)}
-          >
-            <div className="card-header">
-              <div className="card-title">
-                <i className="ti ti-calendar-event" /> <span className="min-w-0 truncate">{ctx.title}</span>
-              </div>
-            </div>
-            {ctx.subtitle && (
-              <div className="halqa-row">
-                <span className="lbl">المسجد</span>
-                <span className="val">{ctx.subtitle}</span>
-              </div>
-            )}
-            {ctx.scheduleLabel && (
-              <div className="halqa-row">
-                <span className="lbl">المواعيد</span>
-                <span className="val" style={{ fontSize: 11 }}>
-                  {ctx.scheduleLabel}
-                </span>
-              </div>
-            )}
-            <div className="halqa-row">
-              <span className="lbl">الطلاب</span>
-              <span className="val">{ctx.studentCount ?? "—"} طالب</span>
-            </div>
-            <button
-              className="topbar-btn btn-primary"
-              style={{ width: "100%", justifyContent: "center", marginTop: 12 }}
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect(ctx);
-              }}
-            >
-              <i className={`ti ${actionIcon ?? "ti-calendar-event"}`} />
-              {actionLabel ?? "اختيار المسار"}
-            </button>
-          </div>
+            title={ctx.title}
+            place={ctx.subtitle}
+            facts={ctx.scheduleLabel ? [{ icon: "ti-clock", label: "المواعيد", value: ctx.scheduleLabel }] : []}
+            students={ctx.studentCount}
+            actionLabel={actionLabel ?? "اختيار المسار"}
+            actionIcon={actionIcon ?? "ti-calendar-event"}
+            onOpen={() => onSelect(ctx)}
+          />
         ))}
       </div>
     </>

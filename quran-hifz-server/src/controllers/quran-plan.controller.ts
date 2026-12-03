@@ -8,7 +8,7 @@ import {
 } from '../lib/quranRange';
 import { OpenWardEntry } from '../models/OpenWardEntry.model';
 import { deletedTrackIds } from '../lib/deletedTracks';
-import { SURAH_BY_NUMBER, quranPlanSchema, checkSegmentRanges, quranPlanCreateSchema } from '../services/quranPlan/planSchemas';
+import { SURAH_BY_NUMBER, quranPlanUpdateSchema, checkSegmentRanges, quranPlanCreateSchema } from '../services/quranPlan/planSchemas';
 import { normalizePlanSegments, withPlanComputed } from '../services/quranPlan/planView';
 
 export async function getPlans(req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -77,7 +77,7 @@ export async function createPlan(req: Request, res: Response, next: NextFunction
 
 export async function updatePlan(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const data = quranPlanSchema.partial().parse(req.body);
+    const data = quranPlanUpdateSchema.parse(req.body);
 
     // `.partial()` skips the create-only superRefine, so an update that flips
     // targetType (or clears track/students) could otherwise leave the plan
