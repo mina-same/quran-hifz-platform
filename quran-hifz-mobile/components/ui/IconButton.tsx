@@ -40,10 +40,10 @@ function createS(theme: AppTheme) {
     btn: {
       minWidth: 40, height: 32,
       alignItems: 'center', justifyContent: 'center',
-      borderWidth: 1, borderColor: theme.border, borderRadius: 8,
+      borderWidth: 1, borderColor: theme.input, borderRadius: 10,
       paddingHorizontal: 8,
     },
-    danger: { borderColor: theme.tone.red.border },
+    danger: { borderColor: theme.tone.red.border, backgroundColor: theme.dangerSoft },
     disabled: { opacity: 0.5 },
   });
 }

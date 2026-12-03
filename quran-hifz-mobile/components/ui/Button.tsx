@@ -4,7 +4,8 @@ import Text from '@/components/ui/Text';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { tap, medium } from '@/lib/haptics';
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'outline';
+/** Web NdButton variants; `secondary` is the old name for `outline`. */
+type Variant = 'primary' | 'gold' | 'outline' | 'ghost' | 'danger' | 'secondary';
 type Size = 'sm' | 'default' | 'lg';
 
 interface Props {
@@ -26,26 +27,26 @@ interface Props {
 }
 
 /**
- * Built per-theme rather than at module scope. The old frozen map baked the light
- * palette in: `outline` sat on a hard `theme.white`, and `secondary`'s dark-brown
- * label on a pale gold fill — both unreadable once the page went dark.
+ * Built per-theme rather than at module scope (a frozen map bakes the light
+ * palette in). Values follow the web's NdButton (src/redesign/components/primitives.tsx).
  */
 function buildVariants(theme: ReturnType<typeof useAppTheme>): Record<Variant, { bg: string; text: string; border?: string; elevated?: boolean }> {
-  const dark = theme.mode === 'dark';
+  const outline = { bg: 'transparent', text: theme.brand, border: theme.input };
   return {
-    primary:   { bg: theme.greenAccent, text: theme.white, elevated: true },
-    secondary: { bg: theme.tone.gold.bg, text: theme.tone.gold.text, border: dark ? theme.tone.gold.border : 'rgba(201,149,42,0.3)' },
-    danger:    { bg: theme.red,          text: theme.white, elevated: true },
-    ghost:     { bg: 'transparent',      text: theme.greenAccent, border: theme.border },
-    outline:   { bg: theme.card,         text: theme.greenAccent, border: theme.border },
+    primary:   { bg: theme.primary,              text: theme.primaryFg, elevated: true },
+    gold:      { bg: theme.goldScale[400],       text: theme.burgundy[950] },
+    outline,
+    secondary: outline,
+    ghost:     { bg: 'transparent',              text: theme.mutedFg },
+    danger:    { bg: theme.dangerSoft,           text: theme.danger },
   };
 }
 
 // shadcn-style sizing: fixed control heights so labels always sit centred.
 const SIZES: Record<Size, { height: number; paddingHorizontal: number; fontSize: number; radius: number; gap: number }> = {
-  sm:      { height: 36, paddingHorizontal: 14, fontSize: 13, radius: 10, gap: 6 },
-  default: { height: 44, paddingHorizontal: 18, fontSize: 14, radius: 10, gap: 8 },
-  lg:      { height: 56, paddingHorizontal: 20, fontSize: 16, radius: 14, gap: 8 },
+  sm:      { height: 36, paddingHorizontal: 14, fontSize: 13, radius: 12, gap: 6 },
+  default: { height: 44, paddingHorizontal: 18, fontSize: 14, radius: 12, gap: 8 },
+  lg:      { height: 52, paddingHorizontal: 22, fontSize: 15, radius: 14, gap: 8 },
 };
 
 export default function Button({
@@ -73,6 +74,7 @@ export default function Button({
     },
     pressed: {
       opacity: 0.85,
+      transform: [{ scale: 0.98 }],
     },
     disabled: {
       opacity: 0.5,
@@ -102,6 +104,7 @@ export default function Button({
       style={fullWidth ? styles.fullWidth : styles.selfStart}
     >
       <View
+        testID="button-box"
         style={[
           styles.box,
           {

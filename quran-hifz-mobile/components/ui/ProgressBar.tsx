@@ -13,7 +13,7 @@ interface Props {
 
 export default function ProgressBar({ value, max = 100, label, color, showPercent = true }: Props) {
   const theme = useAppTheme();
-  const fill = color ?? theme.greenAccent;
+  const fill = color ?? theme.brand;
   const pct = Math.min(100, Math.round((value / max) * 100));
 
   const styles = useMemo(() => StyleSheet.create({
@@ -31,17 +31,18 @@ export default function ProgressBar({ value, max = 100, label, color, showPercen
     pct: {
       fontSize: 12,
       color: theme.text,
-      fontFamily: theme.fontCairoBold,
+      fontFamily: theme.fontBold,
+      fontVariant: ['tabular-nums'],
     },
     track: {
       height: 8,
-      backgroundColor: theme.mode === 'dark' ? theme.cardAlt : theme.border,
-      borderRadius: 4,
+      backgroundColor: theme.surface2,
+      borderRadius: theme.radiusFull,
       overflow: 'hidden',
     },
     fill: {
       height: '100%',
-      borderRadius: 4,
+      borderRadius: theme.radiusFull,
     },
   }), [theme]);
 
@@ -53,8 +54,8 @@ export default function ProgressBar({ value, max = 100, label, color, showPercen
           {showPercent && <Text style={styles.pct}>{pct}%</Text>}
         </View>
       )}
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${pct}%`, backgroundColor: fill }]} />
+      <View testID="progress-track" style={styles.track}>
+        <View testID="progress-fill" style={[styles.fill, { width: `${pct}%`, backgroundColor: fill }]} />
       </View>
     </View>
   );

@@ -1,21 +1,14 @@
 import { View, StyleSheet } from 'react-native';
-import StatBox from './StatBox';
-
-interface Stat {
-  label: string;
-  value: string | number;
-  sub?: string;
-  color?: string;
-  icon?: React.ReactNode;
-}
+import StatBox, { type StatBoxProps } from './StatBox';
 
 interface Props {
-  stats: Stat[];
+  stats: StatBoxProps[];
 }
 
+/** Web NdStatsRow on a phone: a 2-column grid (a lone last stat spans the row). */
 export default function StatsRow({ stats }: Props) {
   return (
-    <View style={styles.row}>
+    <View style={styles.grid}>
       {stats.map((s, i) => (
         <StatBox key={i} {...s} />
       ))}
@@ -24,8 +17,9 @@ export default function StatsRow({ stats }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: {
+  grid: {
     flexDirection: 'row',
-    gap: 10,
+    flexWrap: 'wrap',
+    gap: 12,
   },
 });

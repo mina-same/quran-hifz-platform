@@ -25,7 +25,7 @@ export default function Skeleton({ width = '100%', height = 14, radius, style }:
   }, [opacity]);
 
   const styles = useMemo(() => StyleSheet.create({
-    base: { backgroundColor: theme.border },
+    base: { backgroundColor: theme.surface2 },
   }), [theme]);
 
   return (

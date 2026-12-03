@@ -3,7 +3,22 @@ import { View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import Text from '@/components/ui/Text';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 
-export type BadgeVariant = 'green' | 'gold' | 'red' | 'blue' | 'gray';
+/** Old tone names + the web NdBadge tones. */
+export type BadgeVariant =
+  | 'green' | 'gold' | 'red' | 'blue' | 'gray' | 'brown'
+  | 'brand' | 'success' | 'warning' | 'danger' | 'info';
+
+function toneOf(theme: ReturnType<typeof useAppTheme>, v: BadgeVariant): { bg: string; text: string } {
+  switch (v) {
+    case 'brand':   return { bg: theme.brandSoft, text: theme.brand };
+    case 'warning': return { bg: theme.warningSoft, text: theme.warning };
+    case 'success': return theme.tone.green;
+    case 'danger':  return theme.tone.red;
+    case 'info':    return theme.tone.blue;
+    case 'brown':   return theme.tone.gold;
+    default:        return theme.tone[v];
+  }
+}
 
 interface Props {
   label: string;
@@ -18,23 +33,23 @@ interface Props {
 
 export default function Badge({ label, variant = 'gray', numberOfLines = 1, style }: Props) {
   const theme = useAppTheme();
-  // theme.tone carries a bg/border/text triple per variant in BOTH modes, so the
-  // badge no longer hard-codes light pastels that stayed bright in dark mode.
-  const v = theme.tone[variant];
+  // Soft background + ink text per tone, in BOTH modes (web NdBadge).
+  const v = toneOf(theme, variant);
 
   const styles = useMemo(() => StyleSheet.create({
     badge: {
       borderRadius: theme.radiusFull,
       paddingHorizontal: 10,
-      paddingVertical: 3,
+      paddingVertical: 2,
       alignSelf: 'flex-start',
       // Shrink before overflowing: only bites when the row runs out of width.
       flexShrink: 1,
       maxWidth: '100%',
     },
     text: {
-      fontSize: 11,
-      fontFamily: theme.fontCairoBold,
+      fontSize: 12,
+      lineHeight: 20,
+      fontFamily: theme.fontBold,
     },
   }), [theme]);
 

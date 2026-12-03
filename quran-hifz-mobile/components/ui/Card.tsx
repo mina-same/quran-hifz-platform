@@ -13,13 +13,11 @@ export default function Card({ children, noPadding, style, ...rest }: Props) {
   const styles = useMemo(() => StyleSheet.create({
     card: {
       backgroundColor: theme.card,
-      borderRadius: theme.radius,
-      padding: 16,
-      // A drop shadow reads as nothing on a near-black background, so dark mode
-      // separates the card from the page with a hairline border instead.
-      ...(theme.mode === 'dark'
-        ? { borderWidth: StyleSheet.hairlineWidth, borderColor: theme.border }
-        : theme.shadow.md),
+      // Flat, as the web's NdCard: 1px border, no shadow, rounded-2xl.
+      borderRadius: theme.radiusLg,
+      borderWidth: 1,
+      borderColor: theme.border,
+      padding: 18,
     },
     noPadding: {
       padding: 0,

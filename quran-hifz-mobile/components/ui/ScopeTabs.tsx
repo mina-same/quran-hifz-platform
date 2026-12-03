@@ -31,7 +31,7 @@ export default function ScopeTabs({ options, value, onChange }: Props) {
   const segmented = options.length <= SEGMENTED_MAX;
 
   function iconFor(opt: ScopeOption, active: boolean) {
-    const color = active ? theme.white : theme.textMuted;
+    const color = active ? theme.primaryFg : theme.textMuted;
     if (opt.kind === 'track') return <IconRoute size={14} color={color} />;
     if (opt.kind === 'all') return <IconUsers size={14} color={color} />;
     return null;
@@ -91,19 +91,20 @@ export default function ScopeTabs({ options, value, onChange }: Props) {
 
 function createS(theme: AppTheme) {
   return StyleSheet.create({
-    // ── segmented (≤3 options) ──
+    // ── segmented (≤3 options) — same look as Segmented / web NdSegmented ──
     segmentWrap: {
       flexDirection: 'row',
-      // The track has to sit DARKER than the raised active pill in both modes:
-      // in dark mode `border` is the near-black recess and `cardAlt` the pill.
-      backgroundColor: theme.mode === 'dark' ? theme.bg : theme.border,
-      borderRadius: theme.radiusFull,
-      padding: 3,
+      gap: 4,
+      backgroundColor: theme.surface2,
+      borderWidth: 1,
+      borderColor: theme.border,
+      borderRadius: theme.radiusSm,
+      padding: 4,
     },
-    segment: { flex: 1, paddingVertical: 8, borderRadius: theme.radiusFull, alignItems: 'center' },
-    segmentActive: { backgroundColor: theme.mode === 'dark' ? theme.cardAlt : theme.card },
-    segmentLabel: { fontSize: 12, fontFamily: theme.fontCairo, color: theme.textMuted },
-    segmentLabelActive: { fontFamily: theme.fontCairoBold, color: theme.greenAccent },
+    segment: { flex: 1, minHeight: 36, justifyContent: 'center', borderRadius: 8, alignItems: 'center', paddingHorizontal: 8 },
+    segmentActive: { backgroundColor: theme.card, ...theme.shadow.sm },
+    segmentLabel: { fontSize: 13, fontFamily: theme.fontBold, color: theme.textMuted },
+    segmentLabelActive: { color: theme.brand },
 
     // ── scrolling chips (>3 options) ──
     chipRow: { flexDirection: 'row', gap: 8, paddingVertical: 2, paddingHorizontal: 1 },
@@ -117,11 +118,11 @@ function createS(theme: AppTheme) {
       paddingHorizontal: 14,
       borderRadius: theme.radiusFull,
       borderWidth: 1,
-      borderColor: theme.border,
+      borderColor: theme.input,
       backgroundColor: theme.card,
     },
-    chipActive: { backgroundColor: theme.greenAccent, borderColor: theme.greenAccent },
-    chipLabel: { fontSize: 13, fontFamily: theme.fontCairo, color: theme.textMuted, flexShrink: 1 },
-    chipLabelActive: { fontFamily: theme.fontCairoBold, color: theme.white },
+    chipActive: { backgroundColor: theme.primary, borderColor: theme.primary },
+    chipLabel: { fontSize: 13, fontFamily: theme.fontBold, color: theme.textMuted, flexShrink: 1 },
+    chipLabelActive: { color: theme.primaryFg },
   });
 }
