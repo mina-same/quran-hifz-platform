@@ -63,9 +63,17 @@ const base = {
     lg: { shadowColor: '#2e1419', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.12, shadowRadius: 16, elevation: 6 },
   },
 
-  // Font families
-  fontCairo:      'Cairo_400Regular',
-  fontCairoBold:  'Cairo_700Bold',
+  // Font families — Almarai, as on the web (Android ignores fontWeight with
+  // custom fonts, so weight is chosen by family; <Text weight> does it).
+  fontLight:      'Almarai_300Light',
+  fontRegular:    'Almarai_400Regular',
+  fontBold:       'Almarai_700Bold',
+  fontExtraBold:  'Almarai_800ExtraBold',
+  fontQuran:      'Amiri_400Regular',
+  fontQuranBold:  'Amiri_700Bold',
+  /** Legacy names → Almarai (removed in the final sweep). */
+  fontCairo:      'Almarai_400Regular',
+  fontCairoBold:  'Almarai_700Bold',
   fontAmiri:      'Amiri_400Regular',
   fontAmiriBold:  'Amiri_700Bold',
 } as const;

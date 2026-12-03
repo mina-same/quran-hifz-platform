@@ -10,10 +10,11 @@ import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import {
-  Cairo_400Regular,
-  Cairo_600SemiBold,
-  Cairo_700Bold,
-} from '@expo-google-fonts/cairo';
+  Almarai_300Light,
+  Almarai_400Regular,
+  Almarai_700Bold,
+  Almarai_800ExtraBold,
+} from '@expo-google-fonts/almarai';
 import {
   Amiri_400Regular,
   Amiri_700Bold,
@@ -47,9 +48,10 @@ const queryClient = new QueryClient({
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    Cairo_400Regular,
-    Cairo_600SemiBold,
-    Cairo_700Bold,
+    Almarai_300Light,
+    Almarai_400Regular,
+    Almarai_700Bold,
+    Almarai_800ExtraBold,
     Amiri_400Regular,
     Amiri_700Bold,
   });

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo-google-fonts/almarai": "^0.4.1",
     "@expo-google-fonts/amiri": "^0.4.1",
     "@expo-google-fonts/cairo": "^0.4.2",
     "@gorhom/bottom-sheet": "^5.2.14",
@@ -48,6 +49,7 @@
   },
   "devDependencies": {
     "@react-native/jest-preset": "^0.85.3",
+    "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^29.5.14",
     "@types/react": "~19.2.2",
     "babel-preset-expo": "^56.0.15",
