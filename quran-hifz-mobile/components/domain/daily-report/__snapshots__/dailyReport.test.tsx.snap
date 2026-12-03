@@ -1,0 +1,82 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`text + html builders are unchanged 1`] = `
+"📖 التَّقْرِيرُ الْيَوْمِيُّ لِحَلْقَةِ حلقة النور في جامع العماير.
+
+التاريخ: 10/6/1448 اليوم: الجمعة
+الحضور: 8 من 10
+
+البيان
+
+⚠️ المتعثرون
+أحمد — الملك ١-٥ — تكرار
+
+❌ الغائبون
+خالد
+
+🙋 المعتذرون
+لا يوجد
+
+📝 ملاحظات: تأخر بعض الطلاب
+
+
+وفقنا الله وإياكم لخيري الدنيا والآخرة."
+`;
+
+exports[`text + html builders are unchanged 2`] = `
+"📖 التَّقْرِيرُ الْيَوْمِيُّ الْمُجَمَّعُ لِحَلَقَاتِ الْمُعَلِّمِ أ. سالم.
+
+التاريخ: 10/6/1448 اليوم: الجمعة
+عدد الحلقات: 2 — الحضور: 16 من 20
+لم تُرسل بعد: حلقة العصر
+
+⚠️ المتعثرون
+— حلقة حلقة النور:
+أحمد — الملك ١-٥ — تكرار
+— حلقة حلقة الفجر:
+أحمد — الملك ١-٥ — تكرار
+
+❌ الغائبون
+— حلقة حلقة النور:
+خالد
+— حلقة حلقة الفجر:
+خالد
+
+🙋 المعتذرون
+لا يوجد
+
+📝 ملاحظات:
+حلقة النور: تأخر بعض الطلاب
+حلقة الفجر: تأخر بعض الطلاب
+
+
+وفقنا الله وإياكم لخيري الدنيا والآخرة."
+`;
+
+exports[`text + html builders are unchanged 3`] = `
+"<div class="dr-sheet"><header class="dr-head">
+<div class="dr-title">📖 التَّقْرِيرُ الْيَوْمِيُّ لِحَلْقَةِ حلقة النور</div>
+<div class="dr-masjid">في جامع العماير</div>
+<div class="dr-date"><span>التاريخ: <b>١٠/٦/١٤٤٨ هـ</b></span><span>اليوم: <b>الجمعة</b></span><span class="dr-greg">٢٠ نوفمبر ٢٠٢٦</span></div>
+<div class="dr-stats"><span>الحضور <b>٨</b> من <b>١٠</b></span><span>المعلم: <b>أ. سالم</b></span></div>
+</header><div class="dr-label">البيان</div>
+<section class="dr-section warn"><h4>⚠️ المتعثرون <span class="dr-count">١</span></h4><ol><li><b>أحمد</b><span class="dr-area">الملك ١-٥</span><span class="dr-note">تكرار</span></li></ol></section><section class="dr-section absent"><h4>❌ الغائبون <span class="dr-count">١</span></h4><ol><li><b>خالد</b></li></ol></section><section class="dr-section excused"><h4>🙋 المعتذرون <span class="dr-count">٠</span></h4><p class="dr-empty">لا يوجد معتذرون</p></section>
+<p class="dr-notes">📝 تأخر بعض الطلاب</p>
+<p class="dr-closing">وفقنا الله وإياكم لخيري الدنيا والآخرة.</p></div>"
+`;
+
+exports[`text + html builders are unchanged 4`] = `
+"<div class="dr-sheet"><header class="dr-head">
+<div class="dr-title">📖 التَّقْرِيرُ الْيَوْمِيُّ الْمُجَمَّعُ لِحَلَقَاتِ الْمُعَلِّمِ</div>
+<div class="dr-masjid">أ. سالم</div>
+<div class="dr-date"><span>التاريخ: <b>١٠/٦/١٤٤٨ هـ</b></span><span>اليوم: <b>الجمعة</b></span><span class="dr-greg">٢٠ نوفمبر ٢٠٢٦</span></div>
+<div class="dr-stats"><span>عدد الحلقات <b>١</b></span><span>الحضور <b>٨</b> من <b>١٠</b></span></div>
+<div class="dr-tracks"><span>حلقة النور — جامع العماير · ٨/١٠</span></div>
+<div class="dr-pending">لم تُرسل بعد: حلقة العصر</div>
+</header><div class="dr-label">البيان</div>
+<section class="dr-section warn"><h4>⚠️ المتعثرون <span class="dr-count">١</span></h4><div class="dr-group"><div class="dr-group-title">حلقة حلقة النور <span class="dr-count">١</span></div><ol><li><b>أحمد</b><span class="dr-area">الملك ١-٥</span><span class="dr-note">تكرار</span></li></ol></div></section><section class="dr-section absent"><h4>❌ الغائبون <span class="dr-count">١</span></h4><div class="dr-group"><div class="dr-group-title">حلقة حلقة النور <span class="dr-count">١</span></div><ol><li><b>خالد</b></li></ol></div></section><section class="dr-section excused"><h4>🙋 المعتذرون <span class="dr-count">٠</span></h4><p class="dr-empty">لا يوجد معتذرون</p></section>
+<p class="dr-notes">📝 <b>حلقة النور:</b> تأخر بعض الطلاب</p>
+<p class="dr-closing">وفقنا الله وإياكم لخيري الدنيا والآخرة.</p></div>"
+`;
+
+exports[`text + html builders are unchanged 5`] = `"تقرير-حلقة النور-2026-11-20"`;
