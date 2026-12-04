@@ -20,6 +20,7 @@ import { usePortalStore } from '@/lib/store/portalStore';
 import { matchesGenderScope } from '@/lib/constants/genderScope';
 import { STATUS_ORDER, PAGE_SIZE } from '@/components/domain/admin-tracks/helpers';
 import { useTracksStyles } from '@/components/domain/admin-tracks/styles';
+import Fab from '@/components/ui/list/Fab';
 import TrackCard from '@/components/domain/admin-tracks/TrackCard';
 import TracksFilterCard, { useTrackFilters } from '@/components/domain/admin-tracks/TracksFilterCard';
 import DeleteTrackDialog from '@/components/domain/admin-tracks/DeleteTrackDialog';
@@ -110,7 +111,7 @@ export default function AdminTracks() {
   const pageTo = Math.min(curPage * PAGE_SIZE, ordered.length);
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={s.safe} edges={['top']}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
       <ScrollView
         ref={scrollRef}
@@ -119,11 +120,7 @@ export default function AdminTracks() {
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} colors={[theme.spinner]} tintColor={theme.spinner} />}
       >
-        {!readOnly && (
-          <Pressable style={s.addBtn} onPress={openAdd}>
-            <Text style={s.addBtnText}>+ مسار جديد</Text>
-          </Pressable>
-        )}
+        <Text style={s.pageTitle} accessibilityRole="header">المسارات</Text>
 
         {isLoading && <SkeletonRows count={4} />}
 
@@ -165,6 +162,7 @@ export default function AdminTracks() {
           </View>
         )}
       </ScrollView>
+      {!readOnly && <Fab label="مسار جديد" onPress={openAdd} />}
       </KeyboardAvoidingView>
 
       <DeleteTrackDialog tracks={tracks} deleteId={deleteId} onClose={() => setDeleteId(null)} />

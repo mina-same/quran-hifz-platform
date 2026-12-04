@@ -12,10 +12,9 @@ export function useTracksStyles() {
 
 function createS(theme: AppTheme) {
   return StyleSheet.create({
+    pageTitle: { fontSize: 24, lineHeight: 34, fontFamily: theme.fontExtraBold, color: theme.text },
     safe: { flex: 1, backgroundColor: theme.bg },
-    page: { padding: 16, gap: 14 },
-    addBtn: { backgroundColor: theme.greenAccent, borderRadius: 8, padding: 12, alignItems: 'center' },
-    addBtnText: { color: theme.white, fontFamily: theme.fontCairoBold, fontSize: 14 },
+    page: { padding: 16, gap: 14, paddingBottom: 96 },
     mutedInline: { fontSize: 12, color: theme.textMuted, fontFamily: theme.fontCairo },
     flex1: { flex: 1 },
     bold: { fontFamily: theme.fontCairoBold, color: theme.text },
@@ -104,7 +103,6 @@ function createS(theme: AppTheme) {
 
     actionsRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
     actionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, flex: 1, borderWidth: 1, borderColor: theme.border, borderRadius: 8, paddingVertical: 9 },
-    actionBtnDanger: { borderColor: theme.tone.red.border },
     actionText: { fontSize: 12, fontFamily: theme.fontCairoBold, color: theme.green },
     countPill: { backgroundColor: theme.greenAccent, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
     countPillText: { fontSize: 10, fontFamily: theme.fontCairoBold, color: theme.white },

@@ -8,16 +8,14 @@ import {
   IconChevronUp,
   IconClock,
   IconMapPin,
-  IconPencil,
   IconTarget,
-  IconTrash,
   IconUser,
   IconUsers,
   IconVideo,
-  IconWifi,
-} from '@tabler/icons-react-native';
+  IconWifi } from '@tabler/icons-react-native';
 import Text from '@/components/ui/Text';
 import Pressable from '@/components/ui/Pressable';
+import { showRowMenu } from '@/components/ui/list/rowMenu';
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import { type Track } from '@/lib/queries/tracks';
@@ -110,7 +108,19 @@ export default function TrackCard({
       <View style={s.cardBody}>
       {/* Tapping the card opens the track detail — the students panel sits
           OUTSIDE this Pressable so a stray tap in it doesn't navigate away. */}
-      <Pressable haptic="none" style={s.cardMain} onPress={onOpen}>
+      <Pressable
+        haptic="none"
+        style={s.cardMain}
+        onPress={onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={t.title}
+        accessibilityHint={readOnly ? undefined : 'اضغط مطولاً لمزيد من الخيارات'}
+        onLongPress={readOnly ? undefined : () => showRowMenu(t.title, [
+          { label: 'الطلاب', onPress: onManageStudents },
+          { label: 'تعديل', onPress: onEdit },
+          { label: 'حذف', destructive: true, onPress: onDelete },
+        ])}
+      >
         <View style={s.chipsRow}>
           <Badge label={STATUS_LABEL[t.status]} variant={STATUS_VARIANT[t.status]} />
           <View style={[s.chip, { backgroundColor: statusTone.bg }]}>
@@ -240,7 +250,7 @@ export default function TrackCard({
           </View>
         )}
 
-        {/* actions — web hides the whole group for read-only (supervisor) */}
+        {/* «الطلاب» stays one tap away; edit/delete are in the long-press menu. Hidden for read-only. */}
         {!readOnly && (
           <View style={s.actionsRow}>
             <Pressable style={s.actionBtn} onPress={onManageStudents}>
@@ -249,14 +259,6 @@ export default function TrackCard({
               {enrolled > 0 && (
                 <View style={s.countPill}><Text style={s.countPillText}>{enrolled}</Text></View>
               )}
-            </Pressable>
-            <Pressable style={s.actionBtn} onPress={onEdit}>
-              <IconPencil size={15} color={theme.textMuted} />
-              <Text style={[s.actionText, { color: theme.textMuted }]}>تعديل</Text>
-            </Pressable>
-            <Pressable haptic="medium" style={[s.actionBtn, s.actionBtnDanger]} onPress={onDelete}>
-              <IconTrash size={15} color={theme.red} />
-              <Text style={[s.actionText, { color: theme.red }]}>حذف</Text>
             </Pressable>
           </View>
         )}

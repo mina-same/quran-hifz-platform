@@ -37,7 +37,11 @@ test('admin tracks: status sections, search + clear, delete falls back to archiv
   expect(screen.getByText('مسح (1 من 2)')).toBeTruthy();
   await fireEvent.press(screen.getByText('مسح (1 من 2)'));
   expect(screen.getByText('حلقة النور')).toBeTruthy();
-  await fireEvent.press(screen.getAllByText('حذف')[0]);
+  expect(screen.queryByText('تعديل')).toBeNull(); // edit/delete live in the long-press menu now
+  const sheet = jest.spyOn(require('react-native').ActionSheetIOS, 'showActionSheetWithOptions')
+    .mockImplementation((...a: unknown[]) => (a[1] as (i: number) => void)(2));
+  await fireEvent(screen.getByLabelText(/حلقة النور/), 'longPress');
+  expect((sheet.mock.calls[0][0] as { options: string[] }).options).toEqual(['الطلاب', 'تعديل', 'حذف', 'إلغاء']);
   expect(screen.getByText('حذف المسار')).toBeTruthy();
   await act(async () => { fireEvent.press(screen.getAllByText('حذف').at(-1)!); });
   expect(await screen.findByText('لا يمكن حذف هذا المسار نهائياً')).toBeTruthy();
