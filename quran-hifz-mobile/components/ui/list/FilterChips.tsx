@@ -1,4 +1,4 @@
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, View, StyleSheet } from 'react-native';
 import Text from '@/components/ui/Text';
 import Pressable from '@/components/ui/Pressable';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
@@ -7,10 +7,15 @@ import { toAr } from '@/lib/format';
 export type ChipOption<T extends string> = { id: T; label: string; count?: number };
 
 /** One-line horizontally scrolling filter chips, each with its count. */
-export default function FilterChips<T extends string>({ options, value, onChange }: { options: ChipOption<T>[]; value: T; onChange: (id: T) => void }) {
+export default function FilterChips<T extends string>({ options, value, onChange, wrap, testID }: {
+  options: ChipOption<T>[]; value: T; onChange: (id: T) => void;
+  /** Wrap onto more lines instead of scrolling sideways — every option stays visible. */
+  wrap?: boolean;
+  testID?: string;
+}) {
   const theme = useAppTheme();
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+  const chips = (
+    <>
       {options.map((o) => {
         const on = o.id === value;
         const label = o.count === undefined ? o.label : `${o.label} · ${toAr(o.count)}`;
@@ -28,11 +33,15 @@ export default function FilterChips<T extends string>({ options, value, onChange
           </Pressable>
         );
       })}
-    </ScrollView>
+    </>
   );
+  return wrap
+    ? <View testID={testID} style={[styles.row, styles.wrap]}>{chips}</View>
+    : <ScrollView testID={testID} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>{chips}</ScrollView>;
 }
 
 const styles = StyleSheet.create({
-  row: { gap: 8, paddingVertical: 2 },
+  row: { flexDirection: 'row', gap: 8, paddingVertical: 2 },
+  wrap: { flexWrap: 'wrap' },
   chip: { minHeight: 36, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

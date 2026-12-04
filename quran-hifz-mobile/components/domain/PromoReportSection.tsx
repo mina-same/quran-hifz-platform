@@ -3,43 +3,20 @@ import { View, StyleSheet } from 'react-native';
 import Text from '@/components/ui/Text';
 import Pressable from '@/components/ui/Pressable';
 import Card from '@/components/ui/Card';
-import Button from '@/components/ui/Button';
 import { toast } from '@/components/ui/Toast';
 import CardHeader from '@/components/ui/CardHeader';
-import ScopeTabs from '@/components/ui/ScopeTabs';
 import { SkeletonRows } from '@/components/ui/Skeleton';
-import FormSelect from '@/components/forms/FormSelect';
-import FormDatePicker from '@/components/forms/FormDatePicker';
+import { num, pct10, dateAr, SECTION_TABS, type SectionKey } from '@/components/domain/promo-report/helpers';
+import PromoFilters from '@/components/domain/promo-report/PromoFilters';
 import StudentPointsSheet from '@/components/domain/StudentPointsSheet';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { useMasajid } from '@/lib/queries/masajid';
 import { useTracks } from '@/lib/queries/tracks';
 import { useRankings, ADMIN_PERIOD_LABEL, type AdminRankPeriod, type RankStudent } from '@/lib/queries/rankings';
-import { todayIso, AR_LOCALE } from '@/lib/date';
+import { todayIso } from '@/lib/date';
 import { sharePdf } from '@/lib/pdf';
 import { promoReportHtml, PROMO_REPORT_CSS, WORDS, MEDALS, ranks } from '@/lib/promoReportPdf';
 import type { GenderScope } from '@/lib/constants/genderScope';
-
-type SectionKey = 'all' | 'male' | 'female';
-const SECTION_TABS: { value: SectionKey; label: string }[] = [
-  { value: 'all', label: 'الكل' },
-  { value: 'male', label: 'قسم البنين' },
-  { value: 'female', label: 'قسم البنات' },
-];
-const PERIODS: AdminRankPeriod[] = ['week', 'month', 'lastMonth', 'all', 'custom'];
-function num(n: number): string {
-  return String(Number.isInteger(n) ? n : Number(n.toFixed(1)));
-}
-function pct10(avg10: number): string {
-  return `${Math.round(avg10 * 10)}٪`;
-}
-function dateAr(iso: string): string {
-  return new Date(iso).toLocaleDateString(AR_LOCALE, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-}
-function fromIso(iso: string): Date {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
 
 /**
  * «تقرير الإنجاز والتميّز» on screen (web: PromoReportSection + PromoReport `web`).
@@ -48,10 +25,6 @@ function fromIso(iso: string): Date {
 export default function PromoReportSection({ genderScope }: { genderScope: GenderScope }) {
   const theme = useAppTheme();
   const s = useMemo(() => StyleSheet.create({
-    filters: { gap: 10 },
-    range: { flexDirection: 'row', gap: 8 },
-    rangeCol: { flex: 1, gap: 4 },
-    label: { fontSize: 11, fontFamily: theme.fontCairoBold, color: theme.textMuted },
     sub: { fontSize: 11, fontFamily: theme.fontCairo, color: theme.textMuted },
     muted: { fontSize: 12, fontFamily: theme.fontCairo, color: theme.textMuted, textAlign: 'center', paddingVertical: 12 },
     error: { fontSize: 12, fontFamily: theme.fontCairo, color: theme.red },
@@ -132,59 +105,30 @@ export default function PromoReportSection({ genderScope }: { genderScope: Gende
   }
 
   const filters = (
-    <Card style={s.filters}>
-      <CardHeader title="تقرير الإنجاز والتميّز" subtitle="أوائل الطلاب والحلقات والمعلمين" style={{ marginBottom: 0 }} />
-      {available.length > 1 && (
-        <ScopeTabs
-          options={available}
-          value={active ?? 'male'}
-          onChange={(v) => { setSection(v as SectionKey); setMasjid(''); setTrack(''); }}
-        />
-      )}
-      <ScopeTabs
-        options={PERIODS.map((p) => ({ value: p, label: ADMIN_PERIOD_LABEL[p] }))}
-        value={period}
-        onChange={(v) => setPeriod(v as AdminRankPeriod)}
-      />
-      {period === 'custom' && (
-        <View style={s.range}>
-          <View style={s.rangeCol}>
-            <Text style={s.label}>من</Text>
-            <FormDatePicker value={from} onChange={(v) => v && setFrom(v)} maximumDate={fromIso(to)} title="من" />
-          </View>
-          <View style={s.rangeCol}>
-            <Text style={s.label}>إلى</Text>
-            <FormDatePicker value={to} onChange={(v) => v && setTo(v)} minimumDate={fromIso(from)} maximumDate={fromIso(today)} title="إلى" />
-          </View>
-        </View>
-      )}
-      {sectionMasajid.length > 1 && (
-        <FormSelect
-          value={masjid}
-          onChange={(v) => { setMasjid(v); setTrack(''); }}
-          title="المسجد"
-          options={[
-            { value: '', label: active === 'female' ? 'كل الدور' : active === 'all' ? 'كل المساجد والدور' : 'كل المساجد' },
-            ...sectionMasajid.map((m) => ({ value: m._id, label: m.name })),
-          ]}
-        />
-      )}
-      {trackOptions.length > 1 && (
-        <FormSelect
-          value={track}
-          onChange={setTrack}
-          title="المسار"
-          options={[{ value: '', label: 'كل المسارات' }, ...trackOptions]}
-        />
-      )}
-      <Button
-        label={making ? 'جارٍ التجهيز…' : 'تحميل PDF'}
-        onPress={downloadPdf}
-        loading={making}
-        disabled={rankings.isFetching || !sd || invalidRange}
-        fullWidth
-      />
-    </Card>
+    <PromoFilters
+      sections={available}
+      section={active ?? 'male'}
+      onSection={(v) => { setSection(v as SectionKey); setMasjid(''); setTrack(''); }}
+      period={period}
+      onPeriod={setPeriod}
+      from={from}
+      to={to}
+      today={today}
+      onFrom={setFrom}
+      onTo={setTo}
+      masjidOptions={[
+        { value: '', label: active === 'female' ? 'كل الدور' : active === 'all' ? 'كل المساجد والدور' : 'كل المساجد' },
+        ...sectionMasajid.map((m) => ({ value: m._id, label: m.name })),
+      ]}
+      masjid={masjid}
+      onMasjid={(v) => { setMasjid(v); setTrack(''); }}
+      trackOptions={[{ value: '', label: 'كل المسارات' }, ...trackOptions]}
+      track={track}
+      onTrack={setTrack}
+      onExport={downloadPdf}
+      exportDisabled={rankings.isFetching || !sd || invalidRange}
+      exporting={making}
+    />
   );
 
   if (rankings.isError) {
