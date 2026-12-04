@@ -1,77 +1,43 @@
-import { useMemo, useState } from 'react';
-import { Tabs } from 'expo-router';
-import {
-  IconLayoutDashboard, IconUsers, IconCalendarEvent, IconTarget, IconChartBar, IconDots,
-} from '@tabler/icons-react-native';
-import { useAppTheme } from '@/lib/hooks/useAppTheme';
-import { usePortalStore } from '@/lib/store/portalStore';
+import { Stack } from 'expo-router';
+import { useStackOptions } from '@/components/layout/useStackOptions';
 
-type AppTheme = ReturnType<typeof useAppTheme>;
-import { tap } from '@/lib/haptics';
-import MoreSheet from '@/components/layout/MoreSheet';
-import { useTabBarOptions } from '@/components/layout/useTabBarOptions';
-import { createMoreTabButton } from '@/components/layout/MoreTabButton';
+/**
+ * Admin (and supervisor) navigation: the 5-tab group at the root, every other
+ * page pushed on top with a native header — so back, the iOS edge-swipe and the
+ * slide transition all work. Create/edit forms open as sheets (swipe down to close).
+ */
+const PAGES: Record<string, string> = {
+  teachers: 'المعلمون',
+  parents: 'أولياء الأمور',
+  masajid: 'المساجد والدور النسائية',
+  supervisors: 'المشرفون',
+  messages: 'الرسائل',
+  dailyreports: 'التقارير اليومية',
+  gradechanges: 'سجل تعديل الدرجات',
+  kpis: 'مؤشرات الأداء',
+  'track-detail': 'تفاصيل المسار',
+};
 
-// Nav items with no tab of their own — the "المزيد" sheet lists exactly these.
-// A supervisor (who reuses this same tab layout) never sees "register" (a
-// pure-create page, gated by readOnly anyway) or "supervisors" (admin-only).
-const ADMIN_MORE_IDS = ['register', 'teachers', 'parents', 'masajid', 'supervisors', 'messages', 'dailyreports', 'gradechanges'];
-const SUPERVISOR_MORE_IDS = ['teachers', 'parents', 'masajid', 'messages', 'dailyreports', 'gradechanges'];
+const FORMS: Record<string, string> = {
+  register: 'تسجيل طالب',
+  'student-form': 'بيانات الطالب',
+  'teacher-form': 'بيانات المعلم',
+  'masjid-form': 'بيانات المسجد',
+  'track-form': 'بيانات المسار',
+  'plan-form': 'خطة الحفظ',
+};
 
-export default function AdminTabLayout() {
-  const tabBarOptions = useTabBarOptions();
-  const [moreOpen, setMoreOpen] = useState(false);
-  const isSupervisor = usePortalStore((s) => s.authUser?.role === 'supervisor');
-  const moreIds = isSupervisor ? SUPERVISOR_MORE_IDS : ADMIN_MORE_IDS;
-  // Memoised so the tab button keeps its identity across renders — an inline
-  // component would be a new type every render and remount the tab.
-  const MoreTabButton = useMemo(() => createMoreTabButton(() => setMoreOpen(true)), []);
-
+export default function AdminStackLayout() {
+  const options = useStackOptions();
   return (
-    <>
-    <Tabs
-      // Every tab press ticks. The "المزيد" tab never reaches this listener —
-      // its custom tabBarButton short-circuits navigation and fires its own.
-      screenListeners={{ tabPress: () => tap() }}
-      screenOptions={tabBarOptions}
-    >
-      <Tabs.Screen name="dashboard" options={{ title: 'لوحة التحكم', tabBarIcon: ({ color, size }) => <IconLayoutDashboard size={size} color={color} /> }} />
-      <Tabs.Screen name="students"  options={{ title: 'الطلاب',       tabBarIcon: ({ color, size }) => <IconUsers           size={size} color={color} /> }} />
-      <Tabs.Screen name="tracks"    options={{ title: 'المسارات',      tabBarIcon: ({ color, size }) => <IconCalendarEvent   size={size} color={color} /> }} />
-      <Tabs.Screen name="kpis"      options={{ title: 'المؤشرات',      tabBarIcon: ({ color, size }) => <IconTarget          size={size} color={color} /> }} />
-      <Tabs.Screen name="reports"   options={{ title: 'التقارير',      tabBarIcon: ({ color, size }) => <IconChartBar        size={size} color={color} /> }} />
-      {/* Opens the sheet instead of navigating to the (empty) more route. */}
-      <Tabs.Screen
-        name="more"
-        options={{ title: 'المزيد', tabBarIcon: ({ color, size }) => <IconDots size={size} color={color} />, tabBarButton: MoreTabButton }}
-      />
-      {/* Reachable from the "المزيد" sheet only. */}
-      <Tabs.Screen name="register"       options={{ href: null, title: 'تسجيل طالب' }} />
-      <Tabs.Screen name="teachers"       options={{ href: null, title: 'المعلمون' }} />
-      <Tabs.Screen name="masajid"        options={{ href: null, title: 'المساجد والدور النسائية' }} />
-      <Tabs.Screen name="track-detail" options={{ href: null, title: 'تفاصيل المسار' }} />
-      <Tabs.Screen name="parents" options={{ href: null, title: 'أولياء الأمور' }} />
-      <Tabs.Screen name="supervisors" options={{ href: null, title: 'المشرفون' }} />
-      <Tabs.Screen name="messages" options={{ href: null, title: 'الرسائل' }} />
-      <Tabs.Screen name="dailyreports" options={{ href: null, title: 'التقارير اليومية' }} />
-      <Tabs.Screen name="gradechanges" options={{ href: null, title: 'سجل تعديل الدرجات' }} />
-      {/* Add/edit forms are full pages, not modals: their <FormSelect> pickers are
-          bottom sheets from the app-root host, which an RN Modal would cover. */}
-      <Tabs.Screen name="masjid-form"  options={{ href: null, title: 'بيانات المسجد' }} />
-      <Tabs.Screen name="teacher-form" options={{ href: null, title: 'بيانات المعلم' }} />
-      <Tabs.Screen name="student-form" options={{ href: null, title: 'بيانات الطالب' }} />
-      {/* Pushed from the track drill-down's plan tab (تعديل الخطة / إنشاء خطة جديدة).
-          Must live in this navigator — see the note in admin/plan-form.tsx. */}
-      <Tabs.Screen name="plan-form"    options={{ href: null, title: 'خطة الحفظ' }} />
-      <Tabs.Screen name="track-form"   options={{ href: null, title: 'بيانات المسار' }} />
-    </Tabs>
-
-    <MoreSheet
-      visible={moreOpen}
-      onClose={() => setMoreOpen(false)}
-      portal="admin"
-      hiddenIds={moreIds}
-    />
-    </>
+    <Stack screenOptions={options}>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      {Object.entries(PAGES).map(([name, title]) => (
+        <Stack.Screen key={name} name={name} options={{ title }} />
+      ))}
+      {Object.entries(FORMS).map(([name, title]) => (
+        <Stack.Screen key={name} name={name} options={{ title, presentation: 'modal' }} />
+      ))}
+    </Stack>
   );
 }

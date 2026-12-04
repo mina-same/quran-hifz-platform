@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import AdminTracks from '@/app/(portal)/admin/tracks';
+import AdminTracks from '@/app/(portal)/admin/(tabs)/tracks';
 import { usePortalStore } from '@/lib/store/portalStore';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn(), replace: jest.fn() }) }));
