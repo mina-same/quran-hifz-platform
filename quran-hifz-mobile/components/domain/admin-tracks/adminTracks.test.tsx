@@ -32,7 +32,7 @@ test('admin tracks: status sections, search + clear, delete falls back to archiv
   expect(screen.getByText('المسارات النشطة')).toBeTruthy();
   expect(screen.getByText('المسارات المنتهية')).toBeTruthy();
   expect(screen.getByText('حلقة النور')).toBeTruthy();
-  await fireEvent.changeText(screen.getByPlaceholderText('ابحث باسم المسار أو المسجد أو المعلم...'), 'الفجر');
+  await fireEvent.changeText(screen.getByPlaceholderText('ابحث بالمسار أو المسجد أو المعلم'), 'الفجر');
   expect(screen.queryByText('حلقة النور')).toBeNull();
   expect(screen.getByText('مسح (1 من 2)')).toBeTruthy();
   await fireEvent.press(screen.getByText('مسح (1 من 2)'));

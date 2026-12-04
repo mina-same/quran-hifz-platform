@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
+import SearchBar from '@/components/ui/list/SearchBar';
 import { View } from 'react-native';
 import { IconFilter, IconX } from '@tabler/icons-react-native';
 import Text from '@/components/ui/Text';
 import Pressable from '@/components/ui/Pressable';
 import Card from '@/components/ui/Card';
-import FormInput from '@/components/forms/FormInput';
 import FormSelect from '@/components/forms/FormSelect';
 import { type Track } from '@/lib/queries/tracks';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
@@ -79,7 +79,7 @@ export default function TracksFilterCard({ f, total }: { f: TrackFilters; total:
           <Card>
             <View style={s.searchRow}>
               <View style={s.flex1}>
-                <FormInput placeholder="ابحث باسم المسار أو المسجد أو المعلم..." value={search} onChangeText={setSearch} />
+                <SearchBar placeholder="ابحث بالمسار أو المسجد أو المعلم" value={search} onChangeText={setSearch} />
               </View>
               <Pressable
                 haptic="select"
