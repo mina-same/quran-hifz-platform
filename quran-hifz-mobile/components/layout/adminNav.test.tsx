@@ -40,3 +40,24 @@ test('admin tab bar has exactly 5 tabs: home, students, tracks, reports, more', 
   expect(tabs.map((t) => t.name)).toEqual(['dashboard', 'students', 'tracks', 'reports', 'more']);
   expect(tabs[0].options!.title).toBe('الرئيسية');
 });
+
+describe.each([
+  ['student', ['homework', 'schedule', 'points', 'leaderboard', 'store', 'tracks', 'settings'], []],
+  ['teacher', ['plans', 'plan-detail', 'reports', 'recordlesson', 'grouphomework', 'track-detail', 'dailyreport', 'messages', 'thread', 'settings', 'students'], ['plan-form']],
+  ['parent', ['homework_view', 'thread'], []],
+])('%s portal = native Stack over ≤5 tabs', (portal, pages, forms) => {
+  test('sub-pages pushed with titles; forms as sheets; tab bar ≤ 5', async () => {
+    const PortalStackLayout = require(`@/app/(portal)/${portal}/_layout`).default;
+    await render(<PortalStackLayout />);
+    const stack = mockScreens.filter((s) => s.nav === 'stack');
+    expect(stack.find((s) => s.name === '(tabs)')?.options?.headerShown).toBe(false);
+    for (const page of pages) expect(typeof stack.find((x) => x.name === page)?.options?.title).toBe('string');
+    for (const form of forms) expect(stack.find((x) => x.name === form)?.options?.presentation).toBe('modal');
+    mockScreens.length = 0;
+    const Tabs = require(`@/app/(portal)/${portal}/(tabs)/_layout`).default;
+    await render(<Tabs />);
+    const tabs = mockScreens.filter((s) => s.nav === 'tabs');
+    expect(tabs.length).toBeLessThanOrEqual(5);
+    expect(tabs.filter((t) => (t.options as { href?: unknown } | undefined)?.href === null)).toEqual([]);
+  });
+});

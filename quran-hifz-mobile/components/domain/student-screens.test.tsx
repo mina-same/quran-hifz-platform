@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react-native';
-import StudentDashboard from '@/app/(portal)/student/dashboard';
+import StudentDashboard from '@/app/(portal)/student/(tabs)/dashboard';
 import { usePortalStore } from '@/lib/store/portalStore';
 
 jest.mock('expo-router', () => ({

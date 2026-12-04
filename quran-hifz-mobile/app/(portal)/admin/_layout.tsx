@@ -1,5 +1,4 @@
-import { Stack } from 'expo-router';
-import { useStackOptions } from '@/components/layout/useStackOptions';
+import PortalStack from '@/components/layout/PortalStack';
 
 /**
  * Admin (and supervisor) navigation: the 5-tab group at the root, every other
@@ -28,16 +27,5 @@ const FORMS: Record<string, string> = {
 };
 
 export default function AdminStackLayout() {
-  const options = useStackOptions();
-  return (
-    <Stack screenOptions={options}>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      {Object.entries(PAGES).map(([name, title]) => (
-        <Stack.Screen key={name} name={name} options={{ title }} />
-      ))}
-      {Object.entries(FORMS).map(([name, title]) => (
-        <Stack.Screen key={name} name={name} options={{ title, presentation: 'modal' }} />
-      ))}
-    </Stack>
-  );
+  return <PortalStack pages={PAGES} forms={FORMS} />;
 }

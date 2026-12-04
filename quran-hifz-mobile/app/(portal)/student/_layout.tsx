@@ -1,60 +1,16 @@
-import { useMemo, useState } from 'react';
-import { Tabs } from 'expo-router';
-import {
-  IconHome, IconBook, IconMessage, IconCalendarCheck, IconDots,
-} from '@tabler/icons-react-native';
-import { useAppTheme } from '@/lib/hooks/useAppTheme';
+import PortalStack from '@/components/layout/PortalStack';
 
-type AppTheme = ReturnType<typeof useAppTheme>;
-import { tap } from '@/lib/haptics';
-import MoreSheet from '@/components/layout/MoreSheet';
-import { useTabBarOptions } from '@/components/layout/useTabBarOptions';
-import { createMoreTabButton } from '@/components/layout/MoreTabButton';
+/** Student navigation: tabs at the root (./(tabs)), every other page pushed with a native header. */
+const PAGES: Record<string, string> = {
+  'homework': 'الواجب',
+  'schedule': 'المواعيد',
+  'points': 'نقاطي',
+  'leaderboard': 'لوحة الشرف',
+  'store': 'المكافآت',
+  'tracks': 'مساري',
+  'settings': 'الملف الشخصي',
+};
 
-// Nav items with no tab of their own — the "المزيد" sheet lists exactly these.
-const MORE_IDS = ['schedule', 'tracks', 'points', 'leaderboard', 'store', 'settings'];
-
-export default function StudentTabLayout() {
-  const tabBarOptions = useTabBarOptions();
-  const [moreOpen, setMoreOpen] = useState(false);
-  // Memoised so the tab button keeps its identity across renders — an inline
-  // component would be a new type every render and remount the tab.
-  const MoreTabButton = useMemo(() => createMoreTabButton(() => setMoreOpen(true)), []);
-
-  return (
-    <>
-    <Tabs
-      // Every tab press ticks. The "المزيد" tab never reaches this listener —
-      // its custom tabBarButton short-circuits navigation and fires its own.
-      screenListeners={{ tabPress: () => tap() }}
-      screenOptions={tabBarOptions}
-    >
-      <Tabs.Screen name="dashboard"  options={{ title: 'لوحتي',   tabBarIcon: ({ color, size }) => <IconHome          size={size} color={color} /> }} />
-      <Tabs.Screen name="myhifz"     options={{ title: 'حفظي',    tabBarIcon: ({ color, size }) => <IconBook          size={size} color={color} /> }} />
-      <Tabs.Screen name="attendance" options={{ title: 'الحضور',  tabBarIcon: ({ color, size }) => <IconCalendarCheck size={size} color={color} /> }} />
-      <Tabs.Screen name="messages"   options={{ title: 'الرسائل', tabBarIcon: ({ color, size }) => <IconMessage       size={size} color={color} /> }} />
-      {/* Opens the sheet instead of navigating to the (empty) more route. */}
-      <Tabs.Screen
-        name="more"
-        options={{ title: 'المزيد', tabBarIcon: ({ color, size }) => <IconDots size={size} color={color} />, tabBarButton: MoreTabButton }}
-      />
-      {/* Reachable from the "المزيد" sheet only. */}
-      {/* Not in web's student nav — route kept for deep links only. */}
-      <Tabs.Screen name="homework" options={{ href: null, title: 'الواجب' }} />
-      <Tabs.Screen name="schedule" options={{ href: null, title: 'المواعيد' }} />
-      <Tabs.Screen name="points"   options={{ href: null, title: 'نقاطي' }} />
-      <Tabs.Screen name="leaderboard" options={{ href: null, title: 'لوحة الشرف' }} />
-      <Tabs.Screen name="store"    options={{ href: null, title: 'المكافآت' }} />
-      <Tabs.Screen name="tracks" options={{ href: null, title: 'مساري' }} />
-      <Tabs.Screen name="settings" options={{ href: null, title: 'الملف الشخصي' }} />
-    </Tabs>
-
-    <MoreSheet
-      visible={moreOpen}
-      onClose={() => setMoreOpen(false)}
-      portal="student"
-      hiddenIds={MORE_IDS}
-    />
-    </>
-  );
+export default function StudentStackLayout() {
+  return <PortalStack pages={PAGES} />;
 }
