@@ -16,6 +16,7 @@ import { coveredFlatRanges } from '@/lib/quranRange';
 import { computeJuzRows, type JuzStatus } from '@/lib/studentReport';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import ReportChartLine from '@/components/domain/ReportChartLine';
+import { evalStudentId, evalStudentName } from '@/lib/queries/evaluations';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 type ReportStudent = { _id: string; name: string };
@@ -31,10 +32,10 @@ function surahName(n: number) {
 }
 
 function studentIdOf(e: EvaluationRecord): string {
-  return typeof e.student === 'string' ? e.student : e.student._id;
+  return evalStudentId(e) ?? '';
 }
 function studentNameOf(e: EvaluationRecord): string {
-  return typeof e.student === 'string' ? e.student : e.student.name;
+  return evalStudentName(e);
 }
 
 interface Props {

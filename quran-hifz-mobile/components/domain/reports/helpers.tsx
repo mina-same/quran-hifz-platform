@@ -3,14 +3,15 @@ import { type BadgeVariant } from '@/components/ui/Badge';
 import { type EvaluationRecord, type EvaluationScores } from '@/lib/queries/evaluations';
 import type {  } from '@/lib/queries/tracks';
 import type {  } from '@/lib/queries/teachers';
+import { evalStudentId, evalStudentName } from '@/lib/queries/evaluations';
 
 /* ── helpers (ported from quran-hifz/src/quran/components/common/ReportsDashboard.tsx) ── */
 
 export function studentIdOf(e: EvaluationRecord): string {
-  return typeof e.student === 'string' ? e.student : e.student._id;
+  return evalStudentId(e) ?? '';
 }
 export function studentNameOf(e: EvaluationRecord): string {
-  return typeof e.student === 'string' ? e.student : e.student.name;
+  return evalStudentName(e);
 }
 export function evalTrackId(e: EvaluationRecord): string {
   return typeof e.track === 'object' ? (e.track?._id ?? '') : (e.track ?? '');

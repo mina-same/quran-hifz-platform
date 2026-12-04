@@ -2,18 +2,34 @@ import { useEffect, useMemo, useState } from 'react';
 import type { DaySchedule } from '@/components/domain/DaySlider';
 import { useEvaluations, useRubric, useBulkEvaluate } from '@/lib/queries/evaluations';
 import {
-  useStudentPlanProgressList, useRecordStudentOccurrence, segmentReversed, type QuranPlan,
-  isOpenPlan, useOpenWardEntries, useUpsertOpenWard, useDeleteOpenWard, entryStudentId, type OpenWardType,
+  useStudentPlanProgressList,
+  useRecordStudentOccurrence,
+  segmentReversed,
+  type QuranPlan,
+  isOpenPlan,
+  useOpenWardEntries,
+  useUpsertOpenWard,
+  useDeleteOpenWard,
+  entryStudentId,
+  type OpenWardType,
 } from '@/lib/queries/quranPlan';
 import { inferWardDirection, type WardDirection } from '@/lib/openWard';
 import type { OpenWardValue } from '@/components/domain/OpenWardPicker';
 import { totalMaxOf, DEFAULT_GRADE_RUBRIC } from '@/lib/evaluationRubric';
 import {
-  dayFinishPoint, planFinishPoint, toFlatIndex, fromFlatIndex,
-  isReversedSchedule, nextWardStart, type PlanType, type RangePoint, type ScheduleEntry,
+  dayFinishPoint,
+  planFinishPoint,
+  toFlatIndex,
+  fromFlatIndex,
+  isReversedSchedule,
+  nextWardStart,
+  type PlanType,
+  type RangePoint,
+  type ScheduleEntry,
 } from '@/lib/quranRange';
 import { toDateOnly } from '@/lib/date';
 import { blankEval, type StudentEval } from './helpers';
+import { evalStudentId } from '@/lib/queries/evaluations';
 
 /** All roster state: the day's assignments, per-student overrides, open-ward
  * edits, saved evaluations and the ward-direction / reached-point maths. */
@@ -145,7 +161,8 @@ export function useRosterState({ students, context, linkedPlan, daySchedule }: {
   const { data: savedForDay = [] } = useEvaluations({ ...contextFilter, from: effectiveDate, to: effectiveDate });
   const savedById: Record<string, StudentEval> = {};
   for (const r of savedForDay) {
-    const id = typeof r.student === 'string' ? r.student : r.student._id;
+    const id = evalStudentId(r);
+    if (!id) continue; // deleted student
     savedById[id] = {
       attendanceStatus: r.attendanceStatus,
       scores: Object.fromEntries((r.criteria ?? []).map((c) => [c.key, c.value])),

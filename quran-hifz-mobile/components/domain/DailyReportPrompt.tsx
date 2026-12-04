@@ -10,6 +10,7 @@ import { useEvaluations } from '@/lib/queries/evaluations';
 import { useDailyReportDraft } from '@/lib/queries/dailyReports';
 import DailyReportComposer from '@/components/domain/DailyReportComposer';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
+import { evalStudentId } from '@/lib/queries/evaluations';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -39,7 +40,7 @@ export default function DailyReportPrompt({ trackId, date, studentIds, disabled,
   // Same filter as EvaluationRoster, so this reads the roster's cached query.
   const { data: savedForDay = [], isSuccess: ready } = useEvaluations({ track: trackId, from: date, to: date });
   const recorded = useMemo(() => {
-    const saved = new Set(savedForDay.map((r) => (typeof r.student === 'string' ? r.student : r.student._id)));
+    const saved = new Set(savedForDay.map(evalStudentId).filter((id): id is string => !!id));
     return studentIds.filter((id) => saved.has(id)).length;
   }, [savedForDay, studentIds]);
   const total = studentIds.length;

@@ -5,7 +5,12 @@ import Text from '@/components/ui/Text';
 import Pressable from '@/components/ui/Pressable';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  IconClock, IconCalendarOff, IconTrophy, IconCalendarCheck, IconHistory, IconMedal,
+  IconClock,
+  IconCalendarOff,
+  IconTrophy,
+  IconCalendarCheck,
+  IconHistory,
+  IconMedal,
 } from '@tabler/icons-react-native';
 import Card from '@/components/ui/Card';
 import CardHeader from '@/components/ui/CardHeader';
@@ -27,6 +32,7 @@ import { MAX_SCORES, TOTAL_MAX, legacyScoresOf } from '@/lib/evaluationRubric';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { fmtDate, fmtDayLabel, toDateOnly } from '@/lib/date';
+import { evalStudentId, evalStudentName } from '@/lib/queries/evaluations';
 
 export default function TeacherAttendance() {
   const theme = useAppTheme();
@@ -109,8 +115,9 @@ export default function TeacherAttendance() {
     for (const r of history) {
       // Excused (مستأذن) sessions score 0 in the average (like absent) but
       // are not held against attendance.
-      const id = typeof r.student === 'string' ? r.student : r.student._id;
-      const name = typeof r.student === 'string' ? r.student : r.student.name;
+      const id = evalStudentId(r);
+      if (!id) continue; // deleted student
+      const name = evalStudentName(r);
       const agg = byStudent.get(id) ?? { id, name, totalSum: 0, sessions: 0, present: 0, attSessions: 0 };
       agg.totalSum += r.total;
       agg.sessions += 1;
@@ -281,7 +288,7 @@ export default function TeacherAttendance() {
               <View key={r._id} style={[styles.histRow, i < history.length - 1 && styles.rowBorder]}>
                 <View style={styles.histTop}>
                   <Text style={styles.histName}>
-                    {typeof r.student === 'string' ? r.student : r.student.name}
+                    {evalStudentName(r)}
                   </Text>
                   <Badge label={r.attendanceStatus} variant={r.attendanceStatus === 'حاضر' ? 'green' : r.attendanceStatus === 'مستأذن' ? 'blue' : 'red'} />
                   <Text style={styles.histDate}>{fmtDate(r.date)}</Text>
