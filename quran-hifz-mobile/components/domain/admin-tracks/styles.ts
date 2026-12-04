@@ -65,47 +65,18 @@ function createS(theme: AppTheme) {
     summaryRow: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 4, columnGap: 12 },
     summaryText: { fontSize: 12, fontFamily: theme.fontCairo, color: theme.textMuted, flexShrink: 1 },
     capacityRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    expandBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 1, borderColor: theme.border, borderRadius: 8, paddingVertical: 6 },
-    expandText: { fontSize: 12, fontFamily: theme.fontCairoBold, color: theme.textMuted },
 
-    infoGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, columnGap: 12 },
-    infoItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, flexBasis: '46%', flexGrow: 1 },
-    infoItemSpan: { flexBasis: '100%' },
-    infoLabel: { fontSize: 10, fontFamily: theme.fontCairo, color: theme.textMuted },
-    infoValue: { fontSize: 12, fontFamily: theme.fontCairoBold, color: theme.text, marginTop: 1 },
 
-    blockLabel: { fontSize: 11, fontFamily: theme.fontCairoBold, color: theme.textMuted },
-    teacherAvatars: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-    teacherAvatarChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10, maxWidth: '100%', flexShrink: 1 },
-    avatarSm: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-    avatarSmText: { fontSize: 9, fontFamily: theme.fontCairoBold },
-    teacherAvatarText: { fontSize: 12, fontFamily: theme.fontCairoBold, flexShrink: 1 },
 
     iconLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     capacityValue: { fontSize: 11, fontFamily: theme.fontCairoBold },
     capacityTrack: { height: 6, backgroundColor: theme.border, borderRadius: 999, overflow: 'hidden' },
     capacityFill: { height: '100%', borderRadius: 999 },
 
-    planBox: { backgroundColor: theme.cardAlt, borderRadius: 10, padding: 12 },
-    planHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    planTitle: { fontSize: 11, fontFamily: theme.fontCairoBold, color: theme.textMuted },
     planPct: { backgroundColor: theme.greenAccent, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 1 },
     planPctText: { fontSize: 10, fontFamily: theme.fontCairoBold, color: theme.white },
-    planEmpty: { fontSize: 11, fontFamily: theme.fontCairo, color: theme.textMuted, marginTop: 6 },
-    planDetail: { marginTop: 8, gap: 4 },
-    planName: { fontSize: 12, fontFamily: theme.fontCairoBold, color: theme.text },
-    planFill: { height: '100%', borderRadius: 999, backgroundColor: theme.mode === 'dark' ? theme.greenLight : theme.green },
-    planMeta: { fontSize: 10, fontFamily: theme.fontCairo, color: theme.textMuted },
-    planToday: { fontSize: 11, fontFamily: theme.fontCairo, color: theme.text },
 
-    joinBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: theme.tone.blue.bg, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 7 },
-    joinText: { fontSize: 12, fontFamily: theme.fontCairoBold, color: theme.tone.blue.text },
 
-    actionsRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
-    actionBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, flex: 1, borderWidth: 1, borderColor: theme.border, borderRadius: 8, paddingVertical: 9 },
-    actionText: { fontSize: 12, fontFamily: theme.fontCairoBold, color: theme.green },
-    countPill: { backgroundColor: theme.greenAccent, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
-    countPillText: { fontSize: 10, fontFamily: theme.fontCairoBold, color: theme.white },
 
     // ── students panel ──
     studentsPanel: { marginTop: 4, paddingTop: 12, borderTopWidth: 1, borderTopColor: theme.border, gap: 10 },

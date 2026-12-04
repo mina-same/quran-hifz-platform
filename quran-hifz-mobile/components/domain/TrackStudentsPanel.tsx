@@ -6,6 +6,9 @@ import Button from '@/components/ui/Button';
 import FormInput from '@/components/forms/FormInput';
 import FormSelect from '@/components/forms/FormSelect';
 import { useAssignStudent, type Track } from '@/lib/queries/tracks';
+import { SkeletonRows } from '@/components/ui/Skeleton';
+import ListRow from '@/components/ui/list/ListRow';
+import { toAr } from '@/lib/format';
 import { useStudents, type Student } from '@/lib/queries/students';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { usePortalStore } from '@/lib/store/portalStore';
@@ -13,13 +16,6 @@ import { toast } from '@/components/ui/Toast';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
-function avatarInitials(name: string) {
-  return name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('');
-}
-function avatarTone(theme: AppTheme, i: number) {
-  const order = ['green', 'gold', 'blue', 'red'] as const;
-  return theme.tone[order[i % order.length]];
-}
 function capacityColor(theme: AppTheme, pct: number) {
   if (pct >= 90) return theme.red;
   if (pct >= 70) return theme.amber;
@@ -40,7 +36,7 @@ export default function TrackStudentsPanel({ track, canTransfer = true }: { trac
   const theme = useAppTheme();
   const s = useMemo(() => createS(theme), [theme]);
   const readOnly = usePortalStore((st) => st.readOnly);
-  const { data: allStudents = [] } = useStudents();
+  const { data: allStudents = [], isLoading: studentsLoading } = useStudents();
   const assignStudent = useAssignStudent();
   const [addStudentId, setAddStudentId] = useState('');
   const [search, setSearch] = useState('');
@@ -120,28 +116,24 @@ export default function TrackStudentsPanel({ track, canTransfer = true }: { trac
         )}
       </View>
 
-      {enrolledCnt === 0 ? (
+      {studentsLoading ? (
+        <View testID="students-loading"><SkeletonRows count={4} /></View>
+      ) : enrolledCnt === 0 ? (
         <View style={s.emptyBox}>
           <IconUserOff size={26} color={theme.textMuted} />
           <Text style={s.muted}>لا يوجد طلاب مسجّلون بعد</Text>
         </View>
       ) : (
-        shown.map((st, idx) => {
-          const tone = avatarTone(theme, idx);
-          return (
-            <View key={st._id} style={s.studentRow}>
-              <View style={s.studentIdentity}>
-                <View style={[s.avatar, { backgroundColor: tone.bg }]}>
-                  <Text style={[s.avatarText, { color: tone.text }]}>{avatarInitials(st.name)}</Text>
-                </View>
-                <View style={s.flex1}>
-                  <Text style={s.studentName} numberOfLines={1}>{st.name}</Text>
-                  <Text style={s.studentIndex}>#{idx + 1}</Text>
-                </View>
-              </View>
-            </View>
-          );
-        })
+        <View style={s.studentList}>
+          {shown.map((st, idx) => (
+            <ListRow
+              key={st._id}
+              divider={idx > 0}
+              title={st.name}
+              subtitle={typeof st.attendancePct === 'number' ? `الحضور ${toAr(st.attendancePct)}٪` : undefined}
+            />
+          ))}
+        </View>
       )}
 
       {canTransfer && (
@@ -170,11 +162,7 @@ function createS(theme: AppTheme) {
     searchBox: { width: 150 },
     emptyBox: { alignItems: 'center', backgroundColor: theme.cardAlt, borderRadius: 10, paddingVertical: 16 },
     muted: { fontSize: 13, color: theme.textMuted, fontFamily: theme.fontCairo, textAlign: 'center', paddingVertical: 12 },
-    studentRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, backgroundColor: theme.cardAlt, borderRadius: 10, borderWidth: 1, borderColor: theme.border, paddingHorizontal: 12, paddingVertical: 9 },
-    studentIdentity: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
-    avatar: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-    avatarText: { fontSize: 11, fontFamily: theme.fontCairoBold },
-    studentName: { fontSize: 13, fontFamily: theme.fontCairoBold, color: theme.text },
+    studentList: { borderWidth: 1, borderColor: theme.border, borderRadius: 12, overflow: 'hidden', backgroundColor: theme.card },
     studentIndex: { fontSize: 10, fontFamily: theme.fontCairo, color: theme.textMuted },
   });
 }

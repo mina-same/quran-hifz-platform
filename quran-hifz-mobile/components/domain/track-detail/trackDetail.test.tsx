@@ -64,3 +64,13 @@ test('track detail: unknown track shows the error', async () => {
   await render(<TrackDetail trackId="nope" role="teacher" />);
   expect(screen.getByText('هذا المسار غير موجود أو لم تعد مُسنَداً إليه.')).toBeTruthy();
 });
+
+test('students still loading → roster shows a skeleton, not an empty «no students» roster', async () => {
+  const students = jest.requireMock('@/lib/queries/students');
+  const real = students.useStudents;
+  students.useStudents = () => ({ data: undefined, isLoading: true, isError: false });
+  await render(<TrackDetail trackId="t1" role="admin" />);
+  expect(screen.queryByText(/^roster:/)).toBeNull();
+  expect(screen.getByTestId('roster-loading')).toBeTruthy();
+  students.useStudents = real;
+});

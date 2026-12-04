@@ -1,3 +1,4 @@
+import { SkeletonRows } from '@/components/ui/Skeleton';
 import { View } from 'react-native';
 import Text from '@/components/ui/Text';
 import Card from '@/components/ui/Card';
@@ -22,7 +23,7 @@ import type { TrackDetailState } from './useTrackDetailState';
 export default function StudentsTab({ d, track }: { d: TrackDetailState; track: Track }) {
   const theme = useAppTheme();
   const s = useTrackDetailStyles();
-  const { readOnly, roster, role, daySchedule, setDayNotice, setSelectedDate, dayNotice, scheduledSorted, isFutureDay, trackId, effectiveDate, evaluatingTeacherId, linkedPlan, createNewPlan, setShowMessageParents } = d;
+  const { studentsLoading, readOnly, roster, role, daySchedule, setDayNotice, setSelectedDate, dayNotice, scheduledSorted, isFutureDay, trackId, effectiveDate, evaluatingTeacherId, linkedPlan, createNewPlan, setShowMessageParents } = d;
   const enrolledCount = roster.length;
   const capacityPct = Math.min(100, Math.round((enrolledCount / track.maxStudents) * 100));
   const barClr = capacityPct >= 90 ? theme.tone.red.text : capacityPct >= 70 ? theme.tone.gold.text : theme.green;
@@ -87,6 +88,9 @@ export default function StudentsTab({ d, track }: { d: TrackDetailState; track: 
               style={{ padding: 16, paddingBottom: 8 }}
             />
             <View style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 10 }}>
+{studentsLoading ? (
+                <View testID="roster-loading"><SkeletonRows count={5} /></View>
+              ) : (
               <EvaluationRoster
                 students={roster}
                 context={{ id: trackId }}
@@ -110,6 +114,7 @@ export default function StudentsTab({ d, track }: { d: TrackDetailState; track: 
                     )
                 )}
               />
+              )}
             </View>
           </Card>
         </>

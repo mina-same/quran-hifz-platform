@@ -47,7 +47,7 @@ export function useTrackDetailState({ trackId, role }: { trackId: string; role: 
 
   // `Student.track` is now the sole membership mechanism — the roster is a
   // direct query, no more halqa-mediated derivation.
-  const { data: trackStudents = [] } = useStudents(
+  const { data: trackStudents = [], isLoading: studentsLoading } = useStudents(
     { track: trackId },
     { enabled: !!track },
   );
@@ -241,6 +241,7 @@ export function useTrackDetailState({ trackId, role }: { trackId: string; role: 
   }
 
   return {
+    studentsLoading,
     trackId, role, router, profileId, readOnly, canManagePlan, canChangePlan, loadingTrack, track,
     allTeachers, addTeacherToTrack, addTeacherId, setAddTeacherId, linkedPlan, loadingMyPlans, updatePlan,
     generateSchedule, evaluatingTeacherId, planFormPath, tab, setTab, openPlanSection, setOpenPlanSection,
