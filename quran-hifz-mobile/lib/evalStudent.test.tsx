@@ -1,4 +1,4 @@
-import { evalStudentId } from './queries/evaluations';
+import { evalStudentId } from './evalStudent';
 
 test('evalStudentId: id string, populated object, or null for a deleted student (no crash)', () => {
   expect(evalStudentId({ student: 's1' } as never)).toBe('s1');

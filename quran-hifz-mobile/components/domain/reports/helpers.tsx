@@ -3,7 +3,7 @@ import { type BadgeVariant } from '@/components/ui/Badge';
 import { type EvaluationRecord, type EvaluationScores } from '@/lib/queries/evaluations';
 import type {  } from '@/lib/queries/tracks';
 import type {  } from '@/lib/queries/teachers';
-import { evalStudentId, evalStudentName } from '@/lib/queries/evaluations';
+import { evalStudentId, evalStudentName } from '@/lib/evalStudent';
 
 /* ── helpers (ported from quran-hifz/src/quran/components/common/ReportsDashboard.tsx) ── */
 

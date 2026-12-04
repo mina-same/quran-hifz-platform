@@ -29,7 +29,7 @@ import {
 } from '@/lib/quranRange';
 import { toDateOnly } from '@/lib/date';
 import { blankEval, type StudentEval } from './helpers';
-import { evalStudentId } from '@/lib/queries/evaluations';
+import { evalStudentId } from '@/lib/evalStudent';
 
 /** All roster state: the day's assignments, per-student overrides, open-ward
  * edits, saved evaluations and the ward-direction / reached-point maths. */

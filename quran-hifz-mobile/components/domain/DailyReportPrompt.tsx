@@ -10,7 +10,7 @@ import { useEvaluations } from '@/lib/queries/evaluations';
 import { useDailyReportDraft } from '@/lib/queries/dailyReports';
 import DailyReportComposer from '@/components/domain/DailyReportComposer';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
-import { evalStudentId } from '@/lib/queries/evaluations';
+import { evalStudentId } from '@/lib/evalStudent';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 

@@ -32,7 +32,7 @@ import { MAX_SCORES, TOTAL_MAX, legacyScoresOf } from '@/lib/evaluationRubric';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { fmtDate, fmtDayLabel, toDateOnly } from '@/lib/date';
-import { evalStudentId, evalStudentName } from '@/lib/queries/evaluations';
+import { evalStudentId, evalStudentName } from '@/lib/evalStudent';
 
 export default function TeacherAttendance() {
   const theme = useAppTheme();

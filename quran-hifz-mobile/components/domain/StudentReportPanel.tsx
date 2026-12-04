@@ -16,7 +16,7 @@ import { coveredFlatRanges } from '@/lib/quranRange';
 import { computeJuzRows, type JuzStatus } from '@/lib/studentReport';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import ReportChartLine from '@/components/domain/ReportChartLine';
-import { evalStudentId, evalStudentName } from '@/lib/queries/evaluations';
+import { evalStudentId, evalStudentName } from '@/lib/evalStudent';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 type ReportStudent = { _id: string; name: string };
