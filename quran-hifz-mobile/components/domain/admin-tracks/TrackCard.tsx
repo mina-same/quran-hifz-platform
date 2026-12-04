@@ -145,7 +145,7 @@ export default function TrackCard({
 
         {/* today's portion — the one daily-useful line of the old «التفاصيل» block;
             everything else lives on the detail page this card opens. */}
-        {!!linkedPlan && <Text style={s.summaryText} numberOfLines={2}>{todayText}</Text>}
+        {(linkedPlan?.todayAssignments?.length ?? 0) > 0 && <Text style={s.summaryText} numberOfLines={2}>{todayText}</Text>}
       </Pressable>
       {children}
       </View>
