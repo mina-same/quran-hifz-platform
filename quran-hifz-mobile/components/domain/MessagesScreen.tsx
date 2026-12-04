@@ -18,7 +18,7 @@ type AppTheme = ReturnType<typeof useAppTheme>;
  *  student screen (with its compose box) and by admin/supervisor (inbox only). */
 
 const ROLE_AR: Record<string, string> = {
-  admin: 'الإدارة', supervisor: 'المشرف', teacher: 'المعلم', student: 'الطالب', parent: 'ولي الأمر',
+  admin: 'الإدارة', supervisor: 'المشرف', teacher: 'المعلم', student: 'الطالب', parent: 'ولي الأمر', system: 'النظام',
 };
 export default function MessagesScreen({ compose }: { compose?: ReactNode }) {
   const theme = useAppTheme();

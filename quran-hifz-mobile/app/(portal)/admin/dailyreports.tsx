@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { groupMissingByMasjid } from '@/components/domain/daily-report/missing';
 import { ScrollView, View, StyleSheet, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { IconAlertTriangle, IconChevronDown, IconChevronUp, IconClockExclamation, IconFileTypePdf } from '@tabler/icons-react-native';
@@ -194,13 +195,12 @@ export default function AdminDailyReports() {
               <IconClockExclamation size={16} color={theme.tone.red.text} />
               <Text style={s.bold}>لم تُرسل تقريرها بعد ({toAr(missing.length)})</Text>
             </View>
-            <View style={s.pills}>
-              {missing.map((t) => (
-                <View key={t._id} style={s.pill}>
-                  <Text style={s.small}>{t.title}{masjidOf(t).name ? ` — ${masjidOf(t).name}` : ''}</Text>
-                </View>
-              ))}
-            </View>
+            {groupMissingByMasjid(missing.map((t) => ({ title: t.title, masjid: masjidOf(t).name }))).map((g) => (
+              <Text key={g.masjid} style={s.small}>
+                <Text style={s.bold}>{`${g.masjid}: `}</Text>
+                {g.halqas.join('، ')}
+              </Text>
+            ))}
           </Card>
         )}
 
@@ -244,8 +244,6 @@ const createS = (theme: AppTheme) => StyleSheet.create({
   expanded: { gap: 10 },
   missing: { gap: 8 },
   missingHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  pill: { backgroundColor: theme.cardAlt, borderRadius: theme.radiusFull, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: theme.border },
   bold: { fontFamily: theme.fontCairoBold, fontSize: 13, color: theme.text },
   small: { fontSize: 12, color: theme.text },
   muted: { fontSize: 12, color: theme.textMuted },
