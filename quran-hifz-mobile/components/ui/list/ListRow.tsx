@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { IconChevronLeft } from '@tabler/icons-react-native';
 import Text from '@/components/ui/Text';
@@ -22,6 +22,7 @@ export default function ListRow({ title, subtitle, leading, trailing, onPress, o
   divider?: boolean;
 }) {
   const theme = useAppTheme();
+  const [pressed, setPressed] = useState(false);
   return (
     <Pressable
       haptic={onPress ? 'select' : 'none'}
@@ -32,7 +33,11 @@ export default function ListRow({ title, subtitle, leading, trailing, onPress, o
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={350}
-      style={({ pressed }) => [styles.row, divider && { borderTopWidth: 1, borderTopColor: theme.border }, pressed && { backgroundColor: theme.surface2 }]}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      // Plain array, never `style={({ pressed }) => …}`: NativeWind's JSX interop
+      // drops function styles on native and the row stacks vertically (cerebrum).
+      style={[styles.row, divider && { borderTopWidth: 1, borderTopColor: theme.border }, pressed && { backgroundColor: theme.surface2 }]}
     >
       {leading ?? <Avatar name={title} size={42} />}
       <View style={styles.body}>
