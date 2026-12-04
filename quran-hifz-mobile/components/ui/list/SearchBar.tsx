@@ -2,7 +2,6 @@ import { TextInput, View, StyleSheet } from 'react-native';
 import { IconSearch, IconX } from '@tabler/icons-react-native';
 import Pressable from '@/components/ui/Pressable';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
-import { textStart } from '@/lib/theme';
 
 /** Pinned list search: icon, text, and a 44pt clear button once there is text. */
 export default function SearchBar({ value, onChangeText, placeholder }: { value: string; onChangeText: (t: string) => void; placeholder: string }) {
@@ -30,6 +29,7 @@ export default function SearchBar({ value, onChangeText, placeholder }: { value:
 
 const styles = StyleSheet.create({
   box: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, paddingStart: 12, height: 46 },
-  input: { flex: 1, fontSize: 15, textAlign: textStart, paddingVertical: 0 },
+  // TextInput is NOT swapped under forced RTL (see lib/theme.ts) — 'right' reads right.
+  input: { flex: 1, fontSize: 15, textAlign: 'right', paddingVertical: 0 },
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 });
