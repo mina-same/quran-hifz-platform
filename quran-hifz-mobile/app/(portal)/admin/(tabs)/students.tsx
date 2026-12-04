@@ -1,81 +1,60 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, View, StyleSheet, RefreshControl } from 'react-native';
+import { FlatList, View, StyleSheet, RefreshControl } from 'react-native';
 import { useRouter } from 'expo-router';
-import { IconPencil, IconTrash } from '@tabler/icons-react-native';
-import Text from '@/components/ui/Text';
-import Pressable from '@/components/ui/Pressable';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import StatsRow from '@/components/ui/StatsRow';
-import Card from '@/components/ui/Card';
-import CardHeader from '@/components/ui/CardHeader';
-import Badge from '@/components/ui/Badge';
+import { IconUsers, IconSearch } from '@tabler/icons-react-native';
+import Text from '@/components/ui/Text';
 import Alert from '@/components/ui/Alert';
-import ProgressBar from '@/components/ui/ProgressBar';
-import IconButton from '@/components/ui/IconButton';
-import FormInput from '@/components/forms/FormInput';
+import Empty from '@/components/ui/Empty';
 import { SkeletonRows } from '@/components/ui/Skeleton';
-import { useStudents, useDeleteStudentWithParent, type Student } from '@/lib/queries/students';
+import SearchBar from '@/components/ui/list/SearchBar';
+import FilterChips from '@/components/ui/list/FilterChips';
+import ListRow from '@/components/ui/list/ListRow';
+import Fab from '@/components/ui/list/Fab';
+import { showRowMenu } from '@/components/ui/list/rowMenu';
 import AdminDeleteStudentDialog from '@/components/domain/AdminDeleteStudentDialog';
-import { useAdminParents } from '@/lib/queries/adminParents';
+import { useStudents, useDeleteStudentWithParent, type Student } from '@/lib/queries/students';
+import { useDebouncedValue } from '@/lib/hooks/useDebouncedValue';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { matchesGenderScope } from '@/lib/constants/genderScope';
+import { toAr, splitHalqaTitle } from '@/lib/format';
 
-type AppTheme = ReturnType<typeof useAppTheme>;
+type StatusFilter = 'all' | Student['status'];
 
-function getId(v: unknown): string {
-  if (v && typeof v === 'object' && '_id' in v) return (v as { _id: string })._id;
-  if (typeof v === 'string') return v;
-  return '';
+/** «الإتقان أ · جامع النور» — the student's halqa and its masjid, one line. */
+function context(st: Student): string {
+  const track = typeof st.track === 'object' ? st.track : null;
+  const masjid = track && typeof track.masjid === 'object' ? track.masjid?.name : undefined;
+  if (!track?.title) return [st.path, masjid].filter(Boolean).join(' · ');
+  const { name, place } = splitHalqaTitle(track.title, masjid);
+  return [name, place].filter(Boolean).join(' · ');
 }
 
-/** المسار: real track lives one hop away via `Student.track`, not the unused legacy `path` enum. */
-function trackLabel(s: Student): string | null {
-  const track = typeof s.track === 'object' ? s.track : null;
-  if (track?.title) return track.title;
-  if (s.path) return s.path;
-  return null;
-}
-function getTrackName(v: { title: string } | string | undefined): string {
-  if (v && typeof v === 'object' && 'title' in v) return v.title;
-  if (typeof v === 'string') return v;
-  return '—';
-}
+const attTone = (pct: number): 'green' | 'gold' | 'red' => (pct >= 90 ? 'green' : pct >= 75 ? 'gold' : 'red');
 
-/** المسجد: the student's masjid is reached through its track (same as web). */
-function getTrackMasjidName(track: Student['track']): string {
-  if (!track || typeof track !== 'object') return '';
-  const m = (track as { masjid?: unknown }).masjid;
-  if (m && typeof m === 'object' && 'name' in m) return (m as { name: string }).name;
-  return '';
-}
-
-type Tone = 'green' | 'gold' | 'red';
-function attendanceTone(pct: number): Tone {
-  if (pct >= 90) return 'green';
-  if (pct >= 75) return 'gold';
-  return 'red';
-}
-
-const STATUS_LABEL: Record<Student['status'], string> = { active: 'نشط', new: 'جديد', inactive: 'غير نشط' };
-const STATUS_VARIANT: Record<Student['status'], 'green' | 'gold' | 'gray'> = { active: 'green', new: 'gold', inactive: 'gray' };
-
+/** Admin › الطلاب: pinned search + status chips over a virtualised list of compact rows. */
 export default function AdminStudents() {
   const theme = useAppTheme();
-  const s = useMemo(() => createS(theme), [theme]);
   const router = useRouter();
   const genderScope = usePortalStore((st) => st.genderScope);
   const readOnly = usePortalStore((st) => st.readOnly);
-  const { data: allStudents = [], isLoading, isError, isRefetching, refetch } = useStudents();
-  const students = allStudents.filter((st) =>
-    matchesGenderScope(typeof st.track === 'string' ? undefined : st.track.masjid, genderScope),
-  );
-  const { data: parents = [] } = useAdminParents();
-
+  const { data: all = [], isLoading, isError, isRefetching, refetch } = useStudents();
   const deleteStudent = useDeleteStudentWithParent();
 
   const [search, setSearch] = useState('');
+  const [status, setStatus] = useState<StatusFilter>('all');
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const q = useDebouncedValue(search.trim(), 300);
+
+  const students = useMemo(
+    () => all.filter((st) => matchesGenderScope(typeof st.track === 'string' ? undefined : st.track.masjid, genderScope)),
+    [all, genderScope],
+  );
+  const count = (s: StatusFilter) => (s === 'all' ? students.length : students.filter((st) => st.status === s).length);
+  const rows = students.filter((st) => (status === 'all' || st.status === status) && (!q || st.name.includes(q)));
+
+  const open = (id: string) => router.push({ pathname: '/(portal)/admin/student-form', params: { id } } as never);
 
   async function handleDelete(withParent: boolean) {
     if (!deleteId) return;
@@ -86,124 +65,63 @@ export default function AdminStudents() {
     }
   }
 
-  const active = students.filter((st) => st.status === 'active').length;
-  const inactive = students.filter((st) => st.status === 'inactive').length;
-
-  const STATS = [
-    { label: 'إجمالي الطلاب', value: students.length, color: theme.green },
-    { label: 'نشطون',          value: active,          color: theme.gold },
-    { label: 'غير نشطين',      value: inactive,        color: theme.red },
-  ];
-
-  const q = search.trim();
-  const filtered = students.filter((st) => !q || st.name.includes(q));
-
-  // Each student id → the parent account that holds them, for the row's ولي الأمر line.
-  const parentByStudentId = new Map<string, { name: string; email: string }>();
-  for (const p of parents) {
-    for (const c of p.children) parentByStudentId.set(c._id, { name: p.name, email: p.email });
-  }
-
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-      <ScrollView
-        contentContainerStyle={s.page}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} colors={[theme.spinner]} tintColor={theme.spinner} />}
-      >
-        {isError && <Alert variant="error">تعذّر تحميل بيانات الطلاب</Alert>}
+    <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]} edges={['top']}>
+      <View style={styles.top}>
+        <Text style={[styles.title, { color: theme.text, fontFamily: theme.fontExtraBold }]} accessibilityRole="header">الطلاب</Text>
+        <SearchBar value={search} onChangeText={setSearch} placeholder="ابحث باسم الطالب" />
+        <FilterChips<StatusFilter>
+          value={status}
+          onChange={setStatus}
+          options={[
+            { id: 'all', label: 'الكل', count: count('all') },
+            { id: 'active', label: 'نشط', count: count('active') },
+            { id: 'new', label: 'جديد', count: count('new') },
+            { id: 'inactive', label: 'غير نشط', count: count('inactive') },
+          ]}
+        />
+      </View>
 
-        {!isLoading && <StatsRow stats={STATS} />}
+      {isError && <View style={styles.pad}><Alert variant="error">تعذّر تحميل بيانات الطلاب</Alert></View>}
 
-        {!readOnly && (
-          <Pressable style={s.addBtn} onPress={() => router.push('/(portal)/admin/register' as any)}>
-            <Text style={s.addBtnText}>+ تسجيل طالب جديد</Text>
-          </Pressable>
-        )}
-
-        <Card>
-          <FormInput placeholder="البحث باسم الطالب..." value={search} onChangeText={setSearch} />
-        </Card>
-
-        <Card noPadding>
-          <CardHeader title={`الطلاب (${filtered.length})`} style={{ padding: 16, paddingBottom: 8 }} />
-          <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
-            {isLoading && <SkeletonRows count={5} />}
-            {!isLoading && students.length === 0 && <Text style={s.empty}>لا يوجد طلاب مسجلون بعد</Text>}
-            {!isLoading && students.length > 0 && filtered.length === 0 && <Text style={s.empty}>لا توجد نتائج</Text>}
-
-            {!isLoading && filtered.map((st, i) => {
-              const track = trackLabel(st);
-              const linkedParent = parentByStudentId.get(st._id);
-              const guardianName = linkedParent?.name || st.parentName || st.guardian || null;
-              const guardianContact = linkedParent?.email || st.parentEmail || st.guardianPhone || null;
-              const att = theme.tone[attendanceTone(st.attendancePct)];
-              return (
-                <View key={st._id} style={[s.row, i < filtered.length - 1 && s.rowBorder]}>
-                  <View style={s.rowHead}>
-                    <Text style={s.name} numberOfLines={1}>{st.name}</Text>
-                    <Badge label={STATUS_LABEL[st.status]} variant={STATUS_VARIANT[st.status]} />
-                    <View style={[s.attPill, { backgroundColor: att.bg }]}>
-                      <Text style={[s.attPillText, { color: att.text }]}>حضور {st.attendancePct}٪</Text>
-                    </View>
+      {isLoading ? (
+        <View style={styles.pad}><SkeletonRows count={8} /></View>
+      ) : (
+        <FlatList
+          data={rows}
+          keyExtractor={(st) => st._id}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingBottom: 96 }}
+          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} colors={[theme.spinner]} tintColor={theme.spinner} />}
+          ListEmptyComponent={
+            students.length === 0
+              ? <Empty title="لا يوجد طلاب مسجلون بعد" icon={(c) => <IconUsers size={26} color={c} />} />
+              : <Empty title={q ? 'لا يوجد طالب بهذا الاسم' : 'لا يوجد طلاب بهذه الحالة'} hint="جرّب اسماً آخر أو حالة أخرى" icon={(c) => <IconSearch size={26} color={c} />} />
+          }
+          renderItem={({ item: st, index }) => {
+            const tone = theme.tone[attTone(st.attendancePct)];
+            return (
+              <ListRow
+                divider={index > 0}
+                title={st.name}
+                subtitle={context(st)}
+                trailing={
+                  <View style={[styles.pill, { backgroundColor: tone.bg }]} accessibilityLabel={`الحضور ${toAr(st.attendancePct)}٪`}>
+                    <Text style={{ fontSize: 12, fontFamily: theme.fontBold, color: tone.text }}>{`${toAr(st.attendancePct)}٪`}</Text>
                   </View>
+                }
+                onPress={readOnly ? undefined : () => open(st._id)}
+                onLongPress={readOnly ? undefined : () => showRowMenu(st.name, [
+                  { label: 'تعديل', onPress: () => open(st._id) },
+                  { label: 'حذف', destructive: true, onPress: () => setDeleteId(st._id) },
+                ])}
+              />
+            );
+          }}
+        />
+      )}
 
-                  {track && <Badge label={track} variant="gold" style={s.trackBadge} />}
-
-                  <View style={s.chips}>
-                    <View style={s.chip}>
-                      <Text style={s.chipText} numberOfLines={1}>المسار: {getTrackName(st.track)}</Text>
-                    </View>
-                    {!!getTrackMasjidName(st.track) && (
-                      <View style={s.chip}>
-                        <Text style={s.chipText} numberOfLines={1}>المسجد: {getTrackMasjidName(st.track)}</Text>
-                      </View>
-                    )}
-                    {typeof st.level === 'number' && (
-                      <View style={s.chip}>
-                        <Text style={s.chipText} numberOfLines={1}>المستوى: {st.level}</Text>
-                      </View>
-                    )}
-                  </View>
-
-                  <View style={s.guardian}>
-                    <Text style={s.guardianName} numberOfLines={1}>ولي الأمر: {guardianName ?? '—'}</Text>
-                    {!!guardianContact && (
-                      <Text style={s.guardianContact} numberOfLines={1}>{guardianContact}</Text>
-                    )}
-                  </View>
-
-                  <View style={s.progressWrap}>
-                    <View style={s.progressHead}>
-                      <Text style={s.progressLabel}>التقدم</Text>
-                      <Text style={s.progressPct}>{st.progressPct}٪</Text>
-                    </View>
-                    <ProgressBar value={st.progressPct} showPercent={false} />
-                  </View>
-
-                  {!readOnly && (
-                    <View style={s.actions}>
-                      <IconButton accessibilityLabel="تعديل" style={s.flex1} onPress={() => router.push({ pathname: '/(portal)/admin/student-form', params: { id: st._id } } as any)}>
-                        <View style={s.actionInner}>
-                          <IconPencil size={15} color={theme.textMuted} />
-                          <Text style={s.actionText}>تعديل</Text>
-                        </View>
-                      </IconButton>
-                      <IconButton accessibilityLabel="حذف" tone="danger" style={s.flex1} onPress={() => setDeleteId(st._id)}>
-                        <View style={s.actionInner}>
-                          <IconTrash size={15} color={theme.red} />
-                          <Text style={[s.actionText, { color: theme.red }]}>حذف</Text>
-                        </View>
-                      </IconButton>
-                    </View>
-                  )}
-                </View>
-              );
-            })}
-          </View>
-        </Card>
-      </ScrollView>
+      {!readOnly && <Fab label="تسجيل طالب" onPress={() => router.push('/(portal)/admin/register' as never)} />}
 
       <AdminDeleteStudentDialog
         visible={!!deleteId}
@@ -216,54 +134,10 @@ export default function AdminStudents() {
   );
 }
 
-function createS(theme: AppTheme) {
-  return StyleSheet.create({
-    safe: { flex: 1, backgroundColor: theme.bg },
-    page: { padding: theme.pagePadding, gap: 14 },
-
-    addBtn: { backgroundColor: theme.greenAccent, borderRadius: 8, padding: 12, alignItems: 'center' },
-    addBtnText: { color: theme.white, fontFamily: theme.fontCairoBold, fontSize: 14 },
-
-    row: { paddingVertical: 14, gap: 10 },
-    rowBorder: { borderBottomWidth: 1, borderBottomColor: theme.border },
-
-    // Name takes the width it needs; the status/attendance pills never get pushed off-screen.
-    rowHead: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-    name: { flex: 1, fontSize: 15, fontFamily: theme.fontCairoBold, color: theme.text },
-
-    attPill: { borderRadius: theme.radiusFull, paddingHorizontal: 10, paddingVertical: 4 },
-    attPillText: { fontSize: 11, fontFamily: theme.fontCairoBold },
-
-    // A long track title ellipsizes on its own line instead of squeezing the name.
-    trackBadge: { alignSelf: 'stretch' },
-
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-    chip: {
-      backgroundColor: theme.tone.gray.bg,
-      borderRadius: theme.radiusSm,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      flexShrink: 1,
-      maxWidth: '100%',
-    },
-    chipText: { fontSize: 11, fontFamily: theme.fontCairo, color: theme.tone.gray.text },
-
-    guardian: { gap: 2 },
-    guardianName: { fontSize: 12, fontFamily: theme.fontCairo, color: theme.textMuted },
-    // textMuted, not textFaint: `textFaint` is white-on-dark ink and vanishes on a light card.
-    guardianContact: { fontSize: 11, fontFamily: theme.fontCairo, color: theme.textMuted, opacity: 0.85 },
-
-    progressWrap: { gap: 4 },
-    progressHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    progressLabel: { fontSize: 12, fontFamily: theme.fontCairo, color: theme.textMuted },
-    progressPct: { fontSize: 12, fontFamily: theme.fontCairoBold, color: theme.text },
-
-    actions: { flexDirection: 'row', gap: 8, marginTop: 2 },
-    flex1: { flex: 1 },
-    actionInner: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    actionText: { fontSize: 12, fontFamily: theme.fontCairoBold, color: theme.textMuted },
-
-
-    empty: { textAlign: 'center', color: theme.textMuted, fontFamily: theme.fontCairo, fontSize: 13, paddingVertical: 24 },
-  });
-}
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  top: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, gap: 10 },
+  title: { fontSize: 24, lineHeight: 34 },
+  pad: { paddingHorizontal: 16 },
+  pill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
+});
