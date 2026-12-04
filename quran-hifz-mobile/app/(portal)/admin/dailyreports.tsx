@@ -145,7 +145,6 @@ export default function AdminDailyReports() {
           />
         }
       >
-        <Text style={s.title}>التقارير اليومية للحلقات</Text>
         <DailyReportDateBar date={date} onChange={setDate} />
         {date !== today && <Button label="اليوم" variant="outline" size="sm" onPress={() => setDate(today)} />}
         <FormSelect
@@ -232,7 +231,6 @@ export default function AdminDailyReports() {
 const createS = (theme: AppTheme) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: theme.bg },
   page: { padding: theme.pagePadding, gap: 12 },
-  title: { fontFamily: theme.fontCairoBold, fontSize: 18, color: theme.text },
   item: { gap: 10 },
   itemTap: { gap: 6 },
   itemHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },

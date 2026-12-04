@@ -29,7 +29,7 @@ test('admin = a native Stack: the tab group + every sub-page pushed with a title
     expect(typeof s!.options!.title).toBe('string');
   }
   for (const form of ['register', 'student-form', 'teacher-form', 'masjid-form', 'track-form', 'plan-form']) {
-    expect(stack.find((x) => x.name === form)?.options?.presentation).toBe('modal');
+    expect(stack.find((x) => x.name === form)?.options).toMatchObject({ presentation: 'modal', headerShown: false }); // FormPage draws its own header
   }
 });
 

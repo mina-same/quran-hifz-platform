@@ -49,7 +49,6 @@ export default function AdminGradeChangesScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} />}
       >
-        <Text style={s.title}>سجل تعديل الدرجات</Text>
         <View style={s.noteRow}>
           <IconInfoCircle size={15} color={theme.textMuted} />
           <Text style={s.note}>الدرجات والحضور التي عُدِّلت بعد إرسال التقرير اليومي للحلقة.</Text>
@@ -109,7 +108,6 @@ function createStyles(theme: ReturnType<typeof useAppTheme>) {
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: theme.bg },
     page: { padding: theme.pagePadding, gap: 12 },
-    title: { fontFamily: theme.fontCairoBold, fontSize: 18, color: theme.text },
     noteRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     note: { flex: 1, fontFamily: theme.fontCairo, fontSize: 13, color: theme.textMuted },
     filters: { gap: 10 },

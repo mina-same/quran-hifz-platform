@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
 
@@ -8,7 +9,7 @@ import { join } from 'path';
  * source instead. Use a plain style array + onPressIn/onPressOut state.
  */
 function files(dir: string): string[] {
-  return readdirSync(dir).flatMap((f) => {
+  return readdirSync(dir).flatMap((f: string) => {
     const p = join(dir, f);
     if (statSync(p).isDirectory()) return f === 'node_modules' ? [] : files(p);
     return /\.tsx$/.test(f) && !/\.test\.tsx$/.test(f) ? [p] : [];
