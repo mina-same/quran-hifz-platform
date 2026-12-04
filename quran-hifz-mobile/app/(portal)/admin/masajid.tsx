@@ -1,35 +1,32 @@
-import { useMemo, useState } from 'react';
-import { ScrollView, View, StyleSheet, RefreshControl } from 'react-native';
-import { toast } from '@/components/ui/Toast';
+import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { IconBuildingArch, IconPencil, IconTrash } from '@tabler/icons-react-native';
-import Text from '@/components/ui/Text';
-import Pressable from '@/components/ui/Pressable';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Card from '@/components/ui/Card';
-import CardHeader from '@/components/ui/CardHeader';
-import IconButton from '@/components/ui/IconButton';
+import { IconBuildingArch } from '@tabler/icons-react-native';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
-import MasjidAccordion from '@/components/domain/MasjidAccordion';
-import { SkeletonRows } from '@/components/ui/Skeleton';
+import { toast } from '@/components/ui/Toast';
+import AdminList from '@/components/ui/list/AdminList';
+import ListRow from '@/components/ui/list/ListRow';
+import FilterChips from '@/components/ui/list/FilterChips';
+import { showRowMenu } from '@/components/ui/list/rowMenu';
 import { useMasajid, useDeleteMasjid } from '@/lib/queries/masajid';
-import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { usePortalStore } from '@/lib/store/portalStore';
+import { countedAr, HALQAS } from '@/lib/format';
 
-type AppTheme = ReturnType<typeof useAppTheme>;
+type Gender = 'all' | 'male' | 'female';
 
+/** Admin › المساجد والدور النسائية: compact rows (location · halqas), بنين/بنات chips. */
 export default function AdminMasajid() {
-  const theme = useAppTheme();
-  const s = useMemo(() => createS(theme), [theme]);
+  const router = useRouter();
   const genderScope = usePortalStore((st) => st.genderScope);
   const readOnly = usePortalStore((st) => st.readOnly);
-  const { data: allMasajid = [], isLoading, isError, isRefetching: isRefreshing, refetch: onRefresh } = useMasajid();
-  const masajid = genderScope === 'all' ? allMasajid : allMasajid.filter((m) => m.gender === genderScope);
-
+  const { data: all = [], isLoading, isError, isRefetching, refetch } = useMasajid();
+  const scoped = genderScope === 'all' ? all : all.filter((m) => m.gender === genderScope);
+  const [gender, setGender] = useState<Gender>('all');
+  const masajid = gender === 'all' ? scoped : scoped.filter((m) => m.gender === gender);
   const deleteMasjid = useDeleteMasjid();
-  const router = useRouter();
-
   const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  const edit = (id?: string) =>
+    router.push((id ? { pathname: '/(portal)/admin/masjid-form', params: { id } } : '/(portal)/admin/masjid-form') as never);
 
   async function handleDelete() {
     if (!deleteId) return;
@@ -42,49 +39,43 @@ export default function AdminMasajid() {
   }
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
-      <ScrollView
-        contentContainerStyle={s.page}
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} colors={[theme.spinner]} tintColor={theme.spinner} />}
-      >
-        {!readOnly && (
-          <Pressable style={s.addBtn} onPress={() => router.push('/(portal)/admin/masjid-form' as any)}>
-            <Text style={s.addBtnText}>+ مسجد جديد</Text>
-          </Pressable>
-        )}
-
-        <Card>
-          <CardHeader title="المساجد والدور النسائية" />
-          {isLoading && <SkeletonRows count={3} rowHeight={56} />}
-          {isError && <Text style={s.error}>تعذّر تحميل المساجد</Text>}
-
-          {!isLoading && masajid.length === 0 && (
-            <View style={s.empty}>
-              <IconBuildingArch size={30} color={theme.textMuted} />
-              <Text style={s.muted}>لا توجد مساجد مسجلة بعد</Text>
-            </View>
-          )}
-
-          {masajid.map((masjid) => (
-            <MasjidAccordion
-              key={masjid._id}
-              masjid={masjid}
-              actions={readOnly ? undefined : (
-                <>
-                  <IconButton accessibilityLabel="تعديل" onPress={() => router.push({ pathname: '/(portal)/admin/masjid-form', params: { id: masjid._id } } as any)}>
-                    <IconPencil size={15} color={theme.textMuted} />
-                  </IconButton>
-                  <IconButton accessibilityLabel="حذف" tone="danger" onPress={() => setDeleteId(masjid._id)}>
-                    <IconTrash size={15} color={theme.red} />
-                  </IconButton>
-                </>
-              )}
-            />
-          ))}
-        </Card>
-      </ScrollView>
-
+    <AdminList
+      items={masajid}
+      keyOf={(m) => m._id}
+      isLoading={isLoading}
+      isError={isError}
+      errorText="تعذّر تحميل المساجد"
+      isRefetching={isRefetching}
+      onRefresh={refetch}
+      search={{ placeholder: 'ابحث باسم المسجد أو الحي', matches: (m, q) => m.name.includes(q) || m.location.includes(q) }}
+      filters={genderScope === 'all' ? (
+        <FilterChips<Gender>
+          value={gender}
+          onChange={setGender}
+          options={[
+            { id: 'all', label: 'الكل', count: scoped.length },
+            { id: 'male', label: 'بنين', count: scoped.filter((m) => m.gender === 'male').length },
+            { id: 'female', label: 'بنات', count: scoped.filter((m) => m.gender === 'female').length },
+          ]}
+        />
+      ) : undefined}
+      emptyTitle="لا توجد مساجد مسجلة بعد"
+      emptyIcon={(c) => <IconBuildingArch size={26} color={c} />}
+      noMatchTitle="لا يوجد مسجد بهذا الاسم"
+      fab={readOnly ? undefined : { label: 'مسجد جديد', onPress: () => edit() }}
+      renderRow={(m, i) => (
+        <ListRow
+          divider={i > 0}
+          title={m.name}
+          subtitle={[m.location, countedAr(m.tracks?.length ?? 0, HALQAS)].filter(Boolean).join(' · ')}
+          onPress={readOnly ? undefined : () => edit(m._id)}
+          onLongPress={readOnly ? undefined : () => showRowMenu(m.name, [
+            { label: 'تعديل', onPress: () => edit(m._id) },
+            { label: 'حذف', destructive: true, onPress: () => setDeleteId(m._id) },
+          ])}
+        />
+      )}
+    >
       <ConfirmDialog
         visible={!!deleteId}
         title="حذف المسجد"
@@ -93,18 +84,6 @@ export default function AdminMasajid() {
         onConfirm={handleDelete}
         onCancel={() => setDeleteId(null)}
       />
-    </SafeAreaView>
+    </AdminList>
   );
-}
-
-function createS(theme: AppTheme) {
-  return StyleSheet.create({
-    safe: { flex: 1, backgroundColor: theme.bg },
-    page: { padding: theme.pagePadding, gap: 14 },
-    addBtn: { backgroundColor: theme.greenAccent, borderRadius: 8, padding: 12, alignItems: 'center' },
-    addBtnText: { color: theme.white, fontFamily: theme.fontCairoBold, fontSize: 14 },
-    muted: { fontSize: 13, color: theme.textMuted, fontFamily: theme.fontCairo, textAlign: 'center' },
-    empty: { alignItems: 'center', gap: 10, paddingVertical: 28 },
-    error: { fontSize: 13, color: theme.red, fontFamily: theme.fontCairo, textAlign: 'center', paddingVertical: 12 },
-  });
 }

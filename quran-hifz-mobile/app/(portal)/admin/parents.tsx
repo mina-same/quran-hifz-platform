@@ -1,17 +1,15 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, View, StyleSheet, RefreshControl } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import Text from '@/components/ui/Text';
-import Pressable from '@/components/ui/Pressable';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { IconUserPlus, IconPencil, IconX, IconCircleCheck, IconLink } from '@tabler/icons-react-native';
-import Card from '@/components/ui/Card';
-import CardHeader from '@/components/ui/CardHeader';
+import AdminList from '@/components/ui/list/AdminList';
+import ListRow from '@/components/ui/list/ListRow';
+import { showRowMenu } from '@/components/ui/list/rowMenu';
+import { IconCircleCheck, IconUserHeart } from '@tabler/icons-react-native';
 import Badge from '@/components/ui/Badge';
 import Alert from '@/components/ui/Alert';
 import { toast } from '@/components/ui/Toast';
 import Button from '@/components/ui/Button';
 import BottomSheet from '@/components/ui/BottomSheet';
-import { SkeletonRows } from '@/components/ui/Skeleton';
 import FormGroup from '@/components/forms/FormGroup';
 import FormInput from '@/components/forms/FormInput';
 import FormSelect from '@/components/forms/FormSelect';
@@ -24,28 +22,7 @@ import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { usePortalStore } from '@/lib/store/portalStore';
 import type { ApiError } from '@/lib/api';
 
-type AddForm = { name: string; email: string; password: string };
-const EMPTY_ADD: AddForm = { name: '', email: '', password: '' };
-
-type EditForm = { name: string; email: string; newPassword: string };
-type Credentials = { email: string; password: string };
-
-function ChildChip({ name, onRemove, theme }: { name: string; onRemove?: () => void; theme: ReturnType<typeof useAppTheme> }) {
-  return (
-    <View style={{
-      flexDirection: 'row', alignItems: 'center', gap: 4,
-      backgroundColor: theme.greenPale, borderRadius: theme.radiusFull,
-      paddingHorizontal: 10, paddingVertical: 4,
-    }}>
-      <Text style={{ fontSize: 12, fontFamily: theme.fontCairo, color: theme.green }}>{name}</Text>
-      {!!onRemove && (
-        <Pressable haptic="medium" onPress={onRemove} hitSlop={6}>
-          <IconX size={13} color={theme.green} />
-        </Pressable>
-      )}
-    </View>
-  );
-}
+import { ChildChip, EMPTY_ADD, type AddForm, type EditForm, type Credentials } from '@/components/domain/admin-parents/parts';
 
 export default function AdminParents() {
   const theme = useAppTheme();
@@ -63,7 +40,6 @@ export default function AdminParents() {
   const linkChild = useLinkChild();
   const unlinkChild = useUnlinkChild();
 
-  const [search, setSearch] = useState('');
 
   const [addOpen, setAddOpen] = useState(false);
   const [addForm, setAddForm] = useState<AddForm>(EMPTY_ADD);
@@ -78,20 +54,8 @@ export default function AdminParents() {
   const [selectedStudentId, setSelectedStudentId] = useState('');
 
   const styles = useMemo(() => StyleSheet.create({
-    safe: { flex: 1, backgroundColor: theme.bg },
-    page: { padding: theme.pagePadding, gap: 14 },
-    countText: { fontSize: 12, fontFamily: theme.fontCairo, color: theme.textMuted, marginTop: 8 },
-    row: { paddingVertical: 14, gap: 10 },
-    rowBorder: { borderBottomWidth: 1, borderBottomColor: theme.border },
-    rowHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: theme.greenPale, alignItems: 'center', justifyContent: 'center' },
-    avatarText: { fontSize: 13, fontFamily: theme.fontCairoBold, color: theme.green },
-    name: { flex: 1, fontSize: 14, fontFamily: theme.fontCairoBold, color: theme.text },
-    email: { fontSize: 12, fontFamily: theme.fontCairo, color: theme.textMuted, textAlign: 'left', writingDirection: 'ltr' },
     childLabel: { fontSize: 11, fontFamily: theme.fontCairo, color: theme.textMuted },
     childrenWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-    actionsRow: { flexDirection: 'row', gap: 8 },
-    empty: { textAlign: 'center', color: theme.textMuted, fontFamily: theme.fontCairo, fontSize: 13, paddingVertical: 24 },
     sheetBody: { paddingHorizontal: 18, paddingTop: 8, gap: 12 },
     sheetTitle: { fontSize: 15, fontFamily: theme.fontCairoBold, color: theme.text, paddingHorizontal: 18, marginBottom: 4 },
     credCenter: { alignItems: 'center', paddingBottom: 4 },
@@ -185,11 +149,6 @@ export default function AdminParents() {
     setLinkParent((p) => (p && p._id === parentId ? { ...p, children: p.children.filter((c) => c._id !== studentId) } : p));
   }
 
-  const filtered = parents.filter((p) => {
-    const q = search.trim().toLowerCase();
-    if (!q) return true;
-    return p.name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q);
-  });
 
   const linkedIds = new Set(linkParent?.children.map((c) => c._id) ?? []);
   const availableStudents = students.filter((s) => !linkedIds.has(s._id));
@@ -200,75 +159,36 @@ export default function AdminParents() {
   });
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-      <ScrollView
-        contentContainerStyle={styles.page}
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.spinner]} tintColor={theme.spinner} />}
-      >
-        {isError && <Alert variant="error">تعذّر تحميل بيانات أولياء الأمور</Alert>}
-
-        <Card>
-          <FormInput
-            placeholder="البحث بالاسم أو البريد الإلكتروني..."
-            value={search}
-            onChangeText={setSearch}
-          />
-          {!isLoading && !isError && (
-            <Text style={styles.countText}>{filtered.length} من {parents.length} ولي أمر</Text>
-          )}
-          {!readOnly && (
-            <View style={{ marginTop: 12 }}>
-              <Button label="إضافة ولي أمر" icon={<IconUserPlus size={16} color={theme.white} />} onPress={openAdd} fullWidth />
-            </View>
-          )}
-        </Card>
-
-        <Card noPadding>
-          <CardHeader title="قائمة أولياء الأمور" style={{ padding: 16, paddingBottom: 8 }} />
-          <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
-            {isLoading && <SkeletonRows count={4} />}
-
-            {!isLoading && !isError && parents.length === 0 && (
-              <Text style={styles.empty}>لا يوجد أولياء أمور مسجلون بعد</Text>
-            )}
-            {!isLoading && !isError && parents.length > 0 && filtered.length === 0 && (
-              <Text style={styles.empty}>لا توجد نتائج مطابقة لبحثك</Text>
-            )}
-
-            {!isLoading && filtered.map((p, i) => (
-              <View key={p._id} style={[styles.row, i < filtered.length - 1 && styles.rowBorder]}>
-                <View style={styles.rowHead}>
-                  <View style={styles.avatar}>
-                    <Text style={styles.avatarText}>{p.name.trim().charAt(0)}</Text>
-                  </View>
-                  <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
-                  <Badge label={p.isActive ? 'نشط' : 'غير نشط'} variant={p.isActive ? 'green' : 'gray'} />
-                </View>
-
-                <Text style={styles.email}>{p.email}</Text>
-
-                <View style={{ gap: 6 }}>
-                  <Text style={styles.childLabel}>الأبناء{p.children.length > 0 ? ` (${p.children.length})` : ''}</Text>
-                  <View style={styles.childrenWrap}>
-                    {p.children.length === 0 && <Text style={styles.childLabel}>لا يوجد أبناء</Text>}
-                    {p.children.map((c) => (
-                      <ChildChip key={c._id} name={c.name} theme={theme} onRemove={readOnly ? undefined : () => handleUnlink(p._id, c._id)} />
-                    ))}
-                  </View>
-                </View>
-
-                {!readOnly && (
-                  <View style={styles.actionsRow}>
-                    <Button label="تعديل" variant="ghost" icon={<IconPencil size={14} color={theme.green} />} onPress={() => openEdit(p)} />
-                    <Button label="ربط" variant="ghost" icon={<IconLink size={14} color={theme.green} />} onPress={() => openLink(p)} />
-                  </View>
-                )}
-              </View>
-            ))}
-          </View>
-        </Card>
-      </ScrollView>
+    <AdminList
+      items={parents}
+      keyOf={(p) => p._id}
+      isLoading={isLoading}
+      isError={isError}
+      errorText="تعذّر تحميل بيانات أولياء الأمور"
+      isRefetching={refreshing}
+      onRefresh={onRefresh}
+      search={{
+        placeholder: 'ابحث بالاسم أو البريد',
+        matches: (p, q) => p.name.toLowerCase().includes(q.toLowerCase()) || p.email.toLowerCase().includes(q.toLowerCase()),
+      }}
+      emptyTitle="لا يوجد أولياء أمور مسجلون بعد"
+      emptyIcon={(c) => <IconUserHeart size={26} color={c} />}
+      noMatchTitle="لا توجد نتائج مطابقة لبحثك"
+      fab={readOnly ? undefined : { label: 'إضافة ولي أمر', onPress: openAdd }}
+      renderRow={(p, i) => (
+        <ListRow
+          divider={i > 0}
+          title={p.name}
+          subtitle={p.children.length ? `الأبناء: ${p.children.map((c) => c.name.split(' ')[0]).join('، ')}` : 'لا يوجد أبناء مرتبطون'}
+          trailing={!p.isActive ? <Badge label="غير نشط" variant="gray" /> : undefined}
+          onPress={readOnly ? undefined : () => openLink(p)}
+          onLongPress={readOnly ? undefined : () => showRowMenu(p.name, [
+            { label: 'تعديل', onPress: () => openEdit(p) },
+            { label: 'ربط الأبناء', onPress: () => openLink(p) },
+          ])}
+        />
+      )}
+    >
 
       {/* Add parent */}
       <BottomSheet visible={addOpen} onClose={() => setAddOpen(false)} snapPoints={['65%']}>
@@ -374,6 +294,6 @@ export default function AdminParents() {
           />
         </View>
       </BottomSheet>
-    </SafeAreaView>
+    </AdminList>
   );
 }

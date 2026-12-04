@@ -27,3 +27,12 @@ export function splitHalqaTitle(title: string, place?: string): { name: string; 
   if (i > 0 && title.slice(i + 3).trim() === place.trim()) return { name: title.slice(0, i).trim(), place };
   return { name: title, place };
 }
+
+/** Arabic counted noun with Arabic digits: ١ → one form, ٢ → dual, ٣–١٠ → few, ١١+ → many. */
+export function countedAr(n: number, [one, two, few, many]: [string, string, string, string]): string {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  return `${toAr(n)} ${n <= 10 ? few : many}`;
+}
+export const HALQAS: [string, string, string, string] = ['حلقة واحدة', 'حلقتان', 'حلقات', 'حلقة'];
+export const STUDENTS: [string, string, string, string] = ['طالب واحد', 'طالبان', 'طلاب', 'طالباً'];

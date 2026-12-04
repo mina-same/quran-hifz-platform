@@ -1,6 +1,6 @@
 import type { DashboardAlerts } from '@/lib/queries/stats';
 import type { KPI } from '@/lib/queries/kpis';
-import { toAr } from '@/lib/format';
+import { toAr, countedAr as counted } from '@/lib/format';
 
 export type InboxTone = 'red' | 'gold' | 'blue';
 export type InboxIcon = 'report' | 'absent' | 'kpi' | 'edit' | 'message' | 'capacity';
@@ -14,13 +14,6 @@ export type InboxItem = {
   sub?: string;
   route: string;
 };
-
-/** Arabic counted noun with Arabic digits: ١ → one form, ٢ → dual, ٣–١٠ → few, ١١+ → many. */
-function counted(n: number, [one, two, few, many]: [string, string, string, string]): string {
-  if (n === 1) return one;
-  if (n === 2) return two;
-  return `${toAr(n)} ${n <= 10 ? few : many}`;
-}
 
 /** Up to three names, then «و N أخرى». */
 function preview(names: string[]): string {
