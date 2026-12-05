@@ -46,6 +46,8 @@ import { useAppTheme } from '@/lib/hooks/useAppTheme';
 
 import { buildActivity, shortDate } from '@/components/domain/student-dashboard/activity';
 import { createStyles } from '@/components/domain/student-dashboard/styles';
+import type { ApiError } from '@/lib/api';
+import Button from '@/components/ui/Button';
 
 /** Juz target of each memorisation path (web PATH_GOAL). */
 const PATH_GOAL: Record<string, number> = {
@@ -62,7 +64,8 @@ export default function StudentDashboard() {
   const authUser = usePortalStore((s) => s.authUser);
   const studentId = authUser?.profileId;
 
-  const { data: student, isLoading: studentLoading, isError: studentError, isRefetching: studentRefetching, refetch: refetchStudent } = useStudent(studentId);
+  const { data: student, isLoading: studentLoading, isError: studentError, error: studentErr, isRefetching: studentRefetching, refetch: refetchStudent } = useStudent(studentId);
+  const logout = usePortalStore((s) => s.logout);
   const { data: homework = [], isLoading: hwLoading, isRefetching: hwRefetching, refetch: refetchHw } = useHomework({ student: studentId });
   const trackObj = student && typeof student.track === 'object' ? student.track : null;
   const trackId = trackObj?._id ?? (student && typeof student.track === 'string' ? student.track : undefined);
@@ -89,6 +92,23 @@ export default function StudentDashboard() {
       <SafeAreaView style={styles.safe} edges={['top']}>
         {header}
         <View style={styles.page}><SkeletonRows count={6} /></View>
+      </SafeAreaView>
+    );
+  }
+
+  // The login works but its student profile is gone (deleted/unlinked): say so
+  // and give a way out, instead of a dead-end "couldn't load".
+  if ((studentErr as ApiError | null)?.status === 404) {
+    return (
+      <SafeAreaView style={styles.safe} edges={['top']}>
+        {header}
+        <View style={styles.page}>
+          <Empty
+            title="حسابك غير مرتبط بملف طالب"
+            hint="تواصل مع إدارة الجمعية لربط حسابك بملفك في الحلقة."
+            action={<Button label="تسجيل الخروج" variant="ghost" onPress={() => { logout(); }} />}
+          />
+        </View>
       </SafeAreaView>
     );
   }

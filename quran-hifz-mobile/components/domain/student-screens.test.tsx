@@ -67,3 +67,18 @@ describe('student dashboard = web StudentDashboard', () => {
     expect(screen.queryByText('حضرت حلقة الفجر')).toBeNull();
   });
 });
+
+test('account without a student profile (404): clear message + logout, not a dead-end error', async () => {
+  const students = jest.requireMock('@/lib/queries/students');
+  const real = students.useStudent;
+  const { ApiError } = jest.requireActual('@/lib/api');
+  students.useStudent = () => ({ data: undefined, isLoading: false, isError: true, error: new ApiError(404, 'الطالب غير موجود'), isRefetching: false, refetch: jest.fn() });
+  const logout = jest.fn(async () => {});
+  await act(async () => usePortalStore.setState({ logout } as never));
+  await render(<StudentDashboard />);
+  expect(screen.getByText('حسابك غير مرتبط بملف طالب')).toBeTruthy();
+  const { fireEvent } = require('@testing-library/react-native');
+  await fireEvent.press(screen.getByText('تسجيل الخروج'));
+  expect(logout).toHaveBeenCalled();
+  students.useStudent = real;
+});
