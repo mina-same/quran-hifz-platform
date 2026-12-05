@@ -10,10 +10,6 @@ export function useHomeStyles() {
     return StyleSheet.create({
       safe: { flex: 1, backgroundColor: theme.bg },
       page: { padding: theme.pagePadding, gap: 16, paddingBottom: 32 },
-      // header
-      hello: { fontSize: 13, fontFamily: theme.fontRegular, color: theme.textMuted },
-      name: { fontSize: 24, lineHeight: 34, fontFamily: theme.fontExtraBold, color: theme.text },
-      date: { fontSize: 12, fontFamily: theme.fontRegular, color: theme.textMuted, marginTop: 2 },
       // section titles
       section: { fontSize: 15, fontFamily: theme.fontExtraBold, color: theme.text, marginBottom: 8 },
       // inbox card

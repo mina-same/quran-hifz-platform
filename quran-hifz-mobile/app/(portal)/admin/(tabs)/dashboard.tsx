@@ -6,11 +6,11 @@ import Text from '@/components/ui/Text';
 import Card from '@/components/ui/Card';
 import CardHeader from '@/components/ui/CardHeader';
 import ProgressBar from '@/components/ui/ProgressBar';
+import HomeGreeting from '@/components/layout/HomeGreeting';
 import TodayInbox from '@/components/domain/admin-home/TodayInbox';
 import QuickActions from '@/components/domain/admin-home/QuickActions';
-import { buildInbox, greeting } from '@/components/domain/admin-home/inbox';
+import { buildInbox } from '@/components/domain/admin-home/inbox';
 import { useHomeStyles } from '@/components/domain/admin-home/styles';
-import { hijriAr, weekdayAr } from '@/components/domain/daily-report/text';
 import { useStats, useDashboardAlerts } from '@/lib/queries/stats';
 import { useKpis } from '@/lib/queries/kpis';
 import { useStudents } from '@/lib/queries/students';
@@ -19,7 +19,6 @@ import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { matchesGenderScope } from '@/lib/constants/genderScope';
 import { toAr } from '@/lib/format';
-import { todayIso } from '@/lib/date';
 
 /**
  * Admin home = "what needs me today": greeting, the action inbox (each row
@@ -55,7 +54,6 @@ export default function AdminHome() {
     return Object.entries(counts).map(([name, count]) => ({ name, count, pct: (count / total) * 100 })).sort((a, b) => b.count - a.count);
   }, [studentsQuery.data, genderScope]);
 
-  const today = todayIso();
   const d = stats.data;
   const STATS = [
     { label: 'الطلاب', value: d ? toAr(d.totalStudents) : '—' },
@@ -72,11 +70,7 @@ export default function AdminHome() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} colors={[theme.spinner]} tintColor={theme.spinner} />}
       >
-        <View accessibilityRole="header">
-          <Text style={s.hello}>{greeting()}</Text>
-          <Text style={s.name}>{authUser?.name ?? 'الإدارة'}</Text>
-          <Text style={s.date}>{`${weekdayAr(today)} · ${hijriAr(today)} هـ`}</Text>
-        </View>
+        <HomeGreeting name={authUser?.name ?? 'الإدارة'} />
 
         <TodayInbox items={inbox} />
 

@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { ScrollView, View, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  IconHome,
   IconBook,
   IconCalendarCheck,
   IconStar,
@@ -15,10 +14,9 @@ import {
   IconLayoutGrid,
   IconChartAreaLine,
   IconChartLine,
-  IconHistory,
-} from '@tabler/icons-react-native';
+  IconHistory } from '@tabler/icons-react-native';
 import Text from '@/components/ui/Text';
-import ScreenHeader from '@/components/layout/ScreenHeader';
+import HomeGreeting from '@/components/layout/HomeGreeting';
 import AyahBar from '@/components/ui/AyahBar';
 import StatsRow from '@/components/ui/StatsRow';
 import Card from '@/components/ui/Card';
@@ -85,7 +83,11 @@ export default function StudentDashboard() {
     refetchEvals();
   };
 
-  const header = <ScreenHeader title="لوحتي" icon={(c) => <IconHome size={20} color={c} />} />;
+  const header = (
+    <View style={{ paddingHorizontal: theme.pagePadding, paddingTop: 12, paddingBottom: 4 }}>
+      <HomeGreeting name={student?.name ?? authUser?.name ?? ''} />
+    </View>
+  );
 
   if (isLoading) {
     return (

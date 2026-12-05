@@ -41,7 +41,11 @@ beforeEach(async () => {
 describe('student dashboard = web StudentDashboard', () => {
   test('header, stats row and the feature tile against the path goal', async () => {
     await render(<StudentDashboard />);
+    // mobile home header: greeting + the student's name (no web-style top bar)
     expect(screen.getByRole('header')).toBeTruthy();
+    expect(screen.getByText(/صباح الخير|مساء الخير/)).toBeTruthy();
+    expect(screen.getByText('عبدالله')).toBeTruthy();
+    expect(screen.queryByText('لوحتي')).toBeNull();
     for (const l of ['جزءاً أتممت حفظه', 'نسبة حضوري', 'معدل تقييمي', 'واجبات أرسلتها']) expect(screen.getByText(l)).toBeTruthy();
     expect(screen.getByText('٩٥٪')).toBeTruthy();
     expect(screen.getByText('رحلة حفظي')).toBeTruthy();
