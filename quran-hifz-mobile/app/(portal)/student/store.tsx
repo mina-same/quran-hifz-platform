@@ -9,10 +9,11 @@ import CardHeader from '@/components/ui/CardHeader';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 
 import { success, error } from '@/lib/haptics';
+import { useMyRanking } from '@/lib/queries/rankings';
+import { toAr } from '@/lib/format';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
-const MY_PTS = 740;
 const ITEMS = [
   { id: 1, name: 'كتاب تجويد مُصوَّر',     pts: 200, Icon: IconBook },
   { id: 2, name: 'مسبحة إلكترونية',        pts: 350, Icon: IconCircle },
@@ -25,6 +26,9 @@ const ITEMS = [
 export default function StudentStore() {
   const theme = useAppTheme();
   const s = useMemo(() => createS(theme), [theme]);
+  // Real balance: the student's total points (/rankings/me, all time).
+  const { data: ranking } = useMyRanking('all');
+  const MY_PTS = Math.round(ranking?.me.points ?? 0);
   const [redeemed, setRedeemed] = useState<number | null>(null);
 
   function handleRedeem(id: number, pts: number) {
@@ -35,13 +39,13 @@ export default function StudentStore() {
   }
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={s.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={s.page} showsVerticalScrollIndicator={false}>
         <View style={s.balance}>
           <IconStar size={28} color={theme.gold} />
           <View>
             <Text style={s.balLabel}>رصيدك الحالي</Text>
-            <Text style={s.balNum}>{MY_PTS} نقطة</Text>
+            <Text style={s.balNum}>{ranking ? `${toAr(MY_PTS)} نقطة` : '—'}</Text>
           </View>
         </View>
         {redeemed !== null && <Text style={s.successBanner}>تم الاستبدال بنجاح! سيتواصل معك الأستاذ لتسليم المكافأة ✓</Text>}
@@ -60,7 +64,7 @@ export default function StudentStore() {
                   disabled={!canAfford}
                   onPress={() => handleRedeem(item.id, item.pts)}
                 >
-                  <Text style={s.btnText}>{canAfford ? 'استبدال' : `تحتاج ${item.pts - MY_PTS} نقطة`}</Text>
+                  <Text style={s.btnText}>{canAfford ? 'استبدال' : `تحتاج ${toAr(item.pts - MY_PTS)} نقطة`}</Text>
                 </Pressable>
               </View>
             </Card>

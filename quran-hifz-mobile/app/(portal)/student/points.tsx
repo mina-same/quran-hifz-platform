@@ -1,54 +1,56 @@
 import { useMemo } from 'react';
 import { ScrollView, View, StyleSheet } from 'react-native';
-import Text from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import AyahBar from '@/components/ui/AyahBar';
+import { IconStar } from '@tabler/icons-react-native';
+import Text from '@/components/ui/Text';
 import StatsRow from '@/components/ui/StatsRow';
 import Card from '@/components/ui/Card';
 import CardHeader from '@/components/ui/CardHeader';
 import ProgressBar from '@/components/ui/ProgressBar';
+import Empty from '@/components/ui/Empty';
+import { SkeletonRows } from '@/components/ui/Skeleton';
+import { levelsFor } from '@/components/domain/student-points/levels';
+import { useMyRanking } from '@/lib/queries/rankings';
+import { useEvaluations } from '@/lib/queries/evaluations';
+import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
+import { fmtDayLabel } from '@/lib/date';
+import { toAr } from '@/lib/format';
+import { textStart } from '@/lib/theme';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
-// Static content — mirrors web's StudentPoints.tsx exactly.
-const LEVELS: { label: string; range: string; pct: number; active: boolean }[] = [
-  { label: 'مبتدئ',    range: '0–200',    pct: 100, active: false },
-  { label: 'ناشط',     range: '200–450',  pct: 100, active: false },
-  { label: 'متميز',    range: '450–700',  pct: 100, active: false },
-  { label: 'نجم ⭐',   range: '700–1000', pct: 57,  active: true  },
-  { label: 'حافظ 🏆',  range: '1000+',    pct: 0,   active: false },
-];
-
-const HISTORY = [
-  { date: 'اليوم',    text: 'واجب حفظ جديد — البقرة آيات ٢٤٠-٢٤٥', pts: '+٨٠',  tone: 'green' },
-  { date: 'أمس',      text: 'واجب مراجعة بعيدة — سورة الكهف',       pts: '+٦٠',  tone: 'green' },
-  { date: 'الاثنين',  text: 'حضور حلقة الفجر',                       pts: '+٢٠',  tone: 'blue'  },
-  { date: 'الأحد',    text: 'تقييم الأستاذ: ممتاز',                  pts: '+١٠٠', tone: 'gold'  },
-  { date: 'السبت',    text: 'واجب تحسين تلاوة',                      pts: '+٥٠',  tone: 'green' },
-  { date: 'الخميس',   text: 'حضور حلقة الفجر',                       pts: '+٢٠',  tone: 'blue'  },
-  { date: 'الأربعاء', text: 'واجب حفظ جديد',                         pts: '+٨٠',  tone: 'green' },
-];
-
+/** «نقاطي» on the student's real data: /rankings/me totals + their own evaluations as the history. */
 export default function StudentPoints() {
   const theme = useAppTheme();
   const s = useMemo(() => createS(theme), [theme]);
-  // Built inside the component: these accents come from the theme, so a
-  // module-scope array would freeze them to whichever mode loaded first.
-  const STATS = useMemo(() => [
-    { label: 'إجمالي النقاط',  value: '٧٤٠', color: theme.gold },
-    { label: 'أسابيع متتالية', value: '٣',   color: theme.green },
-    { label: 'واجب مسلَّم',     value: '١٢',  color: theme.blue },
-    { label: 'المستوى الحالي', value: 'نجم', color: theme.green },
-  ], [theme]);
+  const studentId = usePortalStore((st) => st.authUser?.profileId);
+  const ranking = useMyRanking('all');
+  const evals = useEvaluations(studentId ? { student: studentId } : undefined);
+
+  const me = ranking.data?.me;
+  const points = Math.round(me?.points ?? 0);
+  const { levels, current } = levelsFor(points);
+  const history = useMemo(
+    () => [...(evals.data ?? [])].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 15),
+    [evals.data],
+  );
+
+  const STATS = [
+    { label: 'إجمالي النقاط', value: toAr(points), color: theme.gold },
+    { label: 'ترتيبي في الحلقة', value: me ? `${toAr(me.rankInTrack)} من ${toAr(me.trackSize)}` : '—', color: theme.green },
+    { label: 'أيام نشطة', value: toAr(me?.days ?? 0), color: theme.blue },
+    { label: 'المستوى الحالي', value: current.label, color: theme.green },
+  ];
+
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={s.safe} edges={['bottom']}>
       <ScrollView contentContainerStyle={s.page} showsVerticalScrollIndicator={false}>
-        <AyahBar />
-        <StatsRow stats={STATS} />
+        {ranking.isLoading ? <SkeletonRows count={2} rowHeight={70} /> : <StatsRow stats={STATS} />}
+
         <Card>
           <CardHeader title="المستويات" />
-          {LEVELS.map((lv) => (
+          {levels.map((lv) => (
             <View key={lv.label} style={[s.level, lv.active && s.levelActive]}>
               <Text style={[s.levelLabel, lv.active && s.levelLabelActive]}>{lv.label}</Text>
               <View style={s.levelBar}>
@@ -58,17 +60,27 @@ export default function StudentPoints() {
             </View>
           ))}
         </Card>
+
         <Card>
-          <CardHeader title="تاريخ النقاط" />
-          {HISTORY.map((h, i) => (
-            <View key={i} style={[s.row, i > 0 && s.border]}>
-              <Text style={s.day}>{h.date}</Text>
-              <Text style={s.text}>{h.text}</Text>
-              <Text style={[s.earned, { color: h.tone === 'gold' ? theme.gold : h.tone === 'blue' ? theme.textMuted : theme.green }]}>
-                {h.pts}
-              </Text>
-            </View>
-          ))}
+          <CardHeader title="تاريخ النقاط" subtitle="من تقييمات الحلقة" />
+          {evals.isLoading && <SkeletonRows count={4} />}
+          {!evals.isLoading && history.length === 0 && (
+            <Empty title="لا توجد نقاط بعد" hint="تُحتسب النقاط من تقييمك في الحلقة" icon={(c) => <IconStar size={26} color={c} />} />
+          )}
+          {history.map((e, i) => {
+            const present = e.attendanceStatus === 'حاضر';
+            return (
+              <View key={e._id} style={[s.hist, i > 0 && s.histBorder]}>
+                <Text style={s.histDate}>{fmtDayLabel(e.date.slice(0, 10))}</Text>
+                <Text style={s.histText} numberOfLines={1}>
+                  {present ? 'تقييم الحلقة' : e.attendanceStatus === 'غائب' ? 'غياب' : 'غياب بعذر'}
+                </Text>
+                <Text style={[s.histPts, { color: present ? theme.tone.green.text : theme.textMuted }]}>
+                  {present ? `+${toAr(Math.round(e.total * 10) / 10)}` : '—'}
+                </Text>
+              </View>
+            );
+          })}
         </Card>
       </ScrollView>
     </SafeAreaView>
@@ -77,18 +89,18 @@ export default function StudentPoints() {
 
 function createS(theme: AppTheme) {
   return StyleSheet.create({
-    safe: { flex: 1, backgroundColor: theme.cream },
-    page: { padding: 16, gap: 14 },
-    level: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8, padding: 8, borderRadius: 8, backgroundColor: theme.cream },
-    levelActive: { backgroundColor: theme.goldPale },
-    levelLabel: { minWidth: 64, fontSize: 12, fontFamily: theme.fontCairo, color: theme.text },
-    levelLabelActive: { fontFamily: theme.fontCairoBold, color: theme.gold },
+    safe: { flex: 1, backgroundColor: theme.bg },
+    page: { padding: theme.pagePadding, gap: 14, paddingBottom: 32 },
+    level: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8, paddingHorizontal: 8, borderRadius: 10 },
+    levelActive: { backgroundColor: theme.tone.gold.bg },
+    levelLabel: { width: 56, fontSize: 13, fontFamily: theme.fontRegular, color: theme.textMuted, textAlign: textStart },
+    levelLabelActive: { fontFamily: theme.fontBold, color: theme.text },
     levelBar: { flex: 1 },
-    range: { minWidth: 60, fontSize: 11, fontFamily: theme.fontCairo, color: theme.textMuted, textAlign: 'right' },
-    row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 10 },
-    border: { borderTopWidth: 1, borderTopColor: theme.border },
-    day: { fontSize: 11, color: theme.textMuted, fontFamily: theme.fontCairo, minWidth: 48 },
-    text: { flex: 1, fontSize: 12, fontFamily: theme.fontCairo, color: theme.text },
-    earned: { fontSize: 13, fontFamily: theme.fontCairoBold },
+    range: { width: 72, fontSize: 11, fontFamily: theme.fontRegular, color: theme.textMuted, textAlign: 'center' },
+    hist: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
+    histBorder: { borderTopWidth: 1, borderTopColor: theme.border },
+    histDate: { width: 72, fontSize: 12, fontFamily: theme.fontRegular, color: theme.textMuted, textAlign: textStart },
+    histText: { flex: 1, fontSize: 13, fontFamily: theme.fontBold, color: theme.text, textAlign: textStart },
+    histPts: { fontSize: 14, fontFamily: theme.fontExtraBold, fontVariant: ['tabular-nums'] },
   });
 }
