@@ -3,6 +3,7 @@ import { ScrollView, View, RefreshControl, StyleSheet } from 'react-native';
 import Text from '@/components/ui/Text';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import HomeGreeting from '@/components/layout/HomeGreeting';
 import AyahBar from '@/components/ui/AyahBar';
 import StatsRow from '@/components/ui/StatsRow';
 import Card from '@/components/ui/Card';
@@ -97,6 +98,7 @@ export default function TeacherDashboard() {
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} colors={[theme.spinner]} tintColor={theme.spinner} />}
       >
+        <HomeGreeting name={authUser?.name ?? ''} />
         <AyahBar />
         <StatsRow stats={STATS} />
 

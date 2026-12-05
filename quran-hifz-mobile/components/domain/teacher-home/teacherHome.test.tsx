@@ -35,3 +35,9 @@ test("teacher home: best students are the teacher's own (by progress), attendanc
   expect(names).toEqual(['خالد', 'زياد', 'سعد']);
   expect(screen.getByText('٨٧٪')).toBeTruthy(); // (70+100+90)/3 ≈ 87 — not the association-wide 84
 });
+
+test('teacher home opens with the greeting and the teacher’s name', async () => {
+  await render(<TeacherDashboard />);
+  expect(screen.getByText(/صباح الخير|مساء الخير/)).toBeTruthy();
+  expect(screen.getByRole('header', { name: 'معلم' })).toBeTruthy();
+});
