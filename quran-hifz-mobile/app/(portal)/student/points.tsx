@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { ScrollView, View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { IconStar } from '@tabler/icons-react-native';
 import Text from '@/components/ui/Text';
 import StatsRow from '@/components/ui/StatsRow';
 import Card from '@/components/ui/Card';
@@ -65,7 +64,7 @@ export default function StudentPoints() {
           <CardHeader title="تاريخ النقاط" subtitle="من تقييمات الحلقة" />
           {evals.isLoading && <SkeletonRows count={4} />}
           {!evals.isLoading && history.length === 0 && (
-            <Empty title="لا توجد نقاط بعد" hint="تُحتسب النقاط من تقييمك في الحلقة" icon={(c) => <IconStar size={26} color={c} />} />
+            <Empty title="لا توجد نقاط بعد" hint="تُحتسب النقاط من تقييمك في الحلقة" doodle="award" />
           )}
           {history.map((e, i) => {
             const present = e.attendanceStatus === 'حاضر';

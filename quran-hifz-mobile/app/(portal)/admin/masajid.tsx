@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { IconBuildingArch } from '@tabler/icons-react-native';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { toast } from '@/components/ui/Toast';
 import AdminList from '@/components/ui/list/AdminList';
@@ -60,7 +59,7 @@ export default function AdminMasajid() {
         />
       ) : undefined}
       emptyTitle="لا توجد مساجد مسجلة بعد"
-      emptyIcon={(c) => <IconBuildingArch size={26} color={c} />}
+      emptyDoodle="box"
       noMatchTitle="لا يوجد مسجد بهذا الاسم"
       fab={readOnly ? undefined : { label: 'مسجد جديد', onPress: () => edit() }}
       renderRow={(m, i) => (

@@ -1,10 +1,10 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { FlatList, View, StyleSheet, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { IconSearch, IconMoodEmpty } from '@tabler/icons-react-native';
 import Text from '@/components/ui/Text';
 import Alert from '@/components/ui/Alert';
 import Empty from '@/components/ui/Empty';
+import type { DoodleName } from '@/components/brand/Doodle';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import SearchBar from './SearchBar';
 import Fab from './Fab';
@@ -28,7 +28,7 @@ type Props<T> = {
   onRefresh?: () => void;
   emptyTitle: string;
   emptyHint?: string;
-  emptyIcon?: (color: string) => ReactNode;
+  emptyDoodle?: DoodleName;
   noMatchTitle?: string;
   fab?: { label: string; onPress: () => void };
   /** Screen-level overlays (dialogs). */
@@ -69,8 +69,8 @@ export default function AdminList<T>(p: Props<T>) {
           refreshControl={p.onRefresh ? <RefreshControl refreshing={!!p.isRefetching} onRefresh={p.onRefresh} colors={[theme.spinner]} tintColor={theme.spinner} /> : undefined}
           ListEmptyComponent={
             p.isError ? null : p.items.length === 0
-              ? <Empty title={p.emptyTitle} hint={p.emptyHint} icon={p.emptyIcon ?? ((c) => <IconMoodEmpty size={26} color={c} />)} />
-              : <Empty title={p.noMatchTitle ?? 'لا توجد نتائج'} hint="جرّب كلمة أخرى" icon={(c) => <IconSearch size={26} color={c} />} />
+              ? <Empty title={p.emptyTitle} hint={p.emptyHint} doodle={p.emptyDoodle} />
+              : <Empty title={p.noMatchTitle ?? 'لا توجد نتائج'} hint="جرّب كلمة أخرى" doodle="search" />
           }
           renderItem={({ item, index }) => p.renderRow(item, index)}
         />

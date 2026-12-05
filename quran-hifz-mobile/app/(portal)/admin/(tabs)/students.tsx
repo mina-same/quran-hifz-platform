@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { IconUsers } from '@tabler/icons-react-native';
 import Text from '@/components/ui/Text';
 import AdminList from '@/components/ui/list/AdminList';
 import FilterChips from '@/components/ui/list/FilterChips';
@@ -81,7 +80,7 @@ export default function AdminStudents() {
         />
       }
       emptyTitle={students.length === 0 ? 'لا يوجد طلاب مسجلون بعد' : 'لا يوجد طلاب بهذه الحالة'}
-      emptyIcon={(c) => <IconUsers size={26} color={c} />}
+      emptyDoodle="people"
       noMatchTitle="لا يوجد طالب بهذا الاسم"
       fab={readOnly ? undefined : { label: 'تسجيل طالب', onPress: () => router.push('/(portal)/admin/register' as never) }}
       renderRow={(st, index) => {

@@ -13,7 +13,6 @@ import {
   IconClock,
   IconLayoutGrid,
   IconChartAreaLine,
-  IconChartLine,
   IconHistory } from '@tabler/icons-react-native';
 import Text from '@/components/ui/Text';
 import HomeGreeting from '@/components/layout/HomeGreeting';
@@ -216,7 +215,7 @@ export default function StudentDashboard() {
               {!!trackTime && <InfoRow icon={(c) => <IconClock size={16} color={c} />} label="الوقت" value={trackTime} last />}
             </View>
           ) : (
-            <Empty title="لم تُسجَّل في حلقة بعد." icon={(c) => <IconBuildingMosque size={22} color={c} />} />
+            <Empty title="لم تُسجَّل في حلقة بعد." doodle="mosque" />
           )}
           {excelling && (
             <View style={styles.mt}>
@@ -233,7 +232,7 @@ export default function StudentDashboard() {
             right={juz.summary.inProgress > 0 ? <Badge label={`قيد الحفظ: ${toAr(juz.summary.inProgress)}`} variant="gold" /> : undefined}
           />
           {doneJuz + juz.summary.inProgress === 0 ? (
-            <Empty title="لا توجد أجزاء في خطتك بعد. تظهر هنا حين يضيف أستاذك خطة حفظ." icon={(c) => <IconBook size={22} color={c} />} />
+            <Empty title="لا توجد أجزاء في خطتك بعد. تظهر هنا حين يضيف أستاذك خطة حفظ." doodle="book" />
           ) : (
             <JuzGrid done={juz.done} current={juz.current} />
           )}
@@ -247,7 +246,7 @@ export default function StudentDashboard() {
             right={gradeAvg !== null ? <Badge label={`المعدل: ${pct(gradeAvg)}`} variant="gold" /> : undefined}
           />
           {trend.length < 2 ? (
-            <Empty title="يظهر هنا منحنى تقييمك بعد حضور حلقتين على الأقل." icon={(c) => <IconChartLine size={22} color={c} />} />
+            <Empty title="يظهر هنا منحنى تقييمك بعد حضور حلقتين على الأقل." doodle="chart" />
           ) : (
             <ReportChartLine data={trend} color={theme.brand} yMax={100} area valueLabel="التقييم" />
           )}
@@ -280,7 +279,7 @@ export default function StudentDashboard() {
         <Card>
           <CardHeader title="آخر الأنشطة" icon={(c) => <IconHistory size={18} color={c} />} />
           {activity.length === 0 ? (
-            <Empty title="لا توجد أنشطة بعد. تظهر هنا واجباتك وتقييماتك أولاً بأول." icon={(c) => <IconHistory size={22} color={c} />} />
+            <Empty title="لا توجد أنشطة بعد. تظهر هنا واجباتك وتقييماتك أولاً بأول." doodle="calendar" />
           ) : (
             <Timeline items={activity} />
           )}

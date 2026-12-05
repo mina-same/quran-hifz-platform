@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { IconChalkboard } from '@tabler/icons-react-native';
 import Badge from '@/components/ui/Badge';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { toast } from '@/components/ui/Toast';
@@ -53,7 +52,7 @@ export default function AdminTeachers() {
       onRefresh={refetch}
       search={{ placeholder: 'ابحث باسم المعلم', matches: (t, q) => t.name.includes(q) || !!t.phone?.includes(q) }}
       emptyTitle="لا يوجد معلمون مسجلون"
-      emptyIcon={(c) => <IconChalkboard size={26} color={c} />}
+      emptyDoodle="box"
       noMatchTitle="لا يوجد معلم بهذا الاسم"
       fab={readOnly ? undefined : { label: 'إضافة معلم', onPress: () => edit() }}
       renderRow={(t, i) => (

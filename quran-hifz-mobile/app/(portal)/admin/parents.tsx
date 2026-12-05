@@ -4,7 +4,7 @@ import Text from '@/components/ui/Text';
 import AdminList from '@/components/ui/list/AdminList';
 import ListRow from '@/components/ui/list/ListRow';
 import { showRowMenu } from '@/components/ui/list/rowMenu';
-import { IconCircleCheck, IconUserHeart } from '@tabler/icons-react-native';
+import { IconCircleCheck } from '@tabler/icons-react-native';
 import Badge from '@/components/ui/Badge';
 import Alert from '@/components/ui/Alert';
 import { toast } from '@/components/ui/Toast';
@@ -172,7 +172,7 @@ export default function AdminParents() {
         matches: (p, q) => p.name.toLowerCase().includes(q.toLowerCase()) || p.email.toLowerCase().includes(q.toLowerCase()),
       }}
       emptyTitle="لا يوجد أولياء أمور مسجلون بعد"
-      emptyIcon={(c) => <IconUserHeart size={26} color={c} />}
+      emptyDoodle="people"
       noMatchTitle="لا توجد نتائج مطابقة لبحثك"
       fab={readOnly ? undefined : { label: 'إضافة ولي أمر', onPress: openAdd }}
       renderRow={(p, i) => (

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { toast } from '@/components/ui/Toast';
 import Text from '@/components/ui/Text';
-import { IconCircleCheck, IconShieldCheck } from '@tabler/icons-react-native';
+import { IconCircleCheck } from '@tabler/icons-react-native';
 import AdminList from '@/components/ui/list/AdminList';
 import ListRow from '@/components/ui/list/ListRow';
 import { showRowMenu } from '@/components/ui/list/rowMenu';
@@ -102,7 +102,7 @@ export default function AdminSupervisors() {
       isRefetching={isRefetching}
       onRefresh={refetch}
       emptyTitle="لا يوجد مشرفون مسجلون بعد"
-      emptyIcon={(c) => <IconShieldCheck size={26} color={c} />}
+      emptyDoodle="box"
       fab={{ label: 'إضافة مشرف', onPress: openAdd }}
       renderRow={(sup, i) => (
         <ListRow
