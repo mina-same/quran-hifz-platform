@@ -12,6 +12,7 @@ import { useParentChildren, useChildHifz, type ChildHifzEntry } from '@/lib/quer
 import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { AR_LOCALE } from '@/lib/date';
+import Empty from '@/components/ui/Empty';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 type Status = ChildHifzEntry['status'];
@@ -48,7 +49,7 @@ export default function ParentTimeline() {
             subtitle={childName ? `مسيرة حفظ ${childName}` : undefined}
           />
           {isLoading && <SkeletonRows count={5} rowHeight={64} />}
-          {!isLoading && entries.length === 0 && <Text style={s.muted}>لا توجد سجلات حفظ بعد.</Text>}
+          {!isLoading && entries.length === 0 && <Empty title="لا توجد سجلات حفظ بعد" hint="تظهر هنا السور التي يحفظها ابنك أولاً بأول." doodle="book" />}
 
           {!isLoading && entries.length > 0 && (
             <View style={s.timeline}>

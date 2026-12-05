@@ -13,6 +13,7 @@ import { useEvaluations } from '@/lib/queries/evaluations';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { AR_LOCALE } from '@/lib/date';
+import Empty from '@/components/ui/Empty';
 
 export default function ParentAttendance() {
   const theme = useAppTheme();
@@ -73,7 +74,7 @@ export default function ParentAttendance() {
         <Card>
           <CardHeader title="سجل الحضور" />
           {isLoading && <SkeletonRows count={4} rowHeight={48} />}
-          {!isLoading && records.length === 0 && <Text style={s.muted}>لا توجد سجلات حضور</Text>}
+          {!isLoading && records.length === 0 && <Empty title="لا توجد سجلات حضور" doodle="calendar" />}
           {records.map((r, i) => {
             const evalForDay = evalByDate.get(new Date(r.date).toDateString());
             return (

@@ -12,6 +12,7 @@ import { useParentChildren, useChildHomework } from '@/lib/queries/parent';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { AR_LOCALE } from '@/lib/date';
+import Empty from '@/components/ui/Empty';
 
 export default function ParentHomeworkView() {
   const theme = useAppTheme();
@@ -51,7 +52,7 @@ export default function ParentHomeworkView() {
         <Card>
           <CardHeader title="الواجبات الجماعية" />
           {isLoading && <SkeletonRows count={2} rowHeight={44} />}
-          {!isLoading && group.length === 0 && <Text style={s.muted}>لا توجد واجبات جماعية</Text>}
+          {!isLoading && group.length === 0 && <Empty title="لا توجد واجبات جماعية" doodle="clipboard" />}
           {group.map((hw, i) => (
             <View key={hw._id} style={[s.item, i > 0 && s.border]}>
               <Text style={s.title}>{hw.title}</Text>
@@ -68,7 +69,7 @@ export default function ParentHomeworkView() {
         <Card>
           <CardHeader title={childName ? `واجبات خاصة بـ ${childName}` : 'الواجبات الفردية'} />
           {isLoading && <SkeletonRows count={2} rowHeight={44} />}
-          {!isLoading && individual.length === 0 && <Text style={s.muted}>لا توجد واجبات فردية حالياً — ممتاز!</Text>}
+          {!isLoading && individual.length === 0 && <Empty title="لا توجد واجبات فردية حالياً — ممتاز!" doodle="award" />}
           {individual.map((hw, i) => (
             <View key={hw._id} style={[s.item, i > 0 && s.border]}>
               <Text style={s.title}>{hw.type} — {hw.segment}</Text>

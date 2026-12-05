@@ -12,6 +12,7 @@ import { useParentChildren, useChildRecordings } from '@/lib/queries/parent';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { AR_LOCALE } from '@/lib/date';
+import Empty from '@/components/ui/Empty';
 
 export default function ParentRecordings() {
   const theme = useAppTheme();
@@ -49,7 +50,7 @@ export default function ParentRecordings() {
         <Card>
           <CardHeader title="سجل الدروس" />
           {isLoading && <SkeletonRows count={4} rowHeight={56} />}
-          {!isLoading && recordings.length === 0 && <Text style={s.muted}>لا توجد دروس مسجّلة</Text>}
+          {!isLoading && recordings.length === 0 && <Empty title="لا توجد دروس مسجّلة" hint="تظهر هنا الدروس التي يسجّلها المعلم في الحلقة." doodle="mic" />}
           {recordings.map((r, i) => (
             <View key={r._id} style={[s.item, i > 0 && s.border]}>
               <View style={s.itemHead}>
