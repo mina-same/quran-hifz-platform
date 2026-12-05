@@ -35,7 +35,7 @@ export default function FormGroup({ label, required, error, children }: Props) {
         {required && <Text style={styles.required}> *</Text>}
       </Text>
       {children}
-      {error && <Text style={styles.error}>{error}</Text>}
+      {!!error && <Text style={styles.error}>{error}</Text>}
     </View>
   );
 }

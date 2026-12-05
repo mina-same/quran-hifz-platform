@@ -52,7 +52,7 @@ export default function CardHeader({ title, icon, subtitle, right, style }: Prop
         {icon ? <View style={styles.chip}>{icon(theme.brand)}</View> : null}
         <View style={{ flex: 1 }}>
           <Text style={styles.title} numberOfLines={1}>{title}</Text>
-          {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+          {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
         </View>
       </View>
       {right && <View>{right}</View>}

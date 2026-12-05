@@ -65,7 +65,7 @@ export default function Tile({ label, value, sub, color, icon, span = 1, feature
       {value !== undefined && value !== '' && (
         <Text style={[styles.value, { color: accent }]} numberOfLines={1}>{value}</Text>
       )}
-      {sub && <Text style={[styles.sub, feature && styles.subFeature]} numberOfLines={2}>{sub}</Text>}
+      {!!sub && <Text style={[styles.sub, feature && styles.subFeature]} numberOfLines={2}>{sub}</Text>}
       {children}
     </View>
   );

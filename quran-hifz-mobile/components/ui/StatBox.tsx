@@ -72,7 +72,7 @@ export default function StatBox({ label, value, sub, color, tone, icon }: StatBo
       </View>
       <View>
         <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
-        {sub && <Text style={styles.sub} numberOfLines={1}>{sub}</Text>}
+        {!!sub && <Text style={styles.sub} numberOfLines={1}>{sub}</Text>}
       </View>
     </View>
   );

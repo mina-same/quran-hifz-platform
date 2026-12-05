@@ -52,7 +52,7 @@ export default function ProgressBar({ value, max = 100, label, color, showPercen
     <View style={styles.wrapper}>
       {(label || showPercent) && (
         <View style={styles.row}>
-          {label && <Text style={styles.label}>{label}</Text>}
+          {!!label && <Text style={styles.label}>{label}</Text>}
           {showPercent && <Text style={styles.pct}>{pct}%</Text>}
         </View>
       )}
