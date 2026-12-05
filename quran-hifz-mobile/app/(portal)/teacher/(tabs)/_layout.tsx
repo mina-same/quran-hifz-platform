@@ -9,6 +9,8 @@ import { tap } from '@/lib/haptics';
 import MoreSheet from '@/components/layout/MoreSheet';
 import { useTabBarOptions } from '@/components/layout/useTabBarOptions';
 import { createMoreTabButton } from '@/components/layout/MoreTabButton';
+import { useHomework } from '@/lib/queries/homework';
+import { usePortalStore } from '@/lib/store/portalStore';
 
 // Nav items that have no tab of their own — the "المزيد" sheet lists exactly these.
 const MORE_IDS = [
@@ -18,6 +20,10 @@ const MORE_IDS = [
 export default function TeacherTabLayout() {
   const tabBarOptions = useTabBarOptions();
   const [moreOpen, setMoreOpen] = useState(false);
+  // Real count of student homework waiting for this teacher's review.
+  const teacherId = usePortalStore((s) => s.authUser?.profileId);
+  const { data: pending = [] } = useHomework({ teacher: teacherId, status: 'معلق' });
+  const pendingCount = pending.length;
   // Memoised so the tab button keeps its identity across renders — an inline
   // component would be a new type every render and remount the tab.
   const MoreTabButton = useMemo(() => createMoreTabButton(() => setMoreOpen(true)), []);
@@ -32,8 +38,8 @@ export default function TeacherTabLayout() {
     >
       <Tabs.Screen name="dashboard"  options={{ title: 'لوحة التحكم', tabBarIcon: ({ color, size }) => <IconLayoutDashboard size={size} color={color} /> }} />
       <Tabs.Screen name="tracks"     options={{ title: 'مساراتي',      tabBarIcon: ({ color, size }) => <IconCalendarEvent    size={size} color={color} /> }} />
-      <Tabs.Screen name="attendance" options={{ title: 'الحضور',        tabBarIcon: ({ color, size }) => <IconCalendarCheck    size={size} color={color} />, tabBarBadge: '!' }} />
-      <Tabs.Screen name="homework"   options={{ title: 'الواجبات',      tabBarIcon: ({ color, size }) => <IconMicrophone       size={size} color={color} />, tabBarBadge: '3' }} />
+      <Tabs.Screen name="attendance" options={{ title: 'الحضور',        tabBarIcon: ({ color, size }) => <IconCalendarCheck    size={size} color={color} /> }} />
+      <Tabs.Screen name="homework"   options={{ title: 'الواجبات',      tabBarIcon: ({ color, size }) => <IconMicrophone       size={size} color={color} />, tabBarBadge: pendingCount > 0 ? pendingCount : undefined }} />
       {/* Opens the sheet instead of navigating to the (empty) more route. */}
       <Tabs.Screen
         name="more"

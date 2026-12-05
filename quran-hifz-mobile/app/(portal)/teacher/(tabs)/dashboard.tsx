@@ -14,22 +14,17 @@ import { SkeletonRows } from '@/components/ui/Skeleton';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { useTracks } from '@/lib/queries/tracks';
 import { useHomework } from '@/lib/queries/homework';
-import { useStats } from '@/lib/queries/stats';
+import { useStudents } from '@/lib/queries/students';
+import { toAr } from '@/lib/format';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { trackToContext } from '@/components/domain/ContextCard';
 
-const TOP_STUDENTS = [
-  { rank: '١', name: 'عبدالله الحميداني', track: 'عمر بن الخطاب', pages: '٥ صفحات', attend: '١٠٠٪' },
-  { rank: '٢', name: 'فيصل العمري',       track: 'عثمان بن عفان', pages: '٤ صفحات', attend: '١٠٠٪' },
-  { rank: '٣', name: 'سعد الشهري',        track: 'عمر بن الخطاب', pages: '٣ صفحات', attend: '٧٥٪' },
-];
 
 export default function TeacherDashboard() {
   const theme = useAppTheme();
   const router = useRouter();
   const authUser = usePortalStore((s) => s.authUser);
 
-  const { data: stats, refetch: refetchStats, isRefetching: statsRefetching } = useStats();
   const {
     data: tracks = [],
     isLoading: tracksLoading,
@@ -46,19 +41,33 @@ export default function TeacherDashboard() {
   } = useHomework({ teacher: authUser?.profileId, status: 'معلق' });
 
   const isError = tracksError || hwError;
-  const isRefreshing = statsRefetching || tracksRefetching || hwRefetching;
+  const isRefreshing = tracksRefetching || hwRefetching;
   const onRefresh = () => {
-    refetchStats();
     refetchTracks();
     refetchHW();
   };
 
   const totalStudents = tracks.reduce((sum, t) => sum + (t.studentCount ?? 0), 0);
 
+  // This teacher's own students (in their halqas): the best by progress, and
+  // their attendance average — not the association-wide figure.
+  const { data: allStudents = [] } = useStudents();
+  const myStudents = useMemo(() => {
+    const ids = new Set(tracks.map((t) => t._id));
+    return allStudents.filter((st) => ids.has(typeof st.track === 'object' ? st.track?._id : st.track));
+  }, [allStudents, tracks]);
+  const topStudents = useMemo(
+    () => [...myStudents].sort((a, b) => (b.progressPct ?? 0) - (a.progressPct ?? 0)).slice(0, 3),
+    [myStudents],
+  );
+  const myAttendance = myStudents.length
+    ? Math.round(myStudents.reduce((a, st) => a + (st.attendancePct ?? 0), 0) / myStudents.length)
+    : null;
+
   const STATS = [
     { label: 'طلابي الكلي', value: totalStudents, color: theme.green },
     { label: 'مساراتي', value: tracks.length, color: theme.gold },
-    { label: 'متوسط الحضور', value: `${stats?.avgAttendancePct ?? 0}٪`, color: theme.blue },
+    { label: 'متوسط الحضور', value: myAttendance === null ? '—' : `${toAr(myAttendance)}٪`, color: theme.blue },
     { label: 'واجبات معلقة', value: pendingHW.length, color: theme.red },
   ];
 
@@ -138,20 +147,25 @@ export default function TeacherDashboard() {
           />
         </Card>
 
-        {/* Top students this week — static content, same rows as web. */}
-        <Card>
-          <CardHeader title="أفضل الطلاب هذا الأسبوع" />
-          {TOP_STUDENTS.map((st, i) => (
-            <View key={st.rank} style={[styles.topRow, i > 0 && styles.topBorder]}>
-              <Text style={styles.topRank}>{st.rank}</Text>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.bold}>{st.name}</Text>
-                <Text style={styles.muted}>مسار {st.track} · الحضور {st.attend}</Text>
-              </View>
-              <Badge label={st.pages} variant="gold" />
-            </View>
-          ))}
-        </Card>
+        {/* The teacher's best students by memorisation progress (real data). */}
+        {topStudents.length > 0 && (
+          <Card>
+            <CardHeader title="أفضل طلابي" subtitle="حسب نسبة إنجاز الحفظ" />
+            {topStudents.map((st, i) => {
+              const trackTitle = typeof st.track === 'object' ? st.track?.title ?? '' : '';
+              return (
+                <View key={st._id} testID="top-student" accessibilityLabel={st.name} style={[styles.topRow, i > 0 && styles.topBorder]}>
+                  <Text style={styles.topRank}>{toAr(i + 1)}</Text>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={styles.bold}>{st.name}</Text>
+                    <Text style={styles.muted}>{`${trackTitle} · الحضور ${toAr(st.attendancePct ?? 0)}٪`}</Text>
+                  </View>
+                  <Badge label={`${toAr(st.progressPct ?? 0)}٪`} variant="gold" />
+                </View>
+              );
+            })}
+          </Card>
+        )}
       </ScrollView>
     </SafeAreaView>
   );

@@ -30,7 +30,7 @@ export default function ParentTabLayout() {
     >
       <Tabs.Screen name="dashboard"    options={{ title: 'لوحتي',       tabBarIcon: ({ color, size }) => <IconHome          size={size} color={color} /> }} />
       <Tabs.Screen name="timeline"     options={{ title: 'مسيرة الحفظ', tabBarIcon: ({ color, size }) => <IconTimeline      size={size} color={color} /> }} />
-      <Tabs.Screen name="recordings"   options={{ title: 'الدروس',      tabBarIcon: ({ color, size }) => <IconMicrophone    size={size} color={color} />, tabBarBadge: '!' }} />
+      <Tabs.Screen name="recordings"   options={{ title: 'الدروس',      tabBarIcon: ({ color, size }) => <IconMicrophone    size={size} color={color} /> }} />
       <Tabs.Screen name="messages"     options={{ title: 'الرسائل',     tabBarIcon: ({ color, size }) => <IconMessage       size={size} color={color} /> }} />
       {/* Opens the sheet instead of navigating to the (empty) more route. */}
       <Tabs.Screen

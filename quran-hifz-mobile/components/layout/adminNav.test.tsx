@@ -14,6 +14,7 @@ jest.mock('expo-router', () => {
   return { Stack: make('stack'), Tabs: make('tabs'), useRouter: () => ({ push: jest.fn() }) };
 });
 jest.mock('@/components/layout/MoreSheet', () => () => null);
+jest.mock('@/lib/queries/homework', () => ({ useHomework: () => ({ data: [] }) }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 
 beforeEach(() => { mockScreens.length = 0; });
