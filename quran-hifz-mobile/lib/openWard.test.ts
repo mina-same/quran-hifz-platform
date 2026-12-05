@@ -69,3 +69,11 @@ describe('ward direction', () => {
     expect(nextWardStart(from, { surahNumber: 67, ayah: 20 }, true)).toEqual({ surahNumber: 67, ayah: 21 });
   });
 });
+
+describe('open-ward entries of a deleted student (student: null)', () => {
+  test('log sheet items render «طالب محذوف» instead of crashing', () => {
+    const { openWardItems } = require('@/components/domain/OpenWardLogSheet');
+    const items = openWardItems([{ _id: 'w1', student: null, date: '2026-12-01', type: 'حفظ', status: 'missed' }], true);
+    expect(items[0].range).toContain('طالب محذوف');
+  });
+});

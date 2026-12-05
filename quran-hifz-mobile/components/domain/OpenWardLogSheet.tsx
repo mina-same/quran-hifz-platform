@@ -10,7 +10,7 @@ import { useAppTheme } from '@/lib/hooks/useAppTheme';
  * cards. The leading number counts days oldest→newest. */
 export function openWardItems(entries: OpenWardEntry[], showStudent: boolean): ScheduleItem[] {
   return entries.map((e, i) => {
-    const who = showStudent && typeof e.student === 'object' ? `${e.student.name} · ` : '';
+    const who = !showStudent ? '' : e.student === null ? 'طالب محذوف · ' : typeof e.student === 'object' ? `${e.student.name} · ` : '';
     const recorded = e.status === 'recorded' && e.from && e.to;
     return {
       key: e._id,

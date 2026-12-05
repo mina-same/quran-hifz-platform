@@ -331,7 +331,8 @@ export type OpenWardType = Exclude<PlanType, 'ختمة'>;
 export type OpenWardEntry = {
   _id: string;
   plan: string;
-  student: { _id: string; name: string } | string;
+  /** null when the student was deleted after the entry was saved. */
+  student: { _id: string; name: string } | string | null;
   type: OpenWardType;
   /** Calendar day YYYY-MM-DD. */
   date: string;
@@ -352,7 +353,9 @@ type OpenWardListResponse = { success: boolean; count: number; data: OpenWardEnt
 type OpenWardUpsertResponse = { success: boolean; data: OpenWardEntry; overlapWarning: boolean };
 type OpenWardFilters = { student?: string; from?: string; to?: string };
 
+/** The entry's student id — '' for a deleted student (`student: null`). */
 export function entryStudentId(e: OpenWardEntry): string {
+  if (!e.student) return '';
   return typeof e.student === 'string' ? e.student : e.student._id;
 }
 
