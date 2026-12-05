@@ -13,9 +13,11 @@ import { useKpis, KPI_STATUS } from '@/lib/queries/kpis';
 import ProgressBar from '@/components/ui/ProgressBar';
 import { shareCsv } from '@/lib/csv';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 
 export default function AdminKpis() {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const { data: kpis = [], isLoading, isError, isRefetching, refetch } = useKpis();
 
@@ -46,7 +48,7 @@ export default function AdminKpis() {
   ];
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={edges}>
       <ScrollView
         contentContainerStyle={styles.page}
         showsVerticalScrollIndicator={false}

@@ -6,8 +6,10 @@ import { usePortalStore } from '@/lib/store/portalStore';
 import { useTracks } from '@/lib/queries/tracks';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import type { StudentFilters } from '@/lib/queries/students';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 export default function TeacherReports() {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const profileId = usePortalStore((s) => s.authUser?.profileId);
 
@@ -30,7 +32,7 @@ export default function TeacherReports() {
   const baseFilter: StudentFilters = { track: myTrackIds.length > 0 ? myTrackIds.join(',') : '__none__' };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={edges}>
       <ScrollView
         contentContainerStyle={styles.page}
         showsVerticalScrollIndicator={false}

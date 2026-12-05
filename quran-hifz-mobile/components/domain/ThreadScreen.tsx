@@ -12,6 +12,7 @@ import { initials, timeLabel } from '@/components/domain/ConversationsScreen';
 import { useConversations, useMarkThreadRead, useSendInThread, useThread } from '@/lib/queries/messages';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -21,6 +22,7 @@ const MAX = 1000;
   *  params: id (other user's id or 'system'), name, role. Back goes to
  *  `backPath` explicitly: tabs' back history would not return to the list. */
 export default function ThreadScreen({ backPath }: { backPath: string }) {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const s = useMemo(() => createStyles(theme), [theme]);
   const router = useRouter();
@@ -60,7 +62,7 @@ export default function ThreadScreen({ backPath }: { backPath: string }) {
   const canSend = !!draft.trim() && !send.isPending;
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={s.safe} edges={edges}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <View style={s.header}>
           <Pressable onPress={() => router.navigate(backPath as any)} hitSlop={10} accessibilityLabel="رجوع">

@@ -11,6 +11,7 @@ import { useMessages, useMarkRead } from '@/lib/queries/messages';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 
 import { AR_LOCALE } from '@/lib/date';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -21,6 +22,7 @@ const ROLE_AR: Record<string, string> = {
   admin: 'الإدارة', supervisor: 'المشرف', teacher: 'المعلم', student: 'الطالب', parent: 'ولي الأمر', system: 'النظام',
 };
 export default function MessagesScreen({ compose }: { compose?: ReactNode }) {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { data: messages = [], isLoading, isRefetching, refetch } = useMessages();
@@ -28,7 +30,7 @@ export default function MessagesScreen({ compose }: { compose?: ReactNode }) {
   const unreadCount = messages.filter((m) => !m.readAt).length;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={edges}>
       <ScrollView
         contentContainerStyle={styles.page}
         showsVerticalScrollIndicator={false}

@@ -22,6 +22,7 @@ import { isReversedRange, orientSlice, surahName } from '@/lib/quranRange';
 import { fmtDateShort } from '@/lib/date';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -205,6 +206,7 @@ function PlanCard({ plan, onPress, onEdit, onDuplicate, onDelete, onViewTrack }:
 }
 
 export default function TeacherPlans() {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const s = useMemo(() => createS(theme), [theme]);
   const router = useRouter();
@@ -215,7 +217,7 @@ export default function TeacherPlans() {
   const openAdd = () => router.push({ pathname: '/(portal)/teacher/plan-form', params: { mode: 'create' } } as any);
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={s.safe} edges={edges}>
       <ScrollView
         contentContainerStyle={s.page}
         showsVerticalScrollIndicator={false}

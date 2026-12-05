@@ -12,9 +12,11 @@ import { useTracks } from '@/lib/queries/tracks';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { todayIso } from '@/lib/date';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 /** «التقرير اليومي» — pick a halqa + day, then edit and send its report. */
 export default function TeacherDailyReport() {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const profileId = usePortalStore((s) => s.authUser?.profileId);
   const { data: tracks = [], isLoading } = useTracks(undefined, profileId);
@@ -42,7 +44,7 @@ export default function TeacherDailyReport() {
   }), [theme]);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={edges}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <Text style={styles.title}>التقرير اليومي للحلقة</Text>

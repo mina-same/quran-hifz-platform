@@ -13,6 +13,7 @@ import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 
 import { AR_LOCALE } from '@/lib/date';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -22,6 +23,7 @@ function getTitle(v: { title: string } | string | undefined): string {
 }
 
 export default function StudentHomework() {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const profileId = usePortalStore((s) => s.authUser?.profileId);
@@ -29,7 +31,7 @@ export default function StudentHomework() {
   const today = homework[0];
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={edges}>
       <ScrollView
         contentContainerStyle={styles.page}
         showsVerticalScrollIndicator={false}

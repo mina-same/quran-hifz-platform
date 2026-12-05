@@ -21,6 +21,7 @@ import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { fmtDateShort } from '@/lib/date';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { toast } from '@/components/ui/Toast';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -36,6 +37,7 @@ function targetLabel(plan: QuranPlan): string {
 }
 
 export default function TeacherPlanDetail() {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const s = useMemo(() => createS(theme), [theme]);
   const router = useRouter();
@@ -58,7 +60,7 @@ export default function TeacherPlanDetail() {
   }
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={s.safe} edges={edges}>
       <View style={s.header}>
         <Pressable onPress={() => router.back()} hitSlop={10}>
           <IconArrowRight size={22} color={theme.text} />

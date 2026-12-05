@@ -10,6 +10,7 @@ import ScopeTabs from '@/components/ui/ScopeTabs';
 import { SkeletonRows } from '@/components/ui/Skeleton';
 import { useMyRanking, PERIOD_LABEL, type MyRankRow, type MyRanking, type RankPeriod } from '@/lib/queries/rankings';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -90,13 +91,14 @@ function RankList({ title, rows, mine, s }: {
  * their halqa and in their whole section (boys or girls) — web parity.
  */
 export default function StudentLeaderboard() {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const s = useMemo(() => createS(theme), [theme]);
   const [period, setPeriod] = useState<RankPeriod>('month');
   const { data, isLoading, isError, error, isRefetching, refetch } = useMyRanking(period);
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={s.safe} edges={edges}>
       <ScrollView
         contentContainerStyle={s.page}
         showsVerticalScrollIndicator={false}

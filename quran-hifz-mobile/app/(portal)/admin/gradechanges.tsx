@@ -12,6 +12,7 @@ import { useGradeChanges } from '@/lib/queries/evaluations';
 import { useTracks } from '@/lib/queries/tracks';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { todayIso } from '@/lib/date';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 const ROLE: Record<string, string> = { teacher: 'المعلم', admin: 'المدير' };
 
@@ -25,6 +26,7 @@ const timeOf = (iso: string) =>
  * halqa's daily report for that day was sent — who changed what, from → to.
  */
 export default function AdminGradeChangesScreen() {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const s = useMemo(() => createStyles(theme), [theme]);
   const today = todayIso();
@@ -43,7 +45,7 @@ export default function AdminGradeChangesScreen() {
   );
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={s.safe} edges={edges}>
       <ScrollView
         contentContainerStyle={s.page}
         showsVerticalScrollIndicator={false}

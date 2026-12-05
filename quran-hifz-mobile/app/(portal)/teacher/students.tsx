@@ -14,6 +14,7 @@ import ScopeTabs from '@/components/ui/ScopeTabs';
 import { useTracks } from '@/lib/queries/tracks';
 import { useStudents } from '@/lib/queries/students';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 const hwVariant = (s: string) =>
   s === 'submitted' ? 'green' : s === 'late' ? 'red' : 'gold';
@@ -26,6 +27,7 @@ function getTrackName(v: { title: string } | string | undefined): string {
 }
 
 export default function TeacherStudents() {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const authUser = usePortalStore((s) => s.authUser);
   // "all" | "track:<id>" — narrower vocabulary now that a student belongs to
@@ -79,7 +81,7 @@ export default function TeacherStudents() {
   }), [theme]);
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={edges}>
       <ScrollView
         contentContainerStyle={styles.page}
         showsVerticalScrollIndicator={false}

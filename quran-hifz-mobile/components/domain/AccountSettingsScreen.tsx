@@ -15,6 +15,7 @@ import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import type { ApiError } from '@/lib/api';
 import { success, error, select } from '@/lib/haptics';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 /**
  * Shared "الملف الشخصي" screen for student + teacher portals (admin/parent
@@ -22,6 +23,7 @@ import { success, error, select } from '@/lib/haptics';
  * view email (read-only), edit name, change password.
  */
 export default function AccountSettingsScreen() {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const updateUserName = usePortalStore((s) => s.updateUserName);
   const biometricEnabled = usePortalStore((s) => s.biometricEnabled);
@@ -107,7 +109,7 @@ export default function AccountSettingsScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+      <SafeAreaView style={styles.safe} edges={edges}>
         <ScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
           <Card>
             <Skeleton height={44} style={{ marginBottom: 14 }} />
@@ -124,7 +126,7 @@ export default function AccountSettingsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={edges}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.page} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           <Card>

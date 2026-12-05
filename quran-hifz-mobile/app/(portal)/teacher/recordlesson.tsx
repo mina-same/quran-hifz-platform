@@ -24,6 +24,7 @@ import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 
 import { success, error } from '@/lib/haptics';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -131,6 +132,7 @@ function StudentRecorderCard({ student, context, onSent }: { student: Student; c
 }
 
 export default function TeacherRecordLesson() {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const s = useMemo(() => createS(theme), [theme]);
   const profileId = usePortalStore((s) => s.authUser?.profileId);
@@ -152,7 +154,7 @@ export default function TeacherRecordLesson() {
 
   if (!selected) {
     return (
-      <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+      <SafeAreaView style={s.safe} edges={edges}>
         <ScrollView
           contentContainerStyle={s.page}
           showsVerticalScrollIndicator={false}
@@ -173,7 +175,7 @@ export default function TeacherRecordLesson() {
   }
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={s.safe} edges={edges}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
       <ScrollView
         contentContainerStyle={s.page}

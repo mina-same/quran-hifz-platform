@@ -12,6 +12,7 @@ import { useConversations, useMessageContacts } from '@/lib/queries/messages';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { AR_LOCALE } from '@/lib/date';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -34,6 +35,7 @@ export function timeLabel(iso: string) {
  * to whom. Opening a row pushes `threadPath` with { id, name, role }.
  */
 export default function ConversationsScreen({ threadPath }: { threadPath: string }) {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const s = useMemo(() => createStyles(theme), [theme]);
   const router = useRouter();
@@ -53,7 +55,7 @@ export default function ConversationsScreen({ threadPath }: { threadPath: string
   const filtered = contacts.filter((c) => !term || c.name.includes(term) || c.subtitle.includes(term));
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={s.safe} edges={edges}>
       <ScrollView
         contentContainerStyle={s.page}
         showsVerticalScrollIndicator={false}

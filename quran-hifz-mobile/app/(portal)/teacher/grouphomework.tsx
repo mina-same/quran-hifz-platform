@@ -15,12 +15,14 @@ import { useTracks } from '@/lib/queries/tracks';
 import { useGroupHomework, useCreateGroupHomework, useDeleteGroupHomework } from '@/lib/queries/groupHomework';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
 const DAYS = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
 
 export default function TeacherGroupHomework() {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const s = useMemo(() => createS(theme), [theme]);
   const profileId = usePortalStore((s) => s.authUser?.profileId);
@@ -66,7 +68,7 @@ export default function TeacherGroupHomework() {
 
   if (!selected) {
     return (
-      <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+      <SafeAreaView style={s.safe} edges={edges}>
         <ScrollView
           contentContainerStyle={s.page}
           showsVerticalScrollIndicator={false}
@@ -90,7 +92,7 @@ export default function TeacherGroupHomework() {
   }
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={s.safe} edges={edges}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
       <ScrollView
         contentContainerStyle={s.page}

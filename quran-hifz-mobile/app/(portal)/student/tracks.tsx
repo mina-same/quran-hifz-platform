@@ -15,6 +15,7 @@ import { orientSlice } from '@/lib/quranRange';
 import { usePortalStore } from '@/lib/store/portalStore';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { AR_LOCALE } from '@/lib/date';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 function getTeacherName(v: TrackTeacher | string) {
   return typeof v === 'object' ? v.name : v;
@@ -189,6 +190,7 @@ function TrackCard({ track }: { track: Track }) {
 }
 
 export default function StudentTracks() {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const profileId = usePortalStore((s) => s.authUser?.profileId);
   const { data: student } = useStudent(profileId);
@@ -210,7 +212,7 @@ export default function StudentTracks() {
   const ended = tracks.filter((t) => t.status === 'ended');
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={s.safe} edges={edges}>
       <ScrollView
         contentContainerStyle={s.page}
         showsVerticalScrollIndicator={false}

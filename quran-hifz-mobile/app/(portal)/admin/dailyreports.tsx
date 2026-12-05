@@ -21,6 +21,7 @@ import { useTracks, type Track } from '@/lib/queries/tracks';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { todayIso } from '@/lib/date';
 import { error as hapticError } from '@/lib/haptics';
+import { useScreenEdges } from '@/components/layout/useScreenEdges';
 
 type AppTheme = ReturnType<typeof useAppTheme>;
 
@@ -77,6 +78,7 @@ function ReportSummary({ report: r, open, onToggle, s }: {
  * happens on the server for both the reports and the track list.
  */
 export default function AdminDailyReports() {
+  const edges = useScreenEdges();
   const theme = useAppTheme();
   const s = useMemo(() => createS(theme), [theme]);
   const today = todayIso();
@@ -132,7 +134,7 @@ export default function AdminDailyReports() {
   }
 
   return (
-    <SafeAreaView style={s.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={s.safe} edges={edges}>
       <ScrollView
         contentContainerStyle={s.page}
         showsVerticalScrollIndicator={false}
