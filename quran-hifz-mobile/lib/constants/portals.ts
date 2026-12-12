@@ -125,6 +125,7 @@ export const PORTALS: Record<string, PortalConfig> = {
         items: [
           { id: "dailyreports", icon: "report", label: "التقارير اليومية", desc: "تقارير الحلقات اليومية" },
           { id: "gradechanges", icon: "history", label: "سجل تعديل الدرجات", desc: "التعديلات بعد إرسال التقرير" },
+          { id: "drafts", icon: "trash", label: "المسودات", desc: "كل ما حُذف من النظام" },
           { id: "kpis", icon: "target", label: "مؤشرات الأداء", desc: "مؤشرات أداء الجمعية" },
           { id: "reports", icon: "chart-bar", label: "التقارير", desc: "تقارير الحفظ والحضور" },
         ],
@@ -174,7 +175,7 @@ export const PORTALS: Record<string, PortalConfig> = {
 // nav mirrors admin's nav minus the two admin-only items: "register" (a
 // pure-create page with no read-only view of itself) and "supervisors"
 // (managing other supervisors is admin-only, out of scope for a supervisor).
-const SUPERVISOR_EXCLUDED_NAV_IDS = new Set(["register", "supervisors"]);
+const SUPERVISOR_EXCLUDED_NAV_IDS = new Set(["register", "supervisors", "drafts"]);
 PORTALS.supervisor = {
   badge: "بوابة الإشراف",
   user: { name: "مشرف", role: "مشرف — اطلاع فقط", initials: "مش" },

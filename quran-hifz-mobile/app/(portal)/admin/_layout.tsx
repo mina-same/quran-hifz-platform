@@ -13,6 +13,7 @@ const PAGES: Record<string, string> = {
   messages: 'الرسائل',
   dailyreports: 'التقارير اليومية',
   gradechanges: 'سجل تعديل الدرجات',
+  drafts: 'المسودات',
   kpis: 'مؤشرات الأداء',
   'track-detail': 'تفاصيل المسار',
 };

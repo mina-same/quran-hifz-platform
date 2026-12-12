@@ -30,7 +30,7 @@ export default function AdminDeleteStudentDialog({ visible, linkedParent, pendin
             <IconAlertTriangle size={26} color={theme.red} />
           </View>
           <Text style={s.title}>حذف الطالب</Text>
-          <Text style={s.body}>سيتم حذف الطالب نهائياً. هذا الإجراء لا يمكن التراجع عنه.</Text>
+          <Text style={s.body}>سيتم حذف الطالب ونقله إلى المسودات، ولا يمكن استرجاعه من التطبيق.</Text>
           {!!linkedParent && (
             <Text style={s.warn}>
               لهذا الطالب ولي أمر مرتبط ({linkedParent}). اختر هل تريد حذف حساب ولي الأمر معه أم الإبقاء عليه.
@@ -38,7 +38,7 @@ export default function AdminDeleteStudentDialog({ visible, linkedParent, pendin
           )}
           <View style={s.actions}>
             <Button
-              label={pending ? 'جارٍ الحذف...' : linkedParent ? 'حذف الطالب فقط (الإبقاء على ولي الأمر)' : 'حذف نهائياً'}
+              label={pending ? 'جارٍ الحذف...' : linkedParent ? 'حذف الطالب فقط (الإبقاء على ولي الأمر)' : 'حذف'}
               variant="danger"
               fullWidth
               disabled={pending}
