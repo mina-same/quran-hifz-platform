@@ -10,7 +10,8 @@ const reducedMotion = () =>
  * headline follows, and «ابدأ الجولة» closes the layer like a curtain onto
  * the real dashboard. Esc / «تخطي» skip the whole tour.
  */
-export function TourIntro({ onStart, onSkip }: { onStart: () => void; onSkip: () => void }) {
+/** `onLeave` fires as the curtain starts, `onStart` once it has closed. */
+export function TourIntro({ onStart, onSkip, onLeave }: { onStart: () => void; onSkip: () => void; onLeave?: () => void }) {
   const [leaving, setLeaving] = useState(false);
   const startRef = useRef<HTMLButtonElement>(null);
 
@@ -25,6 +26,7 @@ export function TourIntro({ onStart, onSkip }: { onStart: () => void; onSkip: ()
   }, [onSkip]);
 
   function start() {
+    onLeave?.();
     if (reducedMotion()) return onStart();
     setLeaving(true);
     setTimeout(onStart, 780); // curtain length

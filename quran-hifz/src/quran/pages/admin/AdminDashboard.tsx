@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 import { usePortal } from "../../context/PortalContext";
 import { useTopbar } from "../../context/useTopbar";
 import { useAttendanceTrend, useDashboardAlerts, useStats } from "../../api/stats";
@@ -49,6 +50,8 @@ export function AdminDashboard() {
   const { data: alerts } = useDashboardAlerts(genderScope);
   // «ما الجديد»: opens by itself once per user, and from the topbar button.
   const [tourOpen, setTourOpen] = useState(() => shouldShowWhatsNew(user?.id));
+  // Bumped as the tour's curtain opens: the cards row remounts and rises in, one by one.
+  const [reveal, setReveal] = useState(0);
   const today = todayKey();
   const [preset, setPreset] = useState<Preset>("today");
   const [from, setFrom] = useState(shiftDay(today, -6));
@@ -133,7 +136,15 @@ export function AdminDashboard() {
         </div>
       </header>
 
-      <div data-tour="cards" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div
+        key={reveal}
+        data-tour="cards"
+        className={cn(
+          "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4",
+          reveal > 0 &&
+            "[&>*]:animate-in [&>*]:fade-in [&>*]:slide-in-from-bottom-6 [&>*]:fill-mode-both [&>*]:duration-700 motion-reduce:[&>*]:animate-none [&>*:nth-child(2)]:[animation-delay:120ms] [&>*:nth-child(3)]:[animation-delay:240ms] [&>*:nth-child(4)]:[animation-delay:360ms]",
+        )}
+      >
         <NdSparkStat
           label="الطلاب"
           icon="ti-users"
@@ -189,7 +200,13 @@ export function AdminDashboard() {
       <FollowUpStudents alerts={alerts} onOpen={showPage} />
       <BottomRow genderScope={genderScope} period={period} />
       {user && (
-        <WhatsNewTour userId={user.id} readOnly={readOnly} open={tourOpen} onOpenChange={setTourOpen} />
+        <WhatsNewTour
+          userId={user.id}
+          readOnly={readOnly}
+          open={tourOpen}
+          onOpenChange={setTourOpen}
+          onReveal={() => setReveal((n) => n + 1)}
+        />
       )}
     </>
   );
