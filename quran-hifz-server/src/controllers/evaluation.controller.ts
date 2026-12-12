@@ -357,8 +357,8 @@ async function logGradeChanges(args: {
  * GET /evaluations/changes?from=&to=&track= — «سجل تعديل الدرجات» (admin;
  * supervisor = own section). Only edits saved AFTER the halqa's daily report
  * for that day was sent (createdAt > report.updatedAt); edits before sending
- * are the teacher's normal work and are not listed. `from`/`to` filter the
- * evaluation day.
+ * are the teacher's normal work and are not listed. `from`/`to` match the
+ * evaluation day OR the day the edit was made.
  */
 export async function getGradeChanges(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -366,10 +366,13 @@ export async function getGradeChanges(req: Request, res: Response, next: NextFun
     const re = /^\d{4}-\d{2}-\d{2}$/;
     const filter: Record<string, unknown> = {};
     if ((from && re.test(from)) || (to && re.test(to))) {
-      filter.date = {
-        ...(from && re.test(from) ? { $gte: new Date(from) } : {}),
-        ...(to && re.test(to) ? { $lt: new Date(new Date(to).getTime() + 86_400_000) } : {}),
-      };
+      // An edit is listed on the evaluation day AND on the day it was made.
+      // Evaluation days are stored as UTC midnight; edit days are Riyadh days.
+      const range = (tz: string) => ({
+        ...(from && re.test(from) ? { $gte: new Date(`${from}T00:00:00${tz}`) } : {}),
+        ...(to && re.test(to) ? { $lt: new Date(new Date(`${to}T00:00:00${tz}`).getTime() + 86_400_000) } : {}),
+      });
+      filter.$or = [{ date: range('Z') }, { createdAt: range('+03:00') }];
     }
     if (track) filter.track = track;
     const gender = supervisorGenderOf(req);
