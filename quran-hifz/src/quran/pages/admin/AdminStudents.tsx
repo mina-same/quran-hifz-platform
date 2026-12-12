@@ -51,6 +51,8 @@ type EditFormFields = {
   status: "active" | "inactive" | "new";
   email: string;
   password: string;
+  /** Only sent when the track changes: do the old track's scores follow the student. */
+  carryScores: boolean;
 };
 
 const OVERLAY: React.CSSProperties = {
@@ -79,7 +81,7 @@ export function AdminStudents() {
 
   const [editItem, setEditItem] = useState<Student | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [form, setForm] = useState<EditFormFields>({ name: "", track: "", guardianPhone: "", phone: "", nationalId: "", status: "active", email: "", password: "" });
+  const [form, setForm] = useState<EditFormFields>({ name: "", track: "", guardianPhone: "", phone: "", nationalId: "", status: "active", email: "", password: "", carryScores: false });
   const [formError, setFormError] = useState("");
   const [selectedParentId, setSelectedParentId] = useState<string>("");
 
@@ -95,6 +97,7 @@ export function AdminStudents() {
       status:        s.status,
       email:         s.email ?? "",
       password:      "",
+      carryScores:   false,
     });
     setSelectedParentId("");
     setFormError("");
@@ -104,6 +107,8 @@ export function AdminStudents() {
   function setField<K extends keyof EditFormFields>(key: K, value: EditFormFields[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
+
+  const trackChanged = !!editItem && !!form.track && form.track !== getObjId(editItem.track);
 
   async function handleUpdate() {
     if (!form.name.trim()) { setFormError("الاسم مطلوب"); return; }
@@ -117,6 +122,7 @@ export function AdminStudents() {
         id:            editItem!._id,
         name:          form.name.trim(),
         track:         form.track || undefined,
+        ...(trackChanged && { carryScores: form.carryScores }),
         guardianPhone: form.guardianPhone.trim(),
         phone:         form.phone.trim(),
         // Blank clears the field rather than failing the 10-digit check.
@@ -361,6 +367,18 @@ export function AdminStudents() {
                   ))}
                 </select>
               </div>
+
+              {trackChanged && (
+                <div className="form-group" style={{ gridColumn: "1 / -1" }} role="radiogroup" aria-label="درجات الطالب عند النقل">
+                  <label className="form-label">درجات الطالب عند النقل</label>
+                  <label style={{ display: "block" }}>
+                    <input type="radio" checked={form.carryScores} onChange={() => setField("carryScores", true)} /> نقل مع الدرجات
+                  </label>
+                  <label style={{ display: "block" }}>
+                    <input type="radio" checked={!form.carryScores} onChange={() => setField("carryScores", false)} /> نقل بدون الدرجات (يبدأ من صفر في المسار الجديد)
+                  </label>
+                </div>
+              )}
 
               <div className="form-group" style={{ gridColumn: "1 / -1" }}>
                 <label className="form-label">جوال ولي الأمر</label>

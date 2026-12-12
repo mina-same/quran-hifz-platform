@@ -68,6 +68,10 @@ export function computeSection(input: {
   teachers: { id: string; name: string }[];
   students: { id: string; name: string; trackId: string }[];
   evals: EvalIn[];
+  /** Evaluations that count toward each student's own row (their current
+   *  track, plus tracks they were transferred from with scores carried).
+   *  Defaults to `evals`. Track/teacher totals always use `evals`. */
+  studentEvals?: EvalIn[];
   minEvals: number;
 }): Section {
   const { tracks, teachers, students, evals, minEvals } = input;
@@ -75,11 +79,13 @@ export function computeSection(input: {
   const byTrack = new Map<string, Agg>();
   const all = blank();
   for (const e of evals) {
-    if (!byStudent.has(e.student)) byStudent.set(e.student, blank());
     if (!byTrack.has(e.track)) byTrack.set(e.track, blank());
-    add(byStudent.get(e.student)!, e);
     add(byTrack.get(e.track)!, e);
     add(all, e);
+  }
+  for (const e of input.studentEvals ?? evals) {
+    if (!byStudent.has(e.student)) byStudent.set(e.student, blank());
+    add(byStudent.get(e.student)!, e);
   }
   const titleOf = new Map(tracks.map((t) => [t.id, t.title]));
 
