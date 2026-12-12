@@ -18,6 +18,7 @@ export function Topbar() {
           type="button"
           onClick={toggleSidebar}
           aria-label="القائمة"
+          data-tour="menu"
           className="grid size-10 shrink-0 place-items-center rounded-xl text-xl text-muted-foreground transition-colors hover:bg-surface-2 hover:text-foreground md:hidden"
         >
           <Ti name="ti-menu-2" />

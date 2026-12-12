@@ -88,6 +88,7 @@ export function NdSidebar({
                 <button
                   key={item.id}
                   type="button"
+                  data-tour={item.id}
                   aria-current={on ? "page" : undefined}
                   onClick={() => onSelect(item.id)}
                   className={cn(

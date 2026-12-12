@@ -182,10 +182,13 @@ export function NdBentoTile({
   badge,
   children,
   className,
+  tour,
 }: {
   label?: ReactNode;
   icon?: string;
   span?: "2" | "4";
+  /** `data-tour` marker for the «ما الجديد» walk. */
+  tour?: string;
   tall?: boolean;
   /** burgundy hero tile — one per grid */
   feature?: boolean;
@@ -195,6 +198,7 @@ export function NdBentoTile({
 }) {
   return (
     <div
+      data-tour={tour}
       className={cn(
         className,
         "relative flex flex-col gap-3 overflow-hidden rounded-2xl border p-5",

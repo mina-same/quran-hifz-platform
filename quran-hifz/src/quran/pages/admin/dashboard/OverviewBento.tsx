@@ -61,7 +61,7 @@ export function OverviewBento({
         )}
       </NdBentoTile>
 
-      <NdBentoTile tall label="مهام اليوم" icon="ti-checklist">
+      <NdBentoTile tall tour="tasks" label="مهام اليوم" icon="ti-checklist">
         <TaskList alerts={alerts} homework={homework} onOpen={onOpen} />
       </NdBentoTile>
 

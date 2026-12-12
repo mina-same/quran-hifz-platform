@@ -3,19 +3,26 @@ import { PORTALS } from "../config/portals";
 import { useTheme } from "../context/ThemeContext";
 import type { GenderScope } from "../lib/genderScope";
 import { NdSelect, NdSidebar } from "@/redesign/components";
+import { useWhatsNewSeen } from "../pages/admin/dashboard/tour/seen";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 
 /** Sidebar contents — new design. Data and actions are the same as before. */
 function SidebarBody() {
   const { portal, page, user, showPage, logout, genderScope, setGenderScope } = usePortal();
   const { theme, toggleTheme } = useTheme();
+  const tourSeen = useWhatsNewSeen(user?.id);
   if (!portal) return null;
   const cfg = PORTALS[portal];
+  // «جديد» dot on the draft center until the admin has seen «ما الجديد».
+  const nav =
+    portal === "admin" && !tourSeen
+      ? cfg.nav.map((g) => ({ ...g, items: g.items.map((it) => (it.id === "drafts" ? { ...it, dot: true } : it)) }))
+      : cfg.nav;
 
   return (
     <NdSidebar
       className="h-full w-full"
-      nav={cfg.nav}
+      nav={nav}
       active={page}
       onSelect={showPage}
       portalBadge={cfg.badge}

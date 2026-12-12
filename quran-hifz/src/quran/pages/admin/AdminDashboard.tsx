@@ -9,7 +9,8 @@ import { NdInput, NdSegmented, NdSkeleton, NdSparkStat } from "@/redesign/compon
 import { OverviewBento } from "./dashboard/OverviewBento";
 import { FollowUpStudents } from "./dashboard/FollowUpStudents";
 import { BottomRow, type DashPeriod } from "./dashboard/BottomRow";
-import { WhatsNewTour, shouldShowWhatsNew } from "./dashboard/WhatsNewTour";
+import { WhatsNewTour } from "./dashboard/WhatsNewTour";
+import { shouldShowWhatsNew } from "./dashboard/tour/seen";
 
 /** Attendance period for the dashboard; «اليوم» by default. */
 type Preset = "today" | "7" | "30" | "custom";
@@ -70,7 +71,7 @@ export function AdminDashboard() {
     "ti-layout-dashboard",
     "لوحة التحكم الرئيسية",
     <>
-      <button className="topbar-btn btn-ghost" onClick={() => setTourOpen(true)}>
+      <button className="topbar-btn btn-ghost" data-tour="whatsnew" onClick={() => setTourOpen(true)}>
         <i className="ti ti-sparkles" /> ما الجديد
       </button>
       {!readOnly && (
@@ -111,7 +112,7 @@ export function AdminDashboard() {
             {weekdayAr(today)}، {gregorianAr(today)} · {toAr(hijriDate(today))} هـ
           </p>
         </div>
-        <div className="flex max-w-full flex-col items-start gap-2 sm:items-end">
+        <div data-tour="period" className="flex max-w-full flex-col items-start gap-2 sm:items-end">
           <div className="max-w-full overflow-x-auto">
             <NdSegmented options={PRESETS} value={preset} onChange={(v) => setPreset(v as Preset)} />
           </div>
@@ -132,7 +133,7 @@ export function AdminDashboard() {
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div data-tour="cards" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <NdSparkStat
           label="الطلاب"
           icon="ti-users"
