@@ -12,6 +12,8 @@ import {
 } from "../../api/masajid";
 import { toAr } from "../../../lib/format";
 import { usePortal } from "../../context/PortalContext";
+import { FormSheet } from "../../components/common/FormSheet";
+import { NdAlert, NdButton, NdField, NdInput, NdRadioCards } from "@/redesign/components";
 
 type ModalState = null | { mode: "add" } | { mode: "edit"; item: Masjid };
 
@@ -189,90 +191,51 @@ export function AdminMasajid() {
         </div>
       )}
 
-      {/* Add / Edit Modal */}
-      {modal && (
-        <div style={OVERLAY} onClick={() => setModal(null)}>
-          <div style={DIALOG} onClick={(e) => e.stopPropagation()}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "var(--text)" }}>
-                {modal.mode === "add" ? "إضافة مسجد جديد" : "تعديل بيانات المسجد"}
-              </h3>
-              <button className="topbar-btn btn-ghost" style={{ padding: "4px 8px" }} onClick={() => setModal(null)}>
-                <i className="ti ti-x" />
-              </button>
-            </div>
+      {/* Add / Edit side panel */}
+      <FormSheet
+        open={!!modal}
+        onOpenChange={(o) => { if (!o) setModal(null); }}
+        title={modal?.mode === "add" ? "إضافة مسجد جديد" : "تعديل بيانات المسجد"}
+        footer={
+          <>
+            <NdButton icon="ti-check" className="h-11 flex-1" onClick={handleSubmit} disabled={isPending}>
+              {isPending ? "جارٍ الحفظ..." : "حفظ"}
+            </NdButton>
+            <NdButton variant="outline" className="h-11" onClick={() => setModal(null)}>
+              إلغاء
+            </NdButton>
+          </>
+        }
+      >
+        {formError && <NdAlert tone="danger" icon="ti-alert-circle">{formError}</NdAlert>}
 
-            {formError && (
-              <div style={{ color: "#ef4444", fontSize: 13, marginBottom: 12, padding: "8px 12px", background: "#fef2f2", borderRadius: 8 }}>
-                {formError}
-              </div>
-            )}
+        <NdField label="اسم المسجد *">
+          {(id) => (
+            <NdInput id={id} value={name} onChange={(e) => setName(e.target.value)} placeholder="مسجد النور"
+              onKeyDown={(e) => e.key === "Enter" && handleSubmit()} />
+          )}
+        </NdField>
 
-            <div className="form-group">
-              <label className="form-label">اسم المسجد <span>*</span></label>
-              <input
-                className="form-input"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="مسجد النور"
-                onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-              />
-            </div>
+        <NdField label="الموقع *">
+          {(id) => (
+            <NdInput id={id} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="حي السلام، الرياض"
+              onKeyDown={(e) => e.key === "Enter" && handleSubmit()} />
+          )}
+        </NdField>
 
-            <div className="form-group" style={{ marginTop: 12 }}>
-              <label className="form-label">الموقع <span>*</span></label>
-              <input
-                className="form-input"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="حي السلام، الرياض"
-                onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-              />
-            </div>
-
-            <div className="form-group" style={{ marginTop: 12 }}>
-              <label className="form-label">الجنس <span>*</span></label>
-              <div style={{ display: "flex", gap: 8 }}>
-                {([
-                  { value: "male" as const, label: "جامع (رجال)" },
-                  { value: "female" as const, label: "دار (نساء)" },
-                ]).map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setGender(opt.value)}
-                    style={{
-                      flex: 1, padding: "11px 0", borderRadius: 10, cursor: "pointer",
-                      border: `2px solid ${gender === opt.value ? "var(--green)" : "var(--border)"}`,
-                      background: gender === opt.value ? "var(--green-pale)" : "var(--cream)",
-                      color: gender === opt.value ? "var(--green)" : "var(--text2)",
-                      fontWeight: gender === opt.value ? 700 : 400,
-                      fontSize: 13,
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
-              <button
-                className="topbar-btn btn-primary"
-                style={{ flex: 1, justifyContent: "center", padding: 10 }}
-                onClick={handleSubmit}
-                disabled={isPending}
-              >
-                <i className="ti ti-check" />
-                {isPending ? "جارٍ الحفظ..." : "حفظ"}
-              </button>
-              <button className="topbar-btn btn-ghost" style={{ padding: "10px 20px" }} onClick={() => setModal(null)}>
-                إلغاء
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+        <NdField label="النوع *">
+          {() => (
+            <NdRadioCards
+              value={gender}
+              onChange={(v) => setGender(v as "male" | "female")}
+              options={[
+                { value: "male", label: "جامع", desc: "حلقات الطلاب (رجال)", icon: "ti-building-mosque" },
+                { value: "female", label: "دار", desc: "حلقات الطالبات (نساء)", icon: "ti-building-community" },
+              ]}
+            />
+          )}
+        </NdField>
+      </FormSheet>
 
       {/* Delete Confirmation */}
       {deleteId && (
