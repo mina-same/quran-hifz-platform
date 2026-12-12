@@ -6,6 +6,7 @@ import { Track } from '../models/Track.model';
 import { ParentStudent } from '../models/ParentStudent.model';
 import { TrackTransfer } from '../models/TrackTransfer.model';
 import { AppError } from '../middleware/error';
+import { applyList, parseListParams } from '../lib/listQuery';
 import { getScope } from '../lib/scope';
 import { supervisorGenderOf, trackIdsForGender, restrictTrackFilter } from '../lib/supervisorScope';
 
@@ -69,11 +70,14 @@ export async function getStudents(req: Request, res: Response, next: NextFunctio
     // Track→masjid populate and the account/parent lookups only need the
     // student ids, so they run side by side (3 round trips, not 5 in a row).
     const studentIds = students.map((s) => s._id);
-    const [, userDocs, [links, parentUserDocs]] = await Promise.all([
+    const paged = req.query.page !== undefined;
+    const [, userDocs, [links, parentUserDocs], activeParents] = await Promise.all([
       Student.populate(students, { path: 'track', select: 'title masjid', populate: { path: 'masjid', select: 'name location gender' } }),
       User.find({ role: 'student', profileId: { $in: studentIds } }).select('profileId email'),
       ParentStudent.find({ student: { $in: studentIds } }).select('parent student').then(async (ls) =>
         [ls, await User.find({ role: 'parent', _id: { $in: ls.map((l) => l.parent) } }).select('name email')] as const),
+      // Paged mode shows the parent the admin parents list would (see pagedStudents).
+      paged ? User.find({ role: 'parent', deletedAt: null }).sort({ name: 1 }).select('_id').lean() : null,
     ]);
     const emailMap = new Map(userDocs.map((u) => [String(u.profileId), u.email]));
 
@@ -94,11 +98,89 @@ export async function getStudents(req: Request, res: Response, next: NextFunctio
       };
     });
 
+    if (paged) {
+      res.json(pagedStudents(enriched, req.query, links, parentUserDocs, activeParents ?? []));
+      return;
+    }
     res.json({ success: true, count: enriched.length, data: enriched });
   } catch (err) {
     next(err);
   }
 }
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * GET /students?page=… — one page of the Admin → Students table, with the
+ * search / filters / sort the web table used to apply client-side
+ * (pages/admin/AdminStudents.tsx), via lib/listQuery.ts. Params: page,
+ * pageSize, q, sort (name|track|masjid|parent|status), dir, scope
+ * (male|female: the portal's gender scope), f.masjid, f.track, f.gender,
+ * f.status, f.parent (linked|none). Also returns `all` (rows before search and
+ * filters) and the masjid/track filter options built from every scoped row.
+ */
+function pagedStudents(
+  rows: any[], query: Record<string, unknown>,
+  links: { parent: unknown; student: unknown }[], parentUsers: { _id: unknown; name: string; email: string }[],
+  activeParents: { _id: unknown }[],
+) {
+  // Parent per student as the admin parents list maps it: active parents in
+  // name order, the later one winning when a student has several.
+  const rank = new Map(activeParents.map((p, i) => [String(p._id), i]));
+  const userOf = new Map(parentUsers.map((u) => [String(u._id), u]));
+  const best = new Map<string, number>();
+  const parentOf = new Map<string, { name: string; email: string }>();
+  for (const l of links) {
+    const r = rank.get(String(l.parent));
+    const u = userOf.get(String(l.parent));
+    if (r === undefined || !u) continue;
+    const sid = String(l.student);
+    if ((best.get(sid) ?? -1) < r) { best.set(sid, r); parentOf.set(sid, { name: u.name, email: u.email }); }
+  }
+
+  const trackOf = (s: any) => (s.track && typeof s.track === 'object' ? s.track : null);
+  const masjidOf = (s: any) => { const m = trackOf(s)?.masjid; return m && typeof m === 'object' ? m : null; };
+  const trackId = (s: any) => (trackOf(s) ? String(trackOf(s)._id) : s.track ? String(s.track) : '');
+  const parent = (s: any) => parentOf.get(String(s._id));
+
+  const scope = query.scope === 'male' || query.scope === 'female' ? query.scope : null;
+  const scoped = scope ? rows.filter((s) => { const m = masjidOf(s); return !m || m.gender === scope; }) : rows;
+
+  const masjids = new Map<string, string>();
+  const tracks = new Map<string, string>();
+  for (const s of scoped) {
+    const m = masjidOf(s);
+    if (m) masjids.set(String(m._id), m.name);
+    const title = trackOf(s)?.title;
+    if (trackId(s) && title) tracks.set(trackId(s), title);
+  }
+
+  const result = applyList(scoped, {
+    search: (s) => [
+      s.name, trackOf(s)?.title, s.path, masjidOf(s)?.name,
+      parent(s)?.email, parent(s)?.name, s.guardianPhone, s.phone, s.nationalId, s.email,
+    ],
+    sorters: {
+      name: (s) => s.name,
+      track: (s) => trackOf(s)?.title || s.path || '',
+      masjid: (s) => masjidOf(s)?.name,
+      parent: (s) => parent(s)?.email,
+      status: (s) => (s.status === 'active' ? 0 : s.status === 'new' ? 1 : 2),
+    },
+    filters: {
+      masjid: (s, v) => String(masjidOf(s)?._id ?? '') === v,
+      track: (s, v) => trackId(s) === v,
+      gender: (s, v) => masjidOf(s)?.gender === v,
+      status: (s, v) => s.status === v,
+      parent: (s, v) => (v === 'linked' ? parentOf.has(String(s._id)) : !parentOf.has(String(s._id))),
+    },
+  }, parseListParams(query, ['masjid', 'track', 'gender', 'status', 'parent']));
+
+  return {
+    success: true, count: result.data.length, ...result,
+    options: { masjids: [...masjids], tracks: [...tracks] },
+  };
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 export async function getStudent(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
