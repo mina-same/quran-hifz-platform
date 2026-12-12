@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { FormSheet } from "../../components/common/FormSheet";
 import { useTopbar } from "../../context/useTopbar";
 import { usePortal } from "../../context/PortalContext";
 import {
@@ -237,10 +238,9 @@ export function AdminTracks() {
       {modal?.mode === "students" && (() => {
         const track = tracks.find((t) => t._id === modal.item._id) ?? modal.item;
         return (
-          <NdModal
+          <FormSheet
             open
-            onClose={() => setModal(null)}
-            maxWidth={500}
+            onOpenChange={(o) => !o && setModal(null)}
             title={
               <span className="flex min-w-0 items-center gap-2.5">
                 <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand">
@@ -257,7 +257,7 @@ export function AdminTracks() {
             }
           >
             <TrackStudentsPanel track={track} />
-          </NdModal>
+          </FormSheet>
         );
       })()}
 
