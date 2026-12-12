@@ -49,6 +49,37 @@
     55%, 80% { clip-path: inset(0% 0% 0% 0%); opacity: 1; transform: translateY(0); }
     100% { clip-path: inset(0% 0% 0% 0%); opacity: 0; transform: translateY(0); }
   }
+
+  /* «ما الجديد» tour: drifting background, a cursor that glides to the
+   * highlighted control and clicks it, the click ripple, and a light sheen. */
+  --animate-tour-float: nd-tour-float 9s ease-in-out infinite alternate;
+  @keyframes nd-tour-float {
+    from { transform: translate(0, 0) scale(1); }
+    to { transform: translate(28px, -20px) scale(1.18); }
+  }
+  --animate-tour-cursor: nd-tour-cursor 1s var(--ease-brand) both;
+  @keyframes nd-tour-cursor {
+    from { transform: translate(-80px, 70px); opacity: 0; }
+    35% { opacity: 1; }
+    85% { transform: translate(0, 0) scale(1); }
+    92% { transform: translate(0, 0) scale(0.85); }
+    to { transform: translate(0, 0) scale(1); opacity: 1; }
+  }
+  --animate-tour-click: nd-tour-click 0.7s ease-out both;
+  @keyframes nd-tour-click {
+    from { transform: scale(0.3); opacity: 0.8; }
+    to { transform: scale(2.6); opacity: 0; }
+  }
+  --animate-tour-select: nd-tour-select 0.35s var(--ease-brand) both;
+  @keyframes nd-tour-select {
+    from { box-shadow: 0 0 0 0 transparent; }
+    to { box-shadow: 0 0 0 2px var(--color-primary), 0 8px 20px -8px var(--color-primary); }
+  }
+  --animate-tour-sheen: nd-tour-sheen 1.1s ease-in-out both;
+  @keyframes nd-tour-sheen {
+    from { transform: translateX(140%); }
+    to { transform: translateX(-140%); }
+  }
 }
 
 /* Status + brand-semantic colours that flip in dark mode */
