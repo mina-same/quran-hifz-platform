@@ -4,6 +4,7 @@ import {
   getStudentParent, setStudentParent,
   getSupervisors, createSupervisor, deleteSupervisor, getDrafts,
 } from '../controllers/admin.controller';
+import { getCustomReport } from '../controllers/custom-report.controller';
 import { authenticate } from '../middleware/auth';
 import { authorize } from '../middleware/role';
 
@@ -28,5 +29,6 @@ router.post('/supervisors',                   authorize('admin'), createSupervis
 router.delete('/supervisors/:supervisorId',   authorize('admin'), deleteSupervisor);
 
 router.get('/drafts', authorize('admin'), getDrafts);
+router.get('/custom-report', authorize('admin', 'supervisor'), getCustomReport);
 
 export default router;
