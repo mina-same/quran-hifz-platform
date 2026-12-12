@@ -9,6 +9,8 @@ export type RankStudent = {
   name: string;
   trackId: string;
   trackTitle: string;
+  nationalId: string;
+  masjid: string;
   points: number;
   avg10: number;
   attendancePct: number;

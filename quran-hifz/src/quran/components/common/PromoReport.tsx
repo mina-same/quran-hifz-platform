@@ -171,6 +171,38 @@ function Bars({
   );
 }
 
+/** Report parts the user can include / leave out («تخصيص التقرير»). */
+export const REPORT_PARTS = [
+  ["stars", "الأوائل"],
+  ["wins", "إنجازات الفترة"],
+  ["tracks", "ترتيب الحلقات"],
+  ["teachers", "ترتيب المعلمين"],
+  ["board", "لوحة الشرف"],
+  ["champions", "أبطال الحلقات"],
+] as const;
+export type ReportPart = (typeof REPORT_PARTS)[number][0];
+/** Optional columns of the honor-board table (# and name always show). */
+export const BOARD_COLS = [
+  ["nationalId", "السجل المدني"],
+  ["masjid", "الجامع / الدار"],
+  ["track", "الحلقة"],
+  ["points", "النقاط"],
+  ["avg", "المتوسط"],
+  ["attendance", "الحضور"],
+] as const;
+export type BoardCol = (typeof BOARD_COLS)[number][0];
+/** Optional columns of the teachers table (# and name always show). */
+export const TEACHER_COLS = [
+  ["tracks", "الحلقات"],
+  ["students", "عدد الطلاب"],
+  ["avg", "متوسط التقييم"],
+  ["attendance", "الحضور"],
+] as const;
+export type TeacherCol = (typeof TEACHER_COLS)[number][0];
+export const ALL_PARTS: ReportPart[] = REPORT_PARTS.map(([k]) => k);
+export const DEFAULT_BOARD_COLS: BoardCol[] = ["track", "points", "avg", "attendance"];
+export const ALL_TEACHER_COLS: TeacherCol[] = TEACHER_COLS.map(([k]) => k);
+
 /**
  * The promotional «تقرير الإنجاز والتميّز» for one gender section: three A4
  * pages (794×1123 px) rendered off-screen and captured by downloadPagesPdf.
@@ -184,6 +216,9 @@ export function PromoReport({
   scopeName,
   onStudent,
   web = false,
+  parts = ALL_PARTS,
+  boardCols = DEFAULT_BOARD_COLS,
+  teacherCols = ALL_TEACHER_COLS,
 }: {
   section: "male" | "female" | "all";
   data: RankSection;
@@ -196,7 +231,14 @@ export function PromoReport({
   onStudent?: (s: RankStudent) => void;
   /** On-screen version: the same sections as plain cards, no A4 pages. */
   web?: boolean;
+  /** Parts to include; a PDF page whose parts are all left out is skipped. */
+  parts?: ReportPart[];
+  boardCols?: BoardCol[];
+  teacherCols?: TeacherCol[];
 }) {
+  const has = (p: ReportPart) => parts.includes(p);
+  const bc = (c: BoardCol) => boardCols.includes(c);
+  const tc = (c: TeacherCol) => teacherCols.includes(c);
   const studentsWithPoints = data.students.filter((s) => s.points > 0);
   const top = studentsWithPoints.slice(0, 15);
   const topRanks = ranks(top);
@@ -251,13 +293,16 @@ export function PromoReport({
           </div>
         </div>
 
+        {has("stars") && <>
         <h2 className="pr-h2">{w.stars}</h2>
         {top.length ? (
           <Podium top={top} topRanks={topRanks} onStudent={onStudent} />
         ) : (
           <p className="pr-empty">لا توجد تقييمات مسجّلة في هذه الفترة</p>
         )}
+        </>}
 
+        {has("wins") && <>
         <h2 className="pr-h2">✨ إنجازات الفترة</h2>
         <div className="pr-wins">
           <div className="pr-win">
@@ -318,11 +363,13 @@ export function PromoReport({
             )}
           </div>
         </div>
+        </>}
         {!web && <p className="pr-closing">﴿وَفِي ذَٰلِكَ فَلْيَتَنَافَسِ الْمُتَنَافِسُونَ﴾</p>}
       </>)}
 
       {/* ── Page 2: halqas + teachers ── */}
-      {page(2, <>
+      {(has("tracks") || has("teachers")) && page(2, <>
+        {has("tracks") && <>
         <h2 className="pr-h2">📊 ترتيب الحلقات حسب متوسط التقييم</h2>
         <Bars
           rows={rankedTracks.slice(0, 10).map((t) => ({
@@ -341,17 +388,19 @@ export function PromoReport({
               .join("، ")}
           </p>
         )}
+        </>}
 
+        {has("teachers") && <>
         <h2 className="pr-h2">{w.teachers}</h2>
         <table className="pr-table">
           <thead>
             <tr>
               <th>#</th>
               <th>الاسم</th>
-              <th>الحلقات</th>
-              <th>{w.students}</th>
-              <th>متوسط التقييم</th>
-              <th>الحضور</th>
+              {tc("tracks") && <th>الحلقات</th>}
+              {tc("students") && <th>{w.students}</th>}
+              {tc("avg") && <th>متوسط التقييم</th>}
+              {tc("attendance") && <th>الحضور</th>}
             </tr>
           </thead>
           <tbody>
@@ -361,30 +410,36 @@ export function PromoReport({
                 <td>
                   <b>{t.name}</b>
                 </td>
-                <td>{t.tracks.join("، ")}</td>
-                <td>{num(t.students)}</td>
-                <td>
-                  <b>{pct10(t.avg10)}</b>
-                </td>
-                <td>{num(t.attendancePct)}٪</td>
+                {tc("tracks") && <td>{t.tracks.join("، ")}</td>}
+                {tc("students") && <td>{num(t.students)}</td>}
+                {tc("avg") && (
+                  <td>
+                    <b>{pct10(t.avg10)}</b>
+                  </td>
+                )}
+                {tc("attendance") && <td>{num(t.attendancePct)}٪</td>}
               </tr>
             ))}
           </tbody>
         </table>
+        </>}
       </>)}
 
       {/* ── Page 3: top students + halqa champions ── */}
-      {page(3, <>
+      {(has("board") || (has("champions") && champions.length > 0)) && page(3, <>
+        {has("board") && <>
         <h2 className="pr-h2">{w.board}</h2>
         <table className="pr-table">
           <thead>
             <tr>
               <th>#</th>
               <th>{w.student}</th>
-              <th>الحلقة</th>
-              <th>النقاط</th>
-              <th>المتوسط</th>
-              <th>الحضور</th>
+              {bc("nationalId") && <th>السجل المدني</th>}
+              {bc("masjid") && <th>الجامع / الدار</th>}
+              {bc("track") && <th>الحلقة</th>}
+              {bc("points") && <th>النقاط</th>}
+              {bc("avg") && <th>المتوسط</th>}
+              {bc("attendance") && <th>الحضور</th>}
             </tr>
           </thead>
           <tbody>
@@ -399,18 +454,23 @@ export function PromoReport({
                 <td>
                   <b>{s.name}</b>
                 </td>
-                <td>{s.trackTitle}</td>
-                <td>
-                  <b>{num(s.points)}</b>
-                </td>
-                <td>{pct10(s.avg10)}</td>
-                <td>{num(s.attendancePct)}٪</td>
+                {bc("nationalId") && <td dir="ltr">{s.nationalId || "—"}</td>}
+                {bc("masjid") && <td>{s.masjid}</td>}
+                {bc("track") && <td>{s.trackTitle}</td>}
+                {bc("points") && (
+                  <td>
+                    <b>{num(s.points)}</b>
+                  </td>
+                )}
+                {bc("avg") && <td>{pct10(s.avg10)}</td>}
+                {bc("attendance") && <td>{num(s.attendancePct)}٪</td>}
               </tr>
             ))}
           </tbody>
         </table>
+        </>}
 
-        {champions.length > 0 && (
+        {has("champions") && champions.length > 0 && (
           <>
             <h2 className="pr-h2">🏅 أبطال الحلقات</h2>
             <div className="pr-champs">

@@ -44,19 +44,23 @@ type Scope = Awaited<ReturnType<typeof loadScope>>;
  */
 async function loadScope(gender: MasjidGender | null, from: string | null, to: string, masjid?: string, track?: string) {
   const masjidFilter: Record<string, unknown> = gender ? { gender, deletedAt: null } : { deletedAt: null };
-  if (masjid && Types.ObjectId.isValid(masjid)) masjidFilter._id = masjid;
-  const masajid = await Masjid.find(masjidFilter).select('gender').lean();
+  // `masjid` / `track` may list several ids, comma-separated.
+  const idList = (v?: string) => String(v ?? '').split(',').filter((x) => Types.ObjectId.isValid(x));
+  if (idList(masjid).length) masjidFilter._id = { $in: idList(masjid) };
+  const masajid = await Masjid.find(masjidFilter).select('gender name').lean();
   const trackFilter: Record<string, unknown> = { masjid: { $in: masajid.map((m) => m._id) }, deletedAt: null };
-  if (track && Types.ObjectId.isValid(track)) trackFilter._id = track;
+  if (idList(track).length) trackFilter._id = { $in: idList(track) };
   const tracks = await Track.find(trackFilter).select('title teachers masjid').lean();
   const trackIds = tracks.map((t) => t._id);
   const end = new Date(new Date(to).getTime() + 86_400_000);
   const [students, teachers, evals] = await Promise.all([
-    Student.find({ track: { $in: trackIds }, deletedAt: null }).select('name track').lean(),
+    Student.find({ track: { $in: trackIds }, deletedAt: null }).select('name track nationalId').lean(),
     Teacher.find({ _id: { $in: tracks.flatMap((t) => t.teachers) } }).select('name').lean(),
     aggregateEvals({ track: { $in: trackIds } }, from, end),
   ]);
   const genderOf = new Map(masajid.map((m) => [String(m._id), m.gender]));
+  const masjidNameOf = new Map(masajid.map((m) => [String(m._id), m.name]));
+  const masjidNameOfTrack = new Map(tracks.map((t) => [String(t._id), masjidNameOf.get(String(t.masjid)) ?? '']));
 
   // Which tracks count toward each student's own row: their current track,
   // plus the tracks they left via transfers that carried scores (walked
@@ -87,7 +91,10 @@ async function loadScope(gender: MasjidGender | null, from: string | null, to: s
       id: String(t._id), title: t.title, teacherIds: t.teachers.map(String), gender: genderOf.get(String(t.masjid)),
     })),
     teachers: teachers.map((t) => ({ id: String(t._id), name: t.name })),
-    students: students.map((s) => ({ id: String(s._id), name: s.name, trackId: String(s.track) })),
+    students: students.map((s) => ({
+      id: String(s._id), name: s.name, trackId: String(s.track), nationalId: s.nationalId ?? '',
+      masjid: masjidNameOfTrack.get(String(s.track)) ?? '',
+    })),
     evals: evals.map(toRow),
     studentEvals,
   };
