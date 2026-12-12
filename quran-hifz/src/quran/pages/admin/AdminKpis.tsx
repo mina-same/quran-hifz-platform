@@ -95,9 +95,9 @@ export function AdminKpis() {
                   </header>
                   <div className="kp-values">
                     <b style={{ color: st.color }}>{k.actual}</b>
-                    <span>المستهدف {k.target}</span>
+                    {k.target && <span>المستهدف {k.target}</span>}
                   </div>
-                  <ProgressBar pct={k.progress} />
+                  {k.target && <ProgressBar pct={k.progress} />}
                   <p className="kp-hint">
                     <i className="ti ti-info-circle" /> {k.hint}
                   </p>

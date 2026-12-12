@@ -4,7 +4,7 @@ import type { GenderScope } from "../lib/genderScope";
 import type { BadgeTone } from "../components/common/Badge";
 import { todayKey } from "../lib/dailyReport";
 
-export type KpiStatus = "achieved" | "near" | "below" | "nodata";
+export type KpiStatus = "achieved" | "near" | "below" | "nodata" | "info";
 
 /** One indicator, computed by the server from this month's real records. */
 export type Kpi = {
@@ -27,6 +27,8 @@ export const KPI_STATUS: Record<KpiStatus, { label: string; tone: BadgeTone; ico
   near: { label: "قريب من الهدف", tone: "gold", icon: "ti-progress", color: "#b7791f" },
   below: { label: "دون الهدف", tone: "red", icon: "ti-alert-triangle", color: "#c0392b" },
   nodata: { label: "لا توجد بيانات", tone: "gray", icon: "ti-database-off", color: "var(--text3)" },
+  // A plain count with no target (e.g. struggling marks).
+  info: { label: "للمتابعة", tone: "gray", icon: "ti-eye", color: "var(--text)" },
 };
 
 type ListResponse = { success: boolean; count: number; data: Kpi[] };
