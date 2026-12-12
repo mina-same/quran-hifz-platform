@@ -108,7 +108,7 @@ export default function AdminTeachers() {
       <ConfirmDialog
         visible={!!deleteId}
         title="حذف المعلم"
-        message="سيتم حذف المعلم نهائياً. هذا الإجراء لا يمكن التراجع عنه."
+        message="سيتم حذف المعلم ونقله إلى المسودات، ولا يمكن استرجاعه من التطبيق."
         pending={deleteTeacher.isPending}
         onConfirm={handleDelete}
         onCancel={() => setDeleteId(null)}

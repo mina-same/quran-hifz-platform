@@ -352,7 +352,7 @@ export default function AdminTracks() {
                   <IconTrash size={26} color={theme.red} />
                 </View>
                 <Text style={s.dialogTitle}>حذف المسار</Text>
-                <Text style={s.dialogBody}>سيُحذف المسار نهائياً ولا يمكن التراجع.</Text>
+                <Text style={s.dialogBody}>سيُحذف المسار وينتقل إلى المسودات، ولا يمكن استرجاعه من التطبيق.</Text>
               </>
             ) : (
               <>

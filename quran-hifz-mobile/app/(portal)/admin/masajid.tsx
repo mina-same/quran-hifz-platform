@@ -88,7 +88,7 @@ export default function AdminMasajid() {
       <ConfirmDialog
         visible={!!deleteId}
         title="حذف المسجد"
-        message="سيتم حذف المسجد نهائياً. هذا الإجراء لا يمكن التراجع عنه."
+        message="سيتم حذف المسجد ونقله إلى المسودات، ولا يمكن استرجاعه من التطبيق."
         pending={deleteMasjid.isPending}
         onConfirm={handleDelete}
         onCancel={() => setDeleteId(null)}

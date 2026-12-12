@@ -215,7 +215,7 @@ export default function AdminSupervisors() {
       <ConfirmDialog
         visible={!!deleteId}
         title="حذف المشرف"
-        message={`سيتم حذف حساب المشرف "${deleteName}" نهائياً. هذا الإجراء لا يمكن التراجع عنه.`}
+        message={`سيتم حذف حساب المشرف "${deleteName}" ونقله إلى المسودات، ولا يمكن استرجاعه من التطبيق.`}
         pending={deleteSupervisor.isPending}
         onConfirm={handleDelete}
         onCancel={() => setDeleteId(null)}
