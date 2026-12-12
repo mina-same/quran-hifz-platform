@@ -10,6 +10,7 @@ import { Teacher } from '../models/Teacher.model';
 import { User } from '../models/User.model';
 import { Attendance } from '../models/Attendance.model';
 import { Evaluation } from '../models/Evaluation.model';
+import { getScope } from '../lib/scope';
 import { supervisorGenderOf, trackIdsForGender } from '../lib/supervisorScope';
 import { draftLines, reportChanges, type GradeEdit, type ReportChanges, type ReportLists } from '../lib/dailyReportDiff';
 import { EvaluationChange } from '../models/EvaluationChange.model';
@@ -46,7 +47,11 @@ async function readableTrackIds(req: Request): Promise<Types.ObjectId[] | null> 
   if (role === 'teacher') {
     const me = await User.findById(req.user!.id).select('profileId');
     if (!me?.profileId) return [];
-    return (await Track.find({ teachers: me.profileId, deletedAt: null }).select('_id').lean()).map((t) => t._id as Types.ObjectId);
+    // From the cached scope rather than a tracks query (one round trip fewer).
+    const pid = String(me.profileId);
+    return (await getScope()).tracks
+      .filter((t) => t.deletedAt === null && t.teachers.some((id) => String(id) === pid))
+      .map((t) => t._id as Types.ObjectId);
   }
   return [];
 }
@@ -73,15 +78,16 @@ export async function getDraft(req: Request, res: Response, next: NextFunction):
     if (!Types.ObjectId.isValid(track) || !DATE_RE.test(date)) throw new AppError('حدد الحلقة والتاريخ', 400);
     await assertCanWrite(req, track);
 
-    const saved = await DailyReport.findOne({ track, date }).lean();
-    const [trackDoc, students, attendance, evaluations] = await Promise.all([
+    const [saved, trackDoc, students, attendance, evaluations] = await Promise.all([
+      DailyReport.findOne({ track, date }).lean(),
       Track.findById(track).select('title masjid').lean(),
       Student.find({ track, deletedAt: null }).select('name').sort({ name: 1 }).lean(),
       Attendance.find({ track, date: dayRange(date) }).lean(),
       Evaluation.find({ track, date: dayRange(date) }).lean(),
     ]);
     if (!trackDoc) throw new AppError('الحلقة غير موجودة', 404);
-    const masjid = await Masjid.findById(trackDoc.masjid).select('name').lean();
+    // Masjid name from the cached scope (archived masajid included, like findById).
+    const masjid = (await getScope()).masajid.find((m) => String(m._id) === String(trackDoc.masjid));
 
     const nameOf = new Map(students.map((s) => [String(s._id), s.name]));
     const current = draftLines(nameOf, attendance, evaluations);

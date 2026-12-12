@@ -109,7 +109,7 @@ export function useTrackDetailState() {
   // arrived, leaving every student's progress permanently empty.
   const coveredStudentIds = useMemo(() => {
     if (!track || !linkedPlan) return [];
-    return roster.map((s) => s._id).filter((id) => planCoversStudent(linkedPlan, id));
+    return rosterStudents.map((s) => s._id).filter((id) => planCoversStudent(linkedPlan, id));
   }, [track, linkedPlan, rosterStudents]);
   const progressByStudentId = useStudentPlanProgressList(linkedPlan?._id, coveredStudentIds);
 

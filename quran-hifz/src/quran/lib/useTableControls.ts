@@ -60,7 +60,7 @@ export function useTableControls<T>(
     const get = sort && sorters?.[sort.key];
     if (!get) return filtered;
     const dir = sort!.dir === "asc" ? 1 : -1;
-    return [...filtered].sort((a, b) => compare(get(a), get(b)) * dir);
+    return [...filtered].sort((a, b) => compare(get(a), get(b), dir));
   })();
 
   const pages = Math.max(1, Math.ceil(sorted.length / pageSize));
@@ -101,10 +101,11 @@ function normalize(s: string): string {
     .replace(/ة/g, "ه");
 }
 
-function compare(a: SortValue, b: SortValue): number {
+/** `dir` applies to real values only: empty values stay last in both directions. */
+function compare(a: SortValue, b: SortValue, dir: 1 | -1): number {
   const aNil = a == null || a === "";
   const bNil = b == null || b === "";
   if (aNil || bNil) return aNil === bNil ? 0 : aNil ? 1 : -1; // empty values last
-  if (typeof a === "number" && typeof b === "number") return a - b;
-  return String(a).localeCompare(String(b), "ar", { numeric: true });
+  if (typeof a === "number" && typeof b === "number") return (a - b) * dir;
+  return String(a).localeCompare(String(b), "ar", { numeric: true }) * dir;
 }

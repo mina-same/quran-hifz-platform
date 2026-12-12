@@ -6,6 +6,7 @@ import { Track } from '../models/Track.model';
 import { ParentStudent } from '../models/ParentStudent.model';
 import { TrackTransfer } from '../models/TrackTransfer.model';
 import { AppError } from '../middleware/error';
+import { getScope } from '../lib/scope';
 import { supervisorGenderOf, trackIdsForGender, restrictTrackFilter } from '../lib/supervisorScope';
 
 const studentSchema = z.object({
@@ -45,8 +46,9 @@ export async function getStudents(req: Request, res: Response, next: NextFunctio
     // `masjid` filters by the student's track's masjid — Student itself no
     // longer stores masjid directly, so this needs a two-step resolve.
     if (masjid) {
-      const tracksAtMasjid = await Track.find({ masjid, deletedAt: null }).select('_id');
-      const masjidTrackIds = tracksAtMasjid.map((t) => String(t._id));
+      const masjidTrackIds = (await getScope()).tracks
+        .filter((t) => t.deletedAt === null && String(t.masjid) === String(masjid))
+        .map((t) => String(t._id));
       if (filter.track) {
         const requestedIds = typeof filter.track === 'string'
           ? [filter.track]
@@ -62,18 +64,19 @@ export async function getStudents(req: Request, res: Response, next: NextFunctio
       filter.track = restrictTrackFilter(filter.track, await trackIdsForGender(supervisorGender));
     }
 
-    const students = await Student.find(filter)
-      .populate({ path: 'track', select: 'title masjid', populate: { path: 'masjid', select: 'name location gender' } })
-      .sort({ createdAt: -1 });
+    const students = await Student.find(filter).sort({ createdAt: -1 });
 
+    // Track→masjid populate and the account/parent lookups only need the
+    // student ids, so they run side by side (3 round trips, not 5 in a row).
     const studentIds = students.map((s) => s._id);
-    const [userDocs, links] = await Promise.all([
+    const [, userDocs, [links, parentUserDocs]] = await Promise.all([
+      Student.populate(students, { path: 'track', select: 'title masjid', populate: { path: 'masjid', select: 'name location gender' } }),
       User.find({ role: 'student', profileId: { $in: studentIds } }).select('profileId email'),
-      ParentStudent.find({ student: { $in: studentIds } }).select('parent student'),
+      ParentStudent.find({ student: { $in: studentIds } }).select('parent student').then(async (ls) =>
+        [ls, await User.find({ role: 'parent', _id: { $in: ls.map((l) => l.parent) } }).select('name email')] as const),
     ]);
     const emailMap = new Map(userDocs.map((u) => [String(u.profileId), u.email]));
 
-    const parentUserDocs = await User.find({ role: 'parent', _id: { $in: links.map((l) => l.parent) } }).select('name email');
     const parentUserMap = new Map(parentUserDocs.map((u) => [String(u._id), { name: u.name, email: u.email }]));
     const parentMap = new Map(
       links

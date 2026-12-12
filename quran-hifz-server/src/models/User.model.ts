@@ -49,4 +49,6 @@ userSchema.methods.comparePassword = function (candidate: string): Promise<boole
   return bcrypt.compare(candidate, this.password);
 };
 
+userSchema.index({ profileId: 1 }); // student/teacher profile → user account
+
 export const User = model<IUser>('User', userSchema);

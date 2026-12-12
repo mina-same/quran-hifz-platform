@@ -5,6 +5,7 @@ import { Track } from '../models/Track.model';
 import { Student } from '../models/Student.model';
 import { User } from '../models/User.model';
 import { AppError } from '../middleware/error';
+import { getScope } from '../lib/scope';
 import { supervisorGenderOf, trackIdsForGender } from '../lib/supervisorScope';
 
 const teacherSchema = z.object({
@@ -26,25 +27,25 @@ export async function getTeachers(req: Request, res: Response, next: NextFunctio
     if (supervisorGender) {
       const allowedTrackIds = await trackIdsForGender(supervisorGender);
       allowedTrackIdSet = new Set(allowedTrackIds.map(String));
-      const tracksWithTeachers = await Track.find({ _id: { $in: allowedTrackIds } }).select('teachers').lean();
+      const tracksWithTeachers = (await getScope()).tracks.filter((t) => allowedTrackIdSet!.has(String(t._id)));
       teacherFilter._id = { $in: [...new Set(tracksWithTeachers.flatMap((t) => t.teachers.map(String)))] };
     }
-    const teachers = await Teacher.find(teacherFilter).sort({ name: 1 });
-
-    // Batched: one query each for tracks, per-track student counts and login
-    // emails, instead of three queries per teacher.
-    const teacherIds = teachers.map((t) => t._id);
-    const [allTracks, userDocs] = await Promise.all([
-      Track.find({ teachers: { $in: teacherIds }, deletedAt: null }).select('_id teachers').lean(),
-      User.find({ role: 'teacher', profileId: { $in: teacherIds } }).select('profileId email').lean(),
+    // Tracks come from the cached scope; teachers, login emails and per-track
+    // student counts load in one round trip. Emails and counts are fetched for
+    // a superset (all teacher accounts / all candidate tracks) and picked here.
+    const candidateTracks = (await getScope()).tracks.filter((tr) => tr.deletedAt === null
+      && (!allowedTrackIdSet || allowedTrackIdSet.has(String(tr._id))));
+    const [teachers, allTeacherUsers, counts] = await Promise.all([
+      Teacher.find(teacherFilter).sort({ name: 1 }),
+      User.find({ role: 'teacher' }).select('profileId email').lean(),
+      Student.aggregate<{ _id: unknown; n: number }>([
+        { $match: { track: { $in: candidateTracks.map((tr) => tr._id) } } },
+        { $group: { _id: '$track', n: { $sum: 1 } } },
+      ]),
     ]);
-    const scopedTracks = allowedTrackIdSet
-      ? allTracks.filter((tr) => allowedTrackIdSet!.has(String(tr._id)))
-      : allTracks;
-    const counts = await Student.aggregate<{ _id: unknown; n: number }>([
-      { $match: { track: { $in: scopedTracks.map((tr) => tr._id) } } },
-      { $group: { _id: '$track', n: { $sum: 1 } } },
-    ]);
+    const teacherIdSet = new Set(teachers.map((t) => String(t._id)));
+    const userDocs = allTeacherUsers.filter((u) => teacherIdSet.has(String(u.profileId)));
+    const scopedTracks = candidateTracks.filter((tr) => tr.teachers.some((id) => teacherIdSet.has(String(id))));
     const countByTrack = new Map(counts.map((c) => [String(c._id), c.n]));
     const emailByTeacher = new Map<string, string>();
     for (const u of userDocs) {

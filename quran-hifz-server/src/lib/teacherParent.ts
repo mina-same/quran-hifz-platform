@@ -1,14 +1,17 @@
 import { Types } from 'mongoose';
 import { User } from '../models/User.model';
-import { Track } from '../models/Track.model';
 import { Student } from '../models/Student.model';
 import { ParentStudent } from '../models/ParentStudent.model';
+import { getScope } from './scope';
 
 /** Live (non-archived) track ids a teacher user teaches. */
 async function teacherTrackIds(teacherUserId: string): Promise<Types.ObjectId[]> {
   const me = await User.findById(teacherUserId).select('role profileId').lean();
   if (me?.role !== 'teacher' || !me.profileId) return [];
-  return (await Track.find({ teachers: me.profileId, deletedAt: null }).select('_id').lean())
+  // From the cached scope rather than a tracks query (one round trip fewer).
+  const pid = String(me.profileId);
+  return (await getScope()).tracks
+    .filter((t) => t.deletedAt === null && t.teachers.some((id) => String(id) === pid))
     .map((t) => t._id as Types.ObjectId);
 }
 
@@ -44,7 +47,8 @@ export async function linkedWith(meId: string, role: string): Promise<(other: { 
     const childIds = (await ParentStudent.find({ parent: meId }).select('student').lean()).map((l) => l.student);
     if (!childIds.length) return () => false;
     const kids = await Student.find({ _id: { $in: childIds }, deletedAt: null }).select('track').lean();
-    const tracks = await Track.find({ _id: { $in: kids.map((k) => k.track) }, deletedAt: null }).select('teachers').lean();
+    const kidTracks = new Set(kids.map((k) => String(k.track)));
+    const tracks = (await getScope()).tracks.filter((t) => t.deletedAt === null && kidTracks.has(String(t._id)));
     const profiles = new Set(tracks.flatMap((t) => t.teachers.map(String)));
     return (o) => o.role === 'teacher' && !!o.profileId && profiles.has(String(o.profileId));
   }
@@ -74,8 +78,8 @@ export async function contactsFor(userId: string, role: string): Promise<Contact
   if (role === 'parent') {
     const childIds = (await ParentStudent.find({ parent: userId }).lean()).map((l) => l.student);
     const kids = await Student.find({ _id: { $in: childIds } }).select('name track').lean();
-    const tracks = await Track.find({ _id: { $in: kids.map((k) => k.track) }, deletedAt: null })
-      .select('title teachers').lean();
+    const kidTracks = new Set(kids.map((k) => String(k.track)));
+    const tracks = (await getScope()).tracks.filter((t) => t.deletedAt === null && kidTracks.has(String(t._id)));
     const teacherProfileIds = tracks.flatMap((t) => t.teachers);
     const users = await User.find({ role: 'teacher', profileId: { $in: teacherProfileIds } }).select('name profileId').lean();
     return users.map((u) => {

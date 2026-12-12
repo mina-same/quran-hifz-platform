@@ -15,5 +15,6 @@ const parentStudentSchema = new Schema<IParentStudent>(
 );
 
 parentStudentSchema.index({ parent: 1, student: 1 }, { unique: true });
+parentStudentSchema.index({ student: 1 }); // a student's parents
 
 export const ParentStudent = model<IParentStudent>('ParentStudent', parentStudentSchema);

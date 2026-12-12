@@ -34,18 +34,28 @@ export async function getParents(req: Request, res: Response, next: NextFunction
     // A supervisor is scoped to one gender's masajid — restrict to parents
     // with at least one child in a track under that scope, same boundary
     // student.controller.ts/track.controller.ts already enforce.
-    const parentFilter: Record<string, unknown> = { role: 'parent', deletedAt: null };
+    // Parents, links and (for a supervisor) in-scope students are small sets:
+    // load them side by side and narrow here — one round trip, not up to four.
     const supervisorGender = supervisorGenderOf(req);
-    if (supervisorGender) {
-      const allowedTrackIds = await trackIdsForGender(supervisorGender);
-      const scopedStudentIds = await Student.find({ track: { $in: allowedTrackIds }, deletedAt: null }).select('_id');
-      const scopedParentIds = await ParentStudent.find({ student: { $in: scopedStudentIds.map((s) => s._id) } }).distinct('parent');
-      parentFilter._id = { $in: scopedParentIds };
+    const allowedTrackIds = supervisorGender ? await trackIdsForGender(supervisorGender) : null;
+    const [allParents, everyLink, scopedStudents] = await Promise.all([
+      User.find({ role: 'parent', deletedAt: null }).sort({ name: 1 }),
+      // Sorted like the old per-parent query's {parent, student} index order.
+      ParentStudent.find({}).sort({ parent: 1, student: 1 }).populate('student', 'name path'),
+      allowedTrackIds ? Student.find({ track: { $in: allowedTrackIds }, deletedAt: null }).select('_id').lean() : null,
+    ]);
+    const studentIdOf = (l: (typeof everyLink)[number]) => {
+      const st = l.student as unknown as { _id?: unknown } | null;
+      return st?._id ? String(st._id) : '';
+    };
+    let parents = allParents;
+    if (scopedStudents) {
+      const inScope = new Set(scopedStudents.map((s) => String(s._id)));
+      const scopedParentIds = new Set(everyLink.filter((l) => inScope.has(studentIdOf(l))).map((l) => String(l.parent)));
+      parents = allParents.filter((p) => scopedParentIds.has(String(p._id)));
     }
-
-    const parents = await User.find(parentFilter).sort({ name: 1 });
-    // One query for every parent's links instead of one per parent.
-    const allLinks = await ParentStudent.find({ parent: { $in: parents.map((p) => p._id) } }).populate('student', 'name path');
+    const parentIds = new Set(parents.map((p) => String(p._id)));
+    const allLinks = everyLink.filter((l) => parentIds.has(String(l.parent)));
     const linksByParent = new Map<string, typeof allLinks>();
     for (const l of allLinks) {
       const key = String(l.parent);

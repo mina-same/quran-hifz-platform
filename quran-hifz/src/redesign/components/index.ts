@@ -7,6 +7,7 @@ export * from "./report";
 export * from "./landing";
 export * from "./charts";
 export * from "./inputs";
+export * from "./inputs-showcase";
 export * from "./widgets";
 export * from "./auth";
 export * from "./heatmap";

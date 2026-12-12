@@ -1222,3 +1222,6 @@
 - `quran-hifz-server/src/lib/cache.ts` — in-memory TTL read cache (cached(), cacheJson middleware, clearCache() called from app.ts on writes) (~400 tok)
 - `quran-hifz-server/src/lib/scope.ts` — cached masajid+tracks snapshot: getScope(), liveTracksWhere(); backs trackIdsForGender/deletedTrackIds (~350 tok)
 - `quran-hifz-server/src/seeds/sync-indexes.ts` — npm run sync-indexes: createIndexes for every model (prod has autoIndex off) (~250 tok)
+- quran-hifz/src/redesign/components/inputs-showcase.tsx — NdDatePicker, NdSlider, NdStepper, NdFileDrop: inputs only the /components showcase uses, split out of inputs.tsx so react-day-picker/date-fns/Radix slider stay out of the main bundle. Re-exported from ./index. (~1.2k tok)
+- quran-hifz/vitest.config.ts — Vitest config (jsdom, @/ alias), separate from vite.config.ts. (~150 tok)
+- quran-hifz/src/quran/lib/useTableControls.test.ts — 12 tests: pagination, Arabic search, filters, sort cycle + empty-last, page reset per setter, single render per change, clearAll, page clamp. (~1.5k tok)

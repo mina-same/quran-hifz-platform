@@ -14,13 +14,17 @@ const masjidSchema = z.object({
 export async function getMasajid(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const supervisorGender = supervisorGenderOf(req);
-    const masajid = await Masjid.find(supervisorGender ? { gender: supervisorGender, deletedAt: null } : { deletedAt: null }).sort({ name: 1 });
-
-    // One query for every masjid's tracks, grouped here — `masjid` is selected
+    // Masajid and every live track load side by side (one round trip less);
+    // tracks of other masajid are simply never grouped. `masjid` is selected
     // only to group by and stripped again so each track keeps its old shape.
-    const allTracks = await Track.find({ masjid: { $in: masajid.map((m) => m._id) }, deletedAt: null })
-      .populate('teachers', 'name')
-      .select('title daysPerWeek timeSlot maxStudents status masjid');
+    const [masajid, liveTracks] = await Promise.all([
+      Masjid.find(supervisorGender ? { gender: supervisorGender, deletedAt: null } : { deletedAt: null }).sort({ name: 1 }),
+      Track.find({ deletedAt: null })
+        .populate('teachers', 'name')
+        .select('title daysPerWeek timeSlot maxStudents status masjid'),
+    ]);
+    const masjidIds = new Set(masajid.map((m) => String(m._id)));
+    const allTracks = liveTracks.filter((tr) => masjidIds.has(String(tr.masjid)));
     const tracksByMasjid = new Map<string, Record<string, unknown>[]>();
     for (const tr of allTracks) {
       const { masjid, ...rest } = tr.toObject();

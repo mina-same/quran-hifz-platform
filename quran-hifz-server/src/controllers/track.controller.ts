@@ -39,15 +39,16 @@ export async function getTracks(req: Request, res: Response, next: NextFunction)
       filter._id = restrictTrackFilter(filter._id, await trackIdsForGender(supervisorGender));
     }
 
-    const tracks = await Track.find(filter)
-      .populate('teachers', 'name')
-      .populate('masjid', 'name location gender')
-      .sort({ createdAt: -1 });
+    const tracks = await Track.find(filter).sort({ createdAt: -1 });
 
-    // One grouped count for every track instead of a countDocuments per track.
-    const counts = await Student.aggregate<{ _id: unknown; n: number }>([
-      { $match: { track: { $in: tracks.map((t) => t._id) } } },
-      { $group: { _id: '$track', n: { $sum: 1 } } },
+    // Populate and the per-track student count (one grouped count, not one
+    // per track) both only need the track ids — run them side by side.
+    const [, counts] = await Promise.all([
+      Track.populate(tracks, [{ path: 'teachers', select: 'name' }, { path: 'masjid', select: 'name location gender' }]),
+      Student.aggregate<{ _id: unknown; n: number }>([
+        { $match: { track: { $in: tracks.map((t) => t._id) } } },
+        { $group: { _id: '$track', n: { $sum: 1 } } },
+      ]),
     ]);
     const countByTrack = new Map(counts.map((c) => [String(c._id), c.n]));
     const enriched = tracks.map((t) => ({ ...t.toObject(), studentCount: countByTrack.get(String(t._id)) ?? 0 }));

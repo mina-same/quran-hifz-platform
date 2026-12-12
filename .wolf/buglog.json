@@ -7304,5 +7304,22 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-12T00:00:00Z"
+  },
+  {
+    "id": "bug-430",
+    "timestamp": "2026-12-12T22:27:00Z",
+    "error_message": "Descending table sort put empty values (no parent, no score) FIRST, contradicting compare()'s 'empty values last'",
+    "file": "quran-hifz/src/quran/lib/useTableControls.ts",
+    "root_cause": "sort multiplied the whole compare() result by dir (-1), flipping the empty-last rule too",
+    "fix": "pass dir into compare() and apply it only to non-empty comparisons",
+    "tags": [
+      "table",
+      "sort",
+      "useTableControls",
+      "vitest"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-12T22:27:00Z"
   }
 ]

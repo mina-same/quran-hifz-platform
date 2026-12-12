@@ -48,5 +48,6 @@ const trackSchema = new Schema<ITrack>(
 );
 
 trackSchema.index({ masjid: 1 });
+trackSchema.index({ teachers: 1 }); // a teacher's halqas (multikey)
 
 export const Track = model<ITrack>('Track', trackSchema);
