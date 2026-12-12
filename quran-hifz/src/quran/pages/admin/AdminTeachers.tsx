@@ -435,7 +435,7 @@ export function AdminTeachers() {
               <i className="ti ti-alert-triangle" style={{ fontSize: 40, color: "#ef4444", display: "block" }} />
               <h3 style={{ margin: "12px 0 6px", fontSize: 16 }}>حذف المعلم</h3>
               <p style={{ margin: 0, fontSize: 13, color: "var(--text2)" }}>
-                سيتم حذف المعلم نهائياً. هذا الإجراء لا يمكن التراجع عنه.
+                سيتم حذف المعلم ونقله إلى المسودات، ولا يمكن استرجاعه من التطبيق.
               </p>
             </div>
             <div style={{ display: "flex", gap: 10 }}>

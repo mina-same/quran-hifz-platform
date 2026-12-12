@@ -16,6 +16,8 @@ export interface IUser extends Document {
   isActive: boolean;
   mustChangePassword: boolean;
   pushToken?: string; // Expo push token for the mobile app, registered post-login
+  /** Set when deleted from the UI: the record is kept and listed in the admin draft center. */
+  deletedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidate: string): Promise<boolean>;
@@ -32,6 +34,7 @@ const userSchema = new Schema<IUser>(
     isActive:  { type: Boolean, default: true },
     mustChangePassword: { type: Boolean, default: false },
     pushToken: { type: String },
+    deletedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );

@@ -94,6 +94,7 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
       { group: "التقارير", items: [
         { id: "dailyreports", icon: "ti-report", label: "التقارير اليومية" },
         { id: "gradechanges", icon: "ti-history", label: "سجل تعديل الدرجات" },
+        { id: "drafts", icon: "ti-trash", label: "المسودات" },
         { id: "kpis",    icon: "ti-target",    label: "مؤشرات الأداء" },
         { id: "reports", icon: "ti-chart-bar", label: "التقارير" },
       ]},

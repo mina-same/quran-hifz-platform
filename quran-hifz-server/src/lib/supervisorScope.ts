@@ -13,7 +13,7 @@ export function supervisorGenderOf(req: Request): 'male' | 'female' | null {
 /** Every track id under a masjid of the given gender — the scope boundary a
  *  supervisor's queries are restricted to. */
 export async function trackIdsForGender(gender: 'male' | 'female'): Promise<Types.ObjectId[]> {
-  const masajid = await Masjid.find({ gender }).select('_id').lean();
+  const masajid = await Masjid.find({ gender, deletedAt: null }).select('_id').lean();
   const masjidIds = masajid.map((m) => m._id);
   const tracks = await Track.find({ masjid: { $in: masjidIds }, deletedAt: null }).select('_id').lean();
   return tracks.map((t) => t._id);

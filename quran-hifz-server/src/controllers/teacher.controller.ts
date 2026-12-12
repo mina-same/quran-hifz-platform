@@ -22,7 +22,7 @@ export async function getTeachers(req: Request, res: Response, next: NextFunctio
   try {
     const supervisorGender = supervisorGenderOf(req);
     let allowedTrackIdSet: Set<string> | null = null;
-    const teacherFilter: Record<string, unknown> = { status: 'active' };
+    const teacherFilter: Record<string, unknown> = { status: 'active', deletedAt: null };
     if (supervisorGender) {
       const allowedTrackIds = await trackIdsForGender(supervisorGender);
       allowedTrackIdSet = new Set(allowedTrackIds.map(String));
@@ -143,8 +143,12 @@ export async function updateTeacher(req: Request, res: Response, next: NextFunct
 
 export async function deleteTeacher(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const teacher = await Teacher.findByIdAndDelete(req.params.id);
+    const now = new Date();
+    const teacher = await Teacher.findOneAndUpdate({ _id: req.params.id, deletedAt: null }, { deletedAt: now });
     if (!teacher) throw new AppError('المعلم غير موجود', 404);
+    // Off every track's teacher list, and their login closed.
+    await Track.updateMany({ teachers: teacher._id }, { $pull: { teachers: teacher._id } });
+    await User.updateMany({ role: 'teacher', profileId: teacher._id }, { deletedAt: now, isActive: false, $unset: { pushToken: 1 } });
     res.json({ success: true, message: 'تم حذف المعلم بنجاح' });
   } catch (err) {
     next(err);

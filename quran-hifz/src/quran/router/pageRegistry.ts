@@ -12,6 +12,7 @@ import { AdminTracks }        from "../pages/admin/AdminTracks";
 import { AdminTrackForm }     from "../pages/admin/AdminTrackForm";
 import { AdminParents }       from "../pages/admin/AdminParents";
 import { AdminSupervisors }   from "../pages/admin/AdminSupervisors";
+import { AdminDrafts }        from "../pages/admin/AdminDrafts";
 import { AdminDailyReports }  from "../pages/admin/AdminDailyReports";
 import { AdminGradeChanges } from "../pages/admin/AdminGradeChanges";
 
@@ -64,6 +65,7 @@ export const PAGE_REGISTRY: Record<PortalKey, Record<string, ComponentType>> = {
     supervisors: AdminSupervisors,
     dailyreports: AdminDailyReports,
     gradechanges: AdminGradeChanges,
+    drafts:      AdminDrafts,
     // Admin reuses the teacher's track detail (and the pages it navigates to).
     trackdetail: TeacherTrackDetail,
     planform:    TeacherPlanForm,

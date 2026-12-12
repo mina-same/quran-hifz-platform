@@ -28,11 +28,11 @@ export async function getDashboardStats(req: Request, res: Response, next: NextF
     // unscoped behaviour this endpoint always had.
     let trackIds: Types.ObjectId[] | undefined;
     let teacherIds: Types.ObjectId[] | undefined;
-    let masjidCountFilter: Record<string, unknown> = {};
+    let masjidCountFilter: Record<string, unknown> = { deletedAt: null };
     if (gender) {
-      const masajidInScope = await Masjid.find({ gender }).select('_id').lean();
+      const masajidInScope = await Masjid.find({ gender, deletedAt: null }).select('_id').lean();
       const masjidIds = masajidInScope.map((m) => m._id);
-      masjidCountFilter = { gender };
+      masjidCountFilter = { gender, deletedAt: null };
       const tracksInScope = await Track.find({ masjid: { $in: masjidIds }, deletedAt: null }).select('teachers').lean();
       trackIds = tracksInScope.map((t) => t._id);
       const teacherIdSet = new Set(
@@ -41,9 +41,9 @@ export async function getDashboardStats(req: Request, res: Response, next: NextF
       teacherIds = Array.from(teacherIdSet).map((id) => new Types.ObjectId(id));
     }
 
-    const studentFilter = trackIds ? { track: { $in: trackIds } } : {};
+    const studentFilter = trackIds ? { track: { $in: trackIds }, deletedAt: null } : { deletedAt: null };
     const trackFilter = trackIds ? { _id: { $in: trackIds } } : { deletedAt: null };
-    const teacherFilter = teacherIds ? { _id: { $in: teacherIds }, status: 'active' } : { status: 'active' };
+    const teacherFilter = teacherIds ? { _id: { $in: teacherIds }, status: 'active', deletedAt: null } : { status: 'active', deletedAt: null };
     // Unscoped: everything except archived tracks (a gender scope already excludes them).
     const archived = trackIds ? [] : await deletedTrackIds();
     const homeworkFilter = (status: string) => (trackIds ? { track: { $in: trackIds }, status } : { track: { $nin: archived }, status });
@@ -126,11 +126,11 @@ export async function getDashboardAlerts(req: Request, res: Response, next: Next
     const todayParam = String(req.query.today ?? '');
     const today = /^\d{4}-\d{2}-\d{2}$/.test(todayParam) ? todayParam : new Date().toISOString().slice(0, 10);
 
-    const masjidFilter = gender ? { gender } : {};
+    const masjidFilter = gender ? { gender, deletedAt: null } : { deletedAt: null };
     const masjidIds = (await Masjid.find(masjidFilter).select('_id').lean()).map((m) => m._id);
     const tracks = await Track.find({ masjid: { $in: masjidIds }, deletedAt: null }).select('title maxStudents').lean();
     const trackIds = tracks.map((t) => t._id);
-    const students = await Student.find({ track: { $in: trackIds } }).select('name track').lean();
+    const students = await Student.find({ track: { $in: trackIds }, deletedAt: null }).select('name track').lean();
     const studentIds = students.map((s) => s._id);
     const nameOf = new Map(students.map((s) => [String(s._id), s.name]));
 

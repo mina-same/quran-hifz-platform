@@ -38,7 +38,7 @@ export async function sendToParents(req: Request, res: Response, next: NextFunct
         throw new AppError('لا يمكنك مراسلة أولياء أمور هذه الحلقة', 403);
       }
     }
-    const filter: Record<string, unknown> = { track: track._id };
+    const filter: Record<string, unknown> = { track: track._id, deletedAt: null };
     if (data.students) filter._id = { $in: data.students };
     const students = await Student.find(filter).select('_id');
     if (students.length === 0) throw new AppError('لا يوجد طلاب في هذه الحلقة', 400);

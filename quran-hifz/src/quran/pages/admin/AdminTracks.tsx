@@ -342,7 +342,7 @@ export function AdminTracks() {
                       <i className="ti ti-trash" />
                     </div>
                     <h3 style={{ margin: "0 0 8px", fontSize: 16, fontWeight: 800, color: "var(--text)" }}>حذف المسار</h3>
-                    <p style={{ margin: 0, fontSize: 13, color: "var(--text2)" }}>سيُحذف المسار نهائياً ولا يمكن التراجع.</p>
+                    <p style={{ margin: 0, fontSize: 13, color: "var(--text2)" }}>سيُحذف المسار وينتقل إلى المسودات، ولا يمكن استرجاعه من التطبيق.</p>
                   </div>
                   <div style={{ display: "flex", gap: 10 }}>
                     <button

@@ -489,7 +489,7 @@ export function AdminStudents() {
                 <i className="ti ti-alert-triangle" style={{ fontSize: 40, color: "#ef4444", display: "block" }} />
                 <h3 style={{ margin: "12px 0 6px", fontSize: 16 }}>حذف الطالب</h3>
                 <p style={{ margin: 0, fontSize: 13, color: "var(--text2)" }}>
-                  سيتم حذف الطالب نهائياً. هذا الإجراء لا يمكن التراجع عنه.
+                  سيتم حذف الطالب ونقله إلى المسودات، ولا يمكن استرجاعه من التطبيق.
                 </p>
                 {linkedParent && (
                   <p style={{ margin: "10px 0 0", fontSize: 12, color: "#b45309", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 8, padding: "8px 10px" }}>

@@ -26,6 +26,8 @@ export interface IStudent extends Document {
   lastMemorization: string;
   status: 'active' | 'inactive' | 'new';
   homeworkStatus: 'submitted' | 'pending' | 'late';
+  /** Set when deleted from the UI: the record is kept and listed in the admin draft center. */
+  deletedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -52,6 +54,7 @@ const studentSchema = new Schema<IStudent>(
     lastMemorization: { type: String, default: '' },
     status:           { type: String, enum: ['active', 'inactive', 'new'], default: 'new' },
     homeworkStatus:   { type: String, enum: ['submitted', 'pending', 'late'], default: 'pending' },
+    deletedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );

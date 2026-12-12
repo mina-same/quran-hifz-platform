@@ -39,7 +39,7 @@ export async function getKPIs(req: Request, res: Response, next: NextFunction): 
     const from = new Date(monthStart);
     const to = new Date(new Date(today).getTime() + 86_400_000);
 
-    const masjidIds = (await Masjid.find(gender ? { gender } : {}).select('_id').lean()).map((m) => m._id);
+    const masjidIds = (await Masjid.find(gender ? { gender, deletedAt: null } : { deletedAt: null }).select('_id').lean()).map((m) => m._id);
     const trackIds = (await Track.find({ masjid: { $in: masjidIds }, deletedAt: null }).select('_id').lean()).map((x) => x._id);
 
     const [evals, attendance, reports, homework] = await Promise.all([
