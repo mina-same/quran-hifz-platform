@@ -66,6 +66,30 @@ export function useStudents(filters?: StudentFilters, opts?: { enabled?: boolean
   });
 }
 
+/** One page of the server-side Admin → Students table (GET /students?page=…). */
+export type StudentPage = {
+  success: boolean;
+  count: number;
+  /** Rows matching search + filters, across all pages. */
+  total: number;
+  /** Rows in scope before search and filters. */
+  all: number;
+  page: number;
+  pageSize: number;
+  data: Student[];
+  /** Filter options built from every row in scope: [id, name] pairs. */
+  options: { masjids: [string, string][]; tracks: [string, string][] };
+};
+
+/** `params` comes from useServerTableControls().params, plus `scope` (the portal gender scope). */
+export function useStudentsPage(params: Record<string, string>) {
+  return useQuery({
+    queryKey: ["students", "page", params],
+    queryFn: () => get<StudentPage>(`/students?${new URLSearchParams(params).toString()}`),
+    placeholderData: (prev) => prev, // keep the current page on screen while the next loads
+  });
+}
+
 export function useStudent(id: string | undefined) {
   return useQuery({
     queryKey: ["students", id],

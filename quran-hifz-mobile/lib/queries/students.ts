@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { get, post, put, del } from '@/lib/api';
 
 export type Student = {
@@ -58,6 +58,35 @@ export function useStudents(filters?: StudentFilters, opts?: { enabled?: boolean
     queryKey: ['students', filters],
     queryFn: () => get<ListResponse>(`/students${buildQuery(filters)}`).then((r) => r.data),
     enabled: opts?.enabled,
+  });
+}
+
+/** One page of the server-side student list (GET /students?page=…). */
+export type StudentPage = {
+  success: boolean;
+  count: number;
+  /** Rows matching search + filters, across all pages. */
+  total: number;
+  /** Rows in scope before search and filters. */
+  all: number;
+  page: number;
+  pageSize: number;
+  data: Student[];
+  options: { masjids: [string, string][]; tracks: [string, string][]; statusCounts: Record<string, number> };
+};
+
+/**
+ * Admin › الطلاب as an endless list: the server searches, filters and pages
+ * (`q`, `scope`, `f.status`, …); the next page loads as you scroll.
+ */
+export function useStudentsInfinite(params: Record<string, string>, pageSize = 30) {
+  return useInfiniteQuery({
+    queryKey: ['students', 'infinite', params, pageSize],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      get<StudentPage>(`/students?${new URLSearchParams({ ...params, page: String(pageParam), pageSize: String(pageSize) }).toString()}`),
+    getNextPageParam: (last) => (last.page * last.pageSize < last.total ? last.page + 1 : undefined),
+    placeholderData: (prev) => prev, // keep the list on screen while a new search loads
   });
 }
 

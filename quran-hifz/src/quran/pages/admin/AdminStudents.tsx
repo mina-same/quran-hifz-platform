@@ -4,13 +4,12 @@ import { useTopbar } from "../../context/useTopbar";
 import { Card } from "../../components/common/Card";
 import { Badge, type BadgeTone } from "../../components/common/Badge";
 import { SkeletonTable } from "../../components/common/Skeleton";
-import { useStudents, useUpdateStudent, useDeleteStudent, type Student } from "../../api/students";
+import { useStudentsPage, useUpdateStudent, useDeleteStudent, type Student } from "../../api/students";
 import { useTracks } from "../../api/tracks";
 import { useAdminParents, useStudentParent, useSetStudentParent } from "../../api/admin-parents";
-import { matchesGenderScope } from "../../lib/genderScope";
 import { Pagination } from "../../components/common/Pagination";
 import { SortTh, TableToolbar, TableFilter } from "../../components/common/TableTools";
-import { useTableControls } from "../../lib/useTableControls";
+import { useServerTableControls } from "../../lib/useServerTableControls";
 import { NdLoader, NdField, NdInput, NdSelect, NdCombobox, NdModal, NdButton, NdAlert, NdRadioCards } from "@/redesign/components";
 import { FormSheet } from "../../components/common/FormSheet";
 import { StudentNameLink } from "../common/student-profile/StudentNameLink";
@@ -34,11 +33,6 @@ function getTrackMasjidName(track: Student["track"]): string {
   return "";
 }
 /** The track's populated masjid (null when the ref is a bare id). */
-function getTrackMasjid(track: Student["track"]) {
-  if (!track || typeof track !== "object") return null;
-  const m = track.masjid;
-  return m && typeof m === "object" ? m : null;
-}
 function getObjId(h: unknown): string {
   if (h && typeof h === "object" && "_id" in h) return (h as { _id: string })._id;
   if (typeof h === "string") return h;
@@ -65,10 +59,13 @@ const CARRY_OPTIONS = [
 
 export function AdminStudents() {
   const { showPage, genderScope, readOnly } = usePortal();
-  const { data: allStudents = [], isLoading, error } = useStudents();
-  const students = allStudents.filter((s) =>
-    matchesGenderScope(typeof s.track === "string" ? undefined : s.track.masjid, genderScope),
-  );
+  // Searched, filtered, sorted and paged on the server (GET /students?page=…);
+  // only the visible page is downloaded.
+  const ctl = useServerTableControls();
+  const { data: studentPage, isLoading, error } = useStudentsPage({
+    ...ctl.params,
+    ...(genderScope !== "all" && { scope: genderScope }),
+  });
   const { data: tracks = [] } = useTracks();
   const { data: parents = [] } = useAdminParents();
   const updateStudent    = useUpdateStudent();
@@ -168,41 +165,12 @@ export function AdminStudents() {
     for (const c of p.children) parentByStudentId.set(c._id, { name: p.name, email: p.email });
   }
 
-  const trackLabel = (s: Student) => getObjName(s.track) || s.path || "";
-
-  // Filter options come from the students actually listed (scope-aware).
-  const masjidOptions = new Map<string, string>();
-  const trackOptions = new Map<string, string>();
-  for (const s of students) {
-    const m = getTrackMasjid(s.track);
-    if (m) masjidOptions.set(m._id, m.name);
-    const tid = getObjId(s.track);
-    const title = getObjName(s.track);
-    if (tid && title) trackOptions.set(tid, title);
-  }
+  // Filter options come from the server, built from every student in scope.
+  const masjidOptions = studentPage?.options.masjids ?? [];
+  const trackOptions = studentPage?.options.tracks ?? [];
   const byLabel = (a: [string, string], b: [string, string]) => a[1].localeCompare(b[1], "ar");
 
-  const t = useTableControls(students, {
-    search: (s) => [
-      s.name, getObjName(s.track), s.path, getTrackMasjidName(s.track),
-      parentByStudentId.get(s._id)?.email, parentByStudentId.get(s._id)?.name,
-      s.guardianPhone, s.phone, s.nationalId, s.email,
-    ],
-    sorters: {
-      name: (s) => s.name,
-      track: trackLabel,
-      masjid: (s) => getTrackMasjidName(s.track),
-      parent: (s) => parentByStudentId.get(s._id)?.email,
-      status: (s) => (s.status === "active" ? 0 : s.status === "new" ? 1 : 2),
-    },
-    filters: {
-      masjid: (s, v) => getTrackMasjid(s.track)?._id === v,
-      track: (s, v) => getObjId(s.track) === v,
-      gender: (s, v) => getTrackMasjid(s.track)?.gender === v,
-      status: (s, v) => s.status === v,
-      parent: (s, v) => (v === "linked" ? parentByStudentId.has(s._id) : !parentByStudentId.has(s._id)),
-    },
-  });
+  const t = ctl.withPage(studentPage);
 
   return (
     <>
@@ -296,14 +264,14 @@ export function AdminStudents() {
                     </td>
                   </tr>
                 ))}
-                {students.length === 0 && (
+                {t.all === 0 && (
                   <tr>
                     <td colSpan={6} style={{ textAlign: "center", color: "var(--text3)", padding: 24 }}>
                       لا يوجد طلاب مسجلون بعد
                     </td>
                   </tr>
                 )}
-                {students.length > 0 && t.total === 0 && (
+                {t.all > 0 && t.total === 0 && (
                   <tr>
                     <td colSpan={6} style={{ textAlign: "center", color: "var(--text3)", padding: 24 }}>
                       لا توجد نتائج
@@ -472,7 +440,7 @@ export function AdminStudents() {
 
       {/* Delete Confirmation */}
       {(() => {
-        const target = deleteId ? students.find((s) => s._id === deleteId) : undefined;
+        const target = deleteId ? t.pageRows.find((s) => s._id === deleteId) : undefined;
         const linkedParent = target?.parentName;
         return (
           <NdModal

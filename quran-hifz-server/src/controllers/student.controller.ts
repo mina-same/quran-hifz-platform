@@ -116,7 +116,8 @@ export async function getStudents(req: Request, res: Response, next: NextFunctio
  * pageSize, q, sort (name|track|masjid|parent|status), dir, scope
  * (male|female: the portal's gender scope), f.masjid, f.track, f.gender,
  * f.status, f.parent (linked|none). Also returns `all` (rows before search and
- * filters) and the masjid/track filter options built from every scoped row.
+ * filters), the masjid/track filter options and per-status counts, all built
+ * from every scoped row (before search and filters).
  */
 function pagedStudents(
   rows: any[], query: Record<string, unknown>,
@@ -147,7 +148,9 @@ function pagedStudents(
 
   const masjids = new Map<string, string>();
   const tracks = new Map<string, string>();
+  const statusCounts: Record<string, number> = {};
   for (const s of scoped) {
+    statusCounts[s.status] = (statusCounts[s.status] ?? 0) + 1;
     const m = masjidOf(s);
     if (m) masjids.set(String(m._id), m.name);
     const title = trackOf(s)?.title;
@@ -177,7 +180,7 @@ function pagedStudents(
 
   return {
     success: true, count: result.data.length, ...result,
-    options: { masjids: [...masjids], tracks: [...tracks] },
+    options: { masjids: [...masjids], tracks: [...tracks], statusCounts },
   };
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */

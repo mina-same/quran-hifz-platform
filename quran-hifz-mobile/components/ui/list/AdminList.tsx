@@ -1,5 +1,5 @@
-import { useState, type ReactElement, type ReactNode } from 'react';
-import { FlatList, View, StyleSheet, RefreshControl } from 'react-native';
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { ActivityIndicator, FlatList, View, StyleSheet, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Text from '@/components/ui/Text';
 import Alert from '@/components/ui/Alert';
@@ -17,8 +17,16 @@ type Props<T> = {
   items: T[];
   keyOf: (item: T) => string;
   renderRow: (item: T, index: number) => ReactElement;
-  /** Pinned search; filtering is debounced (300ms). */
-  search?: { placeholder: string; matches: (item: T, q: string) => boolean };
+  /**
+   * Pinned search, debounced (300ms). `matches` filters `items` on the device;
+   * `onQuery` instead hands the text to the caller (server-side search).
+   */
+  search?: { placeholder: string; matches?: (item: T, q: string) => boolean; onQuery?: (q: string) => void };
+  /** Server-paged lists: load the next page near the end, spinner while it loads. */
+  onEndReached?: () => void;
+  loadingMore?: boolean;
+  /** Server-paged lists: rows before search/filters (decides empty vs no-match). */
+  allCount?: number;
   /** Extra pinned controls under the search (e.g. FilterChips). */
   filters?: ReactNode;
   isLoading: boolean;
@@ -44,7 +52,11 @@ export default function AdminList<T>(p: Props<T>) {
   const theme = useAppTheme();
   const [search, setSearch] = useState('');
   const q = useDebouncedValue(search.trim(), 300);
-  const rows = p.search && q ? p.items.filter((it) => p.search!.matches(it, q)) : p.items;
+  const onQuery = p.search?.onQuery;
+  useEffect(() => { onQuery?.(q); }, [q, onQuery]);
+  const matches = p.search?.matches;
+  const rows = matches && q ? p.items.filter((it) => matches(it, q)) : p.items;
+  const isEmpty = (p.allCount ?? p.items.length) === 0;
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: theme.bg }]} edges={p.title ? ['top'] : []}>
@@ -68,11 +80,14 @@ export default function AdminList<T>(p: Props<T>) {
           contentContainerStyle={{ paddingBottom: p.fab ? 96 : 24 }}
           refreshControl={p.onRefresh ? <RefreshControl refreshing={!!p.isRefetching} onRefresh={p.onRefresh} colors={[theme.spinner]} tintColor={theme.spinner} /> : undefined}
           ListEmptyComponent={
-            p.isError ? null : p.items.length === 0
+            p.isError ? null : isEmpty
               ? <Empty title={p.emptyTitle} hint={p.emptyHint} doodle={p.emptyDoodle} />
               : <Empty title={p.noMatchTitle ?? 'لا توجد نتائج'} hint="جرّب كلمة أخرى" doodle="search" />
           }
           renderItem={({ item, index }) => p.renderRow(item, index)}
+          onEndReached={p.onEndReached}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={p.loadingMore ? <ActivityIndicator style={styles.more} color={theme.spinner} /> : null}
         />
       )}
 
@@ -87,4 +102,5 @@ const styles = StyleSheet.create({
   top: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10, gap: 10 },
   title: { fontSize: 24, lineHeight: 34 },
   pad: { paddingHorizontal: 16 },
+  more: { paddingVertical: 16 },
 });

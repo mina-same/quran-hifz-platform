@@ -1225,3 +1225,5 @@
 - quran-hifz/src/redesign/components/inputs-showcase.tsx — NdDatePicker, NdSlider, NdStepper, NdFileDrop: inputs only the /components showcase uses, split out of inputs.tsx so react-day-picker/date-fns/Radix slider stay out of the main bundle. Re-exported from ./index. (~1.2k tok)
 - quran-hifz/vitest.config.ts — Vitest config (jsdom, @/ alias), separate from vite.config.ts. (~150 tok)
 - quran-hifz/src/quran/lib/useTableControls.test.ts — 12 tests: pagination, Arabic search, filters, sort cycle + empty-last, page reset per setter, single render per change, clearAll, page clamp. (~1.5k tok)
+- `quran-hifz-server/src/lib/listQuery.ts` — server twin of web useTableControls: normalize, parseListParams, applyList (search→filter→sort→page) (~600 tok)
+- `quran-hifz/src/quran/lib/useServerTableControls.ts` — TableControls-shaped state for server-paged tables; params + withPage(res) (~500 tok)

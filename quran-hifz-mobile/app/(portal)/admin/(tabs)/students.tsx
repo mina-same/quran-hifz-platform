@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import Text from '@/components/ui/Text';
@@ -7,10 +7,9 @@ import FilterChips from '@/components/ui/list/FilterChips';
 import ListRow from '@/components/ui/list/ListRow';
 import { showRowMenu } from '@/components/ui/list/rowMenu';
 import AdminDeleteStudentDialog from '@/components/domain/AdminDeleteStudentDialog';
-import { useStudents, useDeleteStudentWithParent, type Student } from '@/lib/queries/students';
+import { useStudentsInfinite, useDeleteStudentWithParent, type Student } from '@/lib/queries/students';
 import { useAppTheme } from '@/lib/hooks/useAppTheme';
 import { usePortalStore } from '@/lib/store/portalStore';
-import { matchesGenderScope } from '@/lib/constants/genderScope';
 import { toAr, splitHalqaTitle } from '@/lib/format';
 
 type StatusFilter = 'all' | Student['status'];
@@ -26,24 +25,31 @@ function context(st: Student): string {
 
 const attTone = (pct: number): 'green' | 'gold' | 'red' => (pct >= 90 ? 'green' : pct >= 75 ? 'gold' : 'red');
 
-/** Admin › الطلاب: pinned search + status chips over a virtualised list of compact rows. */
+/**
+ * Admin › الطلاب: pinned search + status chips over a virtualised list of
+ * compact rows. Searched, filtered and paged on the server; scrolling loads more.
+ */
 export default function AdminStudents() {
   const theme = useAppTheme();
   const router = useRouter();
   const genderScope = usePortalStore((st) => st.genderScope);
   const readOnly = usePortalStore((st) => st.readOnly);
-  const { data: all = [], isLoading, isError, isRefetching, refetch } = useStudents();
   const deleteStudent = useDeleteStudentWithParent();
 
   const [status, setStatus] = useState<StatusFilter>('all');
+  const [query, setQuery] = useState('');
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
-  const students = useMemo(
-    () => all.filter((st) => matchesGenderScope(typeof st.track === 'string' ? undefined : st.track.masjid, genderScope)),
-    [all, genderScope],
-  );
-  const count = (s: StatusFilter) => (s === 'all' ? students.length : students.filter((st) => st.status === s).length);
-  const rows = status === 'all' ? students : students.filter((st) => st.status === status);
+  const params: Record<string, string> = {};
+  if (genderScope !== 'all') params.scope = genderScope;
+  if (status !== 'all') params['f.status'] = status;
+  if (query) params.q = query;
+  const list = useStudentsInfinite(params);
+  const first = list.data?.pages[0];
+  const rows = list.data?.pages.flatMap((pg) => pg.data) ?? [];
+  // Chip counts cover the whole scope (before search and status), as before.
+  const counts = first?.options.statusCounts ?? {};
+  const count = (s: StatusFilter) => (s === 'all' ? Object.values(counts).reduce((n, c) => n + c, 0) : counts[s] ?? 0);
 
   const open = (id: string) => router.push({ pathname: '/(portal)/admin/student-form', params: { id } } as never);
 
@@ -61,12 +67,16 @@ export default function AdminStudents() {
       title="الطلاب"
       items={rows}
       keyOf={(st) => st._id}
-      isLoading={isLoading}
-      isError={isError}
+      isLoading={list.isLoading}
+      isError={list.isError}
       errorText="تعذّر تحميل بيانات الطلاب"
-      isRefetching={isRefetching}
-      onRefresh={refetch}
-      search={{ placeholder: 'ابحث باسم الطالب', matches: (st, q) => st.name.includes(q) }}
+      isRefetching={list.isRefetching && !list.isFetchingNextPage}
+      onRefresh={list.refetch}
+      search={{ placeholder: 'ابحث باسم الطالب', onQuery: setQuery }}
+      onEndReached={() => { if (list.hasNextPage && !list.isFetchingNextPage) list.fetchNextPage(); }}
+      loadingMore={list.isFetchingNextPage}
+      // Empty (vs. no search match) = nothing in this status, as before.
+      allCount={first ? count(status) : undefined}
       filters={
         <FilterChips<StatusFilter>
           value={status}
@@ -79,7 +89,7 @@ export default function AdminStudents() {
           ]}
         />
       }
-      emptyTitle={students.length === 0 ? 'لا يوجد طلاب مسجلون بعد' : 'لا يوجد طلاب بهذه الحالة'}
+      emptyTitle={count('all') === 0 ? 'لا يوجد طلاب مسجلون بعد' : 'لا يوجد طلاب بهذه الحالة'}
       emptyDoodle="people"
       noMatchTitle="لا يوجد طالب بهذا الاسم"
       fab={readOnly ? undefined : { label: 'تسجيل طالب', onPress: () => router.push('/(portal)/admin/register' as never) }}
@@ -106,7 +116,7 @@ export default function AdminStudents() {
     >
       <AdminDeleteStudentDialog
         visible={!!deleteId}
-        linkedParent={students.find((st) => st._id === deleteId)?.parentName}
+        linkedParent={rows.find((st) => st._id === deleteId)?.parentName}
         pending={deleteStudent.isPending}
         onConfirm={handleDelete}
         onCancel={() => setDeleteId(null)}

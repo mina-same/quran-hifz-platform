@@ -14,8 +14,19 @@ const st = (id: string, name: string, status: string, att = 90) => ({
   _id: id, name, status, attendancePct: att, progressPct: 30, track: { _id: 't', title: 'الإتقان أ - جامع النور', masjid: M },
 });
 const mockStudents = [st('1', 'أحمد سالم', 'active'), st('2', 'خالد محمد', 'new', 60), st('3', 'سعد علي', 'new')];
+// Stands in for the server: applies `q` and `f.status` and returns one page,
+// with status counts over every student (as GET /students?page=… does).
+const mockPage = (params: Record<string, string>) => {
+  const data = mockStudents.filter((x) => (!params.q || x.name.includes(params.q)) && (!params['f.status'] || x.status === params['f.status']));
+  const statusCounts: Record<string, number> = {};
+  for (const x of mockStudents) statusCounts[x.status] = (statusCounts[x.status] ?? 0) + 1;
+  return { success: true, count: data.length, total: data.length, all: mockStudents.length, page: 1, pageSize: 30, data, options: { masjids: [], tracks: [], statusCounts } };
+};
 jest.mock('@/lib/queries/students', () => ({
-  useStudents: () => ({ data: mockStudents, isLoading: false, isError: false, isRefetching: false, refetch: jest.fn() }),
+  useStudentsInfinite: (params: Record<string, string>) => ({
+    data: { pages: [mockPage(params)] }, isLoading: false, isError: false, isRefetching: false, refetch: jest.fn(),
+    hasNextPage: false, isFetchingNextPage: false, fetchNextPage: jest.fn(),
+  }),
   useDeleteStudentWithParent: () => ({ mutateAsync: jest.fn(), isPending: false }),
 }));
 jest.mock('@/lib/queries/adminParents', () => ({ useAdminParents: () => ({ data: [] }) }));
