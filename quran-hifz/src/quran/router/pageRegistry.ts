@@ -13,7 +13,6 @@ import { AdminTrackForm }     from "../pages/admin/AdminTrackForm";
 import { AdminParents }       from "../pages/admin/AdminParents";
 import { AdminSupervisors }   from "../pages/admin/AdminSupervisors";
 import { AdminDrafts }        from "../pages/admin/AdminDrafts";
-import { AdminCustomReport } from "../pages/admin/AdminCustomReport";
 import { AdminDailyReports }  from "../pages/admin/AdminDailyReports";
 import { AdminGradeChanges } from "../pages/admin/AdminGradeChanges";
 
@@ -66,7 +65,6 @@ export const PAGE_REGISTRY: Record<PortalKey, Record<string, ComponentType>> = {
     supervisors: AdminSupervisors,
     dailyreports: AdminDailyReports,
     gradechanges: AdminGradeChanges,
-    customreport: AdminCustomReport,
     drafts:      AdminDrafts,
     // Admin reuses the teacher's track detail (and the pages it navigates to).
     trackdetail: TeacherTrackDetail,
@@ -114,7 +112,6 @@ export const PAGE_REGISTRY: Record<PortalKey, Record<string, ComponentType>> = {
     reports:   AdminReports,
     dailyreports: AdminDailyReports,
     gradechanges: AdminGradeChanges,
-    customreport: AdminCustomReport,
     tracks:    AdminTracks,
     // Reused for viewing a track's detail if a supervisor drills in from AdminTracks.
     trackdetail: TeacherTrackDetail,

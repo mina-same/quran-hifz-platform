@@ -97,7 +97,6 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
         { id: "drafts", icon: "ti-trash", label: "المسودات" },
         { id: "kpis",    icon: "ti-target",    label: "مؤشرات الأداء" },
         { id: "reports", icon: "ti-chart-bar", label: "التقارير" },
-        { id: "customreport", icon: "ti-file-settings", label: "تقرير مخصّص" },
       ]},
       { group: "التواصل", items: [
         { id: "messages", icon: "ti-message", label: "الرسائل" },
@@ -125,7 +124,6 @@ export const PORTALS: Record<PortalKey, PortalConfig> = {
         { id: "gradechanges", icon: "ti-history", label: "سجل تعديل الدرجات" },
         { id: "kpis",    icon: "ti-target",    label: "مؤشرات الأداء" },
         { id: "reports", icon: "ti-chart-bar", label: "التقارير" },
-        { id: "customreport", icon: "ti-file-settings", label: "تقرير مخصّص" },
       ]},
       { group: "التواصل", items: [
         { id: "messages", icon: "ti-message", label: "الرسائل" },
