@@ -13,6 +13,7 @@ const KPI_TEXT: Record<string, string> = {
   near: "text-gold-ink",
   below: "text-danger",
   nodata: "text-muted-foreground",
+  info: "text-info",
 };
 
 /** Bar colour per status (token variants of NdProgress). */
@@ -21,6 +22,7 @@ const KPI_BAR: Record<KpiStatus, "brand" | "gold" | "success" | "danger"> = {
   near: "gold",
   below: "danger",
   nodata: "brand",
+  info: "brand",
 };
 
 /** Period presets; they only set the existing from/to. */
@@ -88,7 +90,9 @@ export function AdminKpis() {
       setTo(presetRange[p][1]);
     }
   }
-  const nodata = kpis.length - counts.achieved - counts.near - counts.below;
+  // Count-only indicators (no target) are shown but not scored.
+  const scored = kpis.filter((k) => k.status !== "info").length;
+  const nodata = scored - counts.achieved - counts.near - counts.below;
   const ready = !isLoading && !error;
 
   return (
@@ -132,11 +136,11 @@ export function AdminKpis() {
         ) : ready && kpis.length > 0 ? (
           <section className="flex min-w-0 flex-col items-center gap-6 rounded-2xl border border-border bg-card p-5 sm:flex-row sm:p-6">
             <div className="shrink-0">
-              <NdGoalRing value={counts.achieved} target={kpis.length} label="محقق" sub="مؤشر محقق" size={184} />
+              <NdGoalRing value={counts.achieved} target={scored} label="محقق" sub="مؤشر محقق" size={184} />
             </div>
             <div className="flex w-full min-w-0 flex-col gap-3">
               <h4 className="text-lg font-extrabold">
-                {toAr(counts.achieved)} من {toAr(kpis.length)} مؤشرات محققة
+                {toAr(counts.achieved)} من {toAr(scored)} مؤشرات محققة
               </h4>
               <div className="grid grid-cols-1 gap-2.5 min-[400px]:grid-cols-3">
                 {(["achieved", "near", "below"] as const).map((s) => (
@@ -191,9 +195,17 @@ export function AdminKpis() {
                   <div className="flex w-full min-w-0 flex-col gap-2 md:w-72 md:shrink-0">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <b className={cn("text-2xl font-extrabold leading-none tabular-nums", KPI_TEXT[k.status])}>{k.actual}</b>
-                      <span className="text-xs font-semibold text-muted-foreground">المستهدف {k.target}</span>
+                      {k.target ? (
+                        <span className="text-xs font-semibold text-muted-foreground">المستهدف {k.target}</span>
+                      ) : (
+                        <span className="text-xs font-semibold text-muted-foreground">عدد مرات الرصد في الفترة</span>
+                      )}
                     </div>
-                    <NdProgress pct={k.progress} variant={KPI_BAR[k.status]} />
+                    {k.target ? (
+                      <NdProgress pct={k.progress} variant={KPI_BAR[k.status]} />
+                    ) : (
+                      <span className="text-xs text-muted-foreground">بدون مستهدف — رقم للمتابعة فقط</span>
+                    )}
                   </div>
                   <span className="shrink-0 whitespace-nowrap md:w-36 md:text-end">
                     <NdBadge tone={st.tone}>

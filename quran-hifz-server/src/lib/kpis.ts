@@ -3,7 +3,8 @@
  * rows nobody updated). Pure — the controller loads one period's records.
  */
 
-export type KpiStatus = 'achieved' | 'near' | 'below' | 'nodata';
+/** `info`: a plain count with no target (e.g. struggling marks). */
+export type KpiStatus = 'achieved' | 'near' | 'below' | 'nodata' | 'info';
 export type KpiRow = {
   _id: string;
   key: string;
@@ -55,10 +56,11 @@ export function computeKpis(input: {
   evals: EvalIn[];
   attendance: { status: string }[];
   /** "trackId|YYYY-MM-DD" for every daily report sent in the period. */
-  reportsSent: Set<string>;
+  /** Struggling lines teachers wrote in daily reports during the period. */
+  strugglingMarks: number;
   homework: { status: string }[];
 }): KpiRow[] {
-  const { evals, attendance, reportsSent } = input;
+  const { evals, attendance, strugglingMarks } = input;
 
   // 1. Attendance (excused days count neither way).
   const counted = attendance.filter((a) => a.status !== 'مستأذن');
@@ -81,24 +83,27 @@ export function computeKpis(input: {
     per.set(e.student, a);
   }
   const rows = [...per.values()];
-  const eligibleEx = rows.filter((a) => a.presentDays >= 5);
+  // Excellent: any student present in the chosen period averaging 9/10+ (no minimum days).
+  const eligibleEx = rows.filter((a) => a.presentDays > 0);
   const excellentPct = eligibleEx.length
     ? Math.round((eligibleEx.filter((a) => a.score / a.max >= 0.9).length / eligibleEx.length) * 100) : null;
-  const eligibleSt = rows.filter((a) => a.days >= 3);
-  const strugglingPct = eligibleSt.length
-    ? Math.round((eligibleSt.filter((a) => a.absent / a.days > 0.25 || (a.max > 0 && a.score / a.max < 0.5)).length / eligibleSt.length) * 100)
-    : null;
-
-  // 5. Daily reports sent for days a halqa recorded evaluations.
-  const daysRecorded = new Set(evals.map((e) => `${e.track}|${e.date}`));
-  const reportsPct = daysRecorded.size
-    ? Math.round(([...daysRecorded].filter((k) => reportsSent.has(k)).length / daysRecorded.size) * 100) : null;
+  // Absence: students absent on more than 25% of their (non-excused) days.
+  const absentPct = rows.length
+    ? Math.round((rows.filter((a) => a.absent / a.days > 0.25).length / rows.length) * 100) : null;
 
   return [
     row('attendance', 'نسبة الحضور', 'الحاضرون من كل الحصص المسجّلة (الاستئذان لا يُحتسب)', attendancePct, 90, '%'),
     row('avgEval', 'متوسط التقييم اليومي', 'متوسط درجات الطلاب في أيام حضورهم', avgEval, 8, '/10'),
-    row('excellent', 'نسبة الطلاب المتميزين', 'من لهم ٥ أيام حضور فأكثر بمتوسط ٩ من ١٠ فأكثر', excellentPct, 30, '%'),
-    row('struggling', 'نسبة الطلاب المتعثرين', 'من لهم ٣ أيام فأكثر وغيابهم فوق ٢٥٪ أو متوسطهم دون ٥ من ١٠', strugglingPct, 10, '%', true),
-    row('reports', 'نسبة إرسال التقارير اليومية', 'أيام سجّلت فيها الحلقة تقييماً وأُرسل تقريرها', reportsPct, 95, '%'),
+    row('excellent', 'نسبة الطلاب المتميزين', 'من حضر في الفترة المحددة بمتوسط ٩ من ١٠ فأكثر', excellentPct, 30, '%'),
+    row('absence', 'نسبة الغياب', 'الطلاب الذين تجاوز غيابهم ٢٥٪ من أيامهم (الاستئذان لا يُحتسب)', absentPct, 10, '%', true),
+    countRow('struggling', 'مؤشر التعثر', 'عدد مرات تسجيل الطلاب متعثرين في التقارير اليومية خلال الفترة', strugglingMarks),
   ];
+}
+
+/** A plain count with no target: shown as-is, status `info`. */
+function countRow(key: string, indicator: string, hint: string, value: number): KpiRow {
+  return {
+    _id: key, key, indicator, hint, value,
+    target: '', actual: ar(value), status: 'info', progress: 0, rating: 'جيد',
+  };
 }

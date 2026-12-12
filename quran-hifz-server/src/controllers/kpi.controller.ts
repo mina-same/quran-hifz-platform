@@ -46,7 +46,7 @@ export async function getKPIs(req: Request, res: Response, next: NextFunction): 
       Evaluation.find({ track: { $in: trackIds }, date: { $gte: from, $lt: to } })
         .select('student track date total totalMax attendanceStatus').lean(),
       Attendance.find({ track: { $in: trackIds }, date: { $gte: from, $lt: to } }).select('status').lean(),
-      DailyReport.find({ track: { $in: trackIds }, date: { $gte: monthStart, $lte: today } }).select('track date').lean(),
+      DailyReport.find({ track: { $in: trackIds }, date: { $gte: monthStart, $lte: today } }).select('struggling').lean(),
       Homework.find({ track: { $in: trackIds }, dueDate: { $gte: from, $lt: to } }).select('status').lean(),
     ]);
 
@@ -57,7 +57,7 @@ export async function getKPIs(req: Request, res: Response, next: NextFunction): 
         total: e.total ?? 0, totalMax: e.totalMax ?? 10, attendanceStatus: e.attendanceStatus,
       })),
       attendance: attendance.map((a) => ({ status: a.status })),
-      reportsSent: new Set(reports.map((r) => `${String(r.track)}|${r.date}`)),
+      strugglingMarks: reports.reduce((n, r) => n + (r.struggling?.length ?? 0), 0),
       homework: homework.map((h) => ({ status: h.status })),
     });
     res.json({ success: true, count: data.length, period: { from: monthStart, to: today }, data });

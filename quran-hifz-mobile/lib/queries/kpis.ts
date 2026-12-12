@@ -3,7 +3,7 @@ import { get } from '@/lib/api';
 import { todayIso } from '@/lib/date';
 import { usePortalStore } from '@/lib/store/portalStore';
 
-export type KpiStatus = 'achieved' | 'near' | 'below' | 'nodata';
+export type KpiStatus = 'achieved' | 'near' | 'below' | 'nodata' | 'info';
 
 /** One indicator, computed by the server from this month's real records. */
 export type KPI = {
@@ -26,6 +26,8 @@ export const KPI_STATUS: Record<KpiStatus, { label: string; variant: 'green' | '
   near: { label: 'قريب من الهدف', variant: 'gold' },
   below: { label: 'دون الهدف', variant: 'red' },
   nodata: { label: 'لا توجد بيانات', variant: 'gray' },
+  // A plain count with no target (e.g. struggling marks).
+  info: { label: 'للمتابعة', variant: 'gray' },
 };
 
 type ListResponse = { success: boolean; count: number; data: KPI[] };

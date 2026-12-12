@@ -87,10 +87,10 @@ export default function AdminKpis() {
                 </View>
                 <View style={styles.infoGrid}>
                   <Text style={styles.infoItem}>الفعلي: {k.actual}</Text>
-                  <Text style={styles.infoItem}>·</Text>
-                  <Text style={styles.infoItem}>المستهدف: {k.target}</Text>
+                  {!!k.target && <Text style={styles.infoItem}>·</Text>}
+                  {!!k.target && <Text style={styles.infoItem}>المستهدف: {k.target}</Text>}
                 </View>
-                <ProgressBar value={k.progress} showPercent={false} />
+                {!!k.target && <ProgressBar value={k.progress} showPercent={false} />}
                 <Text style={styles.infoItem}>طريقة الحساب: {k.hint}</Text>
               </View>
             ))}
