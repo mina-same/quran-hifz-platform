@@ -32,7 +32,7 @@ const app = express();
 // ── Security & utilities ──────────────────────────────────────────────────────
 app.use(helmet());
 app.use(cors({
-  origin:      ENV.CLIENT_URL,
+  origin:      ENV.CLIENT_URL.split(',').map((o) => o.trim()),
   credentials: true,
   methods:     ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 }));
