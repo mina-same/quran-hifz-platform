@@ -63,32 +63,32 @@ html:has(.nd-root) {
   background: var(--background);
 }
 
-/* ── Dark: warm charcoal — near-black with a faint wine undertone to sit with the burgundy sidebar; gold accents ── */
+/* ── Dark: charcoal — neutral greys around #2C2C2C, gold accents ── */
 html.dark:has(.nd-root) {
-  --background: #1d1b1c;
+  --background: #1f1f1f;
   --foreground: #f2efe9;
-  --card: #2b2829;
+  --card: #2c2c2c;
   --card-foreground: #f2efe9;
-  --popover: #322e2f;
+  --popover: #333333;
   --popover-foreground: #f2efe9;
   --primary: #c9b183;
-  --primary-foreground: #1d1b1c;
-  --secondary: #3a3532;
+  --primary-foreground: #1f1f1f;
+  --secondary: #3a3732;
   --secondary-foreground: #e9dcc2;
-  --muted: #332f30;
-  --muted-foreground: #b5adae;
-  --accent: #363233;
+  --muted: #333333;
+  --muted-foreground: #b0b0b0;
+  --accent: #363636;
   --accent-foreground: #f2efe9;
   --destructive: #e58b91;
-  --destructive-foreground: #1d1b1c;
-  --border: #3e393a;
-  --input: #4b4546;
+  --destructive-foreground: #1f1f1f;
+  --border: #3d3d3d;
+  --input: #4a4a4a;
   --ring: #c9b183;
 
   --nd-brand: #dac8a3;
-  --nd-brand-soft: #3b3533;
+  --nd-brand-soft: #3a3631;
   --nd-gold-ink: #dac8a3;
-  --nd-surface-2: #332f30;
+  --nd-surface-2: #333333;
   --nd-success: #8dbb98;
   --nd-success-soft: #22302a;
   --nd-warning: #e0ad5c;
@@ -98,7 +98,7 @@ html.dark:has(.nd-root) {
   --nd-info: #9ab8d6;
   --nd-info-soft: #232d3a;
 
-  --nd-deep: #282425;
+  --nd-deep: #262626;
   --nd-deeper: #2e1419; /* sidebar: same burgundy as light mode, against the charcoal content */
   --nd-deep-glow: #582c36;
 
@@ -110,7 +110,7 @@ html.dark:has(.nd-root) {
   --nd-seq-2: #8e6e31;
   --nd-seq-3: #b48b3c;
   --nd-seq-4: #dcb66a;
-  --nd-grid: #3e393a;
+  --nd-grid: #3d3d3d;
 }
 
 html:has(.nd-root) body {

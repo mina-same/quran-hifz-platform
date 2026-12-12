@@ -27,15 +27,15 @@ html.dark:has(.nd-root) {
   --green3: #b59868;
   --green-pale: var(--nd-brand-soft);
   --gold: #c9b183;
-  --gold-pale: #3a3532;
+  --gold-pale: #3a3732;
   --brown: #c09a6e;
   --cream: var(--background);
   --white: var(--card);
   --surface: var(--card);
   --text: var(--foreground);
   --text2: var(--muted-foreground);
-  --text3: #8f8889;
-  --border2: #4b4546;
+  --text3: #8c8c8c;
+  --border2: #4a4a4a;
 }
 html:has(.nd-root) body {
   font-family: var(--font-almarai);

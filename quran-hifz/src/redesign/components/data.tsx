@@ -20,7 +20,7 @@ export type NdLeaderRow = {
 
 const RANK = [
   "bg-gradient-to-br from-gold-300 to-gold-500 text-burgundy-950",
-  "bg-[#e4e1dc] text-[#4a4440] dark:bg-[#4b4546] dark:text-[#eeeaea]",
+  "bg-[#e4e1dc] text-[#4a4440] dark:bg-[#4a4a4a] dark:text-[#ececec]",
   "bg-[#e9d2bf] text-[#6b4426] dark:bg-[#5c3a2c] dark:text-[#f0d9c6]",
 ];
 
@@ -73,8 +73,8 @@ export function NdLeaderboard({
 export type NdHonorRow = { id: string; name: string; subtitle?: string; display: string };
 const PODIUM = [
   { icon: "ti-crown", h: "h-28", step: "bg-gradient-to-b from-burgundy-600 to-burgundy-800 text-gold-300 dark:from-gold-400 dark:to-gold-600 dark:text-burgundy-950" },
-  { icon: "ti-medal", h: "h-20", step: "bg-gradient-to-b from-gold-200 to-gold-100 text-gold-700 dark:from-[#3e393a] dark:to-[#2b2829] dark:text-gold-300" },
-  { icon: "ti-medal-2", h: "h-14", step: "bg-gradient-to-b from-gold-200 to-gold-100 text-gold-700 dark:from-[#3e393a] dark:to-[#2b2829] dark:text-gold-300" },
+  { icon: "ti-medal", h: "h-20", step: "bg-gradient-to-b from-gold-200 to-gold-100 text-gold-700 dark:from-[#3d3d3d] dark:to-[#2c2c2c] dark:text-gold-300" },
+  { icon: "ti-medal-2", h: "h-14", step: "bg-gradient-to-b from-gold-200 to-gold-100 text-gold-700 dark:from-[#3d3d3d] dark:to-[#2c2c2c] dark:text-gold-300" },
 ];
 
 export function NdHonorBoard({ rows, emptyText = "لا توجد بيانات كافية بعد" }: { rows: NdHonorRow[]; emptyText?: string }) {
