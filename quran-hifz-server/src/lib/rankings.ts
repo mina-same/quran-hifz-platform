@@ -29,7 +29,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const avg10 = (a: Agg) => (a.presentMax > 0 ? round1((a.presentScore / a.presentMax) * 10) : 0);
 const attPct = (a: Agg) => (a.counted > 0 ? Math.round((a.present / a.counted) * 100) : 0);
 
-export type StudentRow = { id: string; name: string; trackId: string; trackTitle: string; points: number; avg10: number; attendancePct: number; days: number };
+export type StudentRow = { id: string; name: string; trackId: string; trackTitle: string; nationalId: string; masjid: string; points: number; avg10: number; attendancePct: number; days: number };
 export type TrackRow = { id: string; title: string; students: number; points: number; avg10: number; attendancePct: number; champion: string | null; ranked: boolean };
 export type TeacherRow = { id: string; name: string; tracks: string[]; students: number; avg10: number; attendancePct: number; ranked: boolean };
 export type Section = {
@@ -66,7 +66,7 @@ export function periodStart(period: Period, today: string): string | null {
 export function computeSection(input: {
   tracks: { id: string; title: string; teacherIds: string[] }[];
   teachers: { id: string; name: string }[];
-  students: { id: string; name: string; trackId: string }[];
+  students: { id: string; name: string; trackId: string; nationalId?: string; masjid?: string }[];
   evals: EvalIn[];
   /** Evaluations that count toward each student's own row (their current
    *  track, plus tracks they were transferred from with scores carried).
@@ -94,6 +94,7 @@ export function computeSection(input: {
       const a = byStudent.get(s.id) ?? blank();
       return {
         id: s.id, name: s.name, trackId: s.trackId, trackTitle: titleOf.get(s.trackId) ?? '',
+        nationalId: s.nationalId ?? '', masjid: s.masjid ?? '',
         points: a.points, avg10: avg10(a), attendancePct: attPct(a), days: a.counted,
       };
     })
