@@ -9,7 +9,6 @@ import { AdminMasajid }       from "../pages/admin/AdminMasajid";
 import { AdminKpis }          from "../pages/admin/AdminKpis";
 import { AdminReports }       from "../pages/admin/AdminReports";
 import { AdminTracks }        from "../pages/admin/AdminTracks";
-import { AdminTrackForm }     from "../pages/admin/AdminTrackForm";
 import { AdminParents }       from "../pages/admin/AdminParents";
 import { AdminSupervisors }   from "../pages/admin/AdminSupervisors";
 import { AdminDrafts }        from "../pages/admin/AdminDrafts";
@@ -61,7 +60,6 @@ export const PAGE_REGISTRY: Record<PortalKey, Record<string, ComponentType>> = {
     kpis:        AdminKpis,
     reports:     AdminReports,
     tracks:      AdminTracks,
-    trackform:   AdminTrackForm,
     parents:     AdminParents,
     supervisors: AdminSupervisors,
     dailyreports: AdminDailyReports,

@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
 import { FormSheet } from "../../components/common/FormSheet";
+import { TrackFormSheet } from "./TrackFormSheet";
 import { useTopbar } from "../../context/useTopbar";
 import { usePortal } from "../../context/PortalContext";
 import {
   useTracks, useDeleteTrack,
-  TRACK_DETAIL_ID_KEY, TRACK_FORM_HANDOFF_KEY,
-  type Track, type TrackTeacher, type TrackFormHandoff,
+  TRACK_DETAIL_ID_KEY,
+  type Track, type TrackTeacher,
 } from "../../api/tracks";
 import { matchesGenderScope } from "../../lib/genderScope";
 import { Pagination } from "../../components/common/Pagination";
@@ -50,15 +51,13 @@ export function AdminTracks() {
   }
 
   /* ── open helpers ── */
+  // Add/edit open in the left side panel; `n` remounts it so each opening starts fresh.
+  const [trackForm, setTrackForm] = useState<{ track: Track | null; n: number } | null>(null);
   function openAdd() {
-    const handoff: TrackFormHandoff = { mode: "create" };
-    sessionStorage.setItem(TRACK_FORM_HANDOFF_KEY, JSON.stringify(handoff));
-    showPage("trackform");
+    setTrackForm((p) => ({ track: null, n: (p?.n ?? 0) + 1 }));
   }
   function openEdit(item: Track) {
-    const handoff: TrackFormHandoff = { mode: "edit", track: item };
-    sessionStorage.setItem(TRACK_FORM_HANDOFF_KEY, JSON.stringify(handoff));
-    showPage("trackform");
+    setTrackForm((p) => ({ track: item, n: (p?.n ?? 0) + 1 }));
   }
   function openStudents(item: Track) {
     setModal({ mode: "students", item });
@@ -232,8 +231,12 @@ export function AdminTracks() {
         </SheetContent>
       </Sheet>
 
+      {trackForm && (
+        <TrackFormSheet key={trackForm.n} track={trackForm.track} onClose={() => setTrackForm(null)} />
+      )}
+
       {/* ════════ STUDENTS MODAL — quick roster access from the list; the
-          create/edit page (AdminTrackForm) offers the same panel once a track
+          create/edit panel (TrackFormSheet) offers the same panel once a track
           exists, for adding students in the same flow. ════════ */}
       {modal?.mode === "students" && (() => {
         const track = tracks.find((t) => t._id === modal.item._id) ?? modal.item;
