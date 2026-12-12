@@ -59,8 +59,8 @@ export function useDashboardAlerts(gender?: GenderScope) {
 export type AttendanceDay = { date: string; pct: number; total: number };
 
 /** Daily attendance % for the last `days` days, oldest first (days with no records omitted). */
-export function useAttendanceTrend(gender?: GenderScope, days = 30) {
-  const params = new URLSearchParams({ today: todayKey(), days: String(days) });
+export function useAttendanceTrend(gender?: GenderScope, days = 30, end = todayKey()) {
+  const params = new URLSearchParams({ today: end, days: String(days) });
   if (gender && gender !== "all") params.set("gender", gender);
   return useQuery({
     queryKey: ["stats-attendance-trend", gender ?? "all", params.get("today"), days],
@@ -81,8 +81,8 @@ export type MasjidAttendance = {
 };
 
 /** Attendance counts per masjid over the last `days` days, sorted by masjid name. */
-export function useAttendanceByMasjid(gender?: GenderScope, days = 30) {
-  const params = new URLSearchParams({ today: todayKey(), days: String(days) });
+export function useAttendanceByMasjid(gender?: GenderScope, days = 30, end = todayKey()) {
+  const params = new URLSearchParams({ today: end, days: String(days) });
   if (gender && gender !== "all") params.set("gender", gender);
   return useQuery({
     queryKey: ["stats-attendance-by-masjid", gender ?? "all", params.get("today"), days],

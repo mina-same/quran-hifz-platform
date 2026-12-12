@@ -258,7 +258,8 @@ export function NdGoalRing({ value, target, label, sub, size = 200 }: { value: n
 }
 
 /* ── Sparkline stat: a KPI with its recent trend ──────────── */
-export function NdSparkStat({ label, value, delta, up, data, icon }: { label: string; value: string; delta: string; up: boolean; data: number[]; icon: string }) {
+/** `up` omitted = a plain count: muted caption, no arrow. */
+export function NdSparkStat({ label, value, delta, up, data, icon }: { label: string; value: string; delta: string; up?: boolean; data: number[]; icon: string }) {
   const series = data.map((v, i) => ({ i, v }));
   const config = { v: { label, color: up ? SERIES[3] : SERIES[0] } } satisfies ChartConfig;
   return (
@@ -270,8 +271,8 @@ export function NdSparkStat({ label, value, delta, up, data, icon }: { label: st
       <div className="flex items-end justify-between gap-3">
         <div>
           <div className="text-3xl leading-none font-extrabold tabular-nums">{value}</div>
-          <span className={cn("mt-2 inline-flex items-center gap-1 text-xs font-bold", up ? "text-success" : "text-danger")}>
-            <Ti name={up ? "ti-arrow-up-left" : "ti-arrow-down-left"} />
+          <span className={cn("mt-2 inline-flex items-center gap-1 text-xs font-bold", up === undefined ? "text-muted-foreground" : up ? "text-success" : "text-danger")}>
+            {up !== undefined && <Ti name={up ? "ti-arrow-up-left" : "ti-arrow-down-left"} />}
             {delta}
           </span>
         </div>

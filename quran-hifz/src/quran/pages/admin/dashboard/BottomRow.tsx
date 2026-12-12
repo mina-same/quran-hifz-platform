@@ -4,12 +4,15 @@ import { useAttendanceByMasjid } from "../../../api/stats";
 import { pct, toAr } from "../../../../lib/format";
 import { NdCard, NdEmpty, NdLeaderboard, NdSkeleton, NdStackedStatus } from "@/redesign/components";
 
-/** This week's top halqas · attendance per masjid over the last 30 days. */
-export function BottomRow({ genderScope }: { genderScope: GenderScope }) {
+/** The dashboard's chosen period: `days` ending on `end`, shown as `label`. */
+export type DashPeriod = { days: number; end: string; label: string };
+
+/** This week's top halqas · attendance per masjid over the chosen period. */
+export function BottomRow({ genderScope, period }: { genderScope: GenderScope; period: DashPeriod }) {
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       <TopHalqas genderScope={genderScope} />
-      <MasjidAttendance genderScope={genderScope} />
+      <MasjidAttendance genderScope={genderScope} period={period} />
     </div>
   );
 }
@@ -46,12 +49,12 @@ function TopHalqas({ genderScope }: { genderScope: GenderScope }) {
   );
 }
 
-function MasjidAttendance({ genderScope }: { genderScope: GenderScope }) {
-  const { data, isLoading } = useAttendanceByMasjid(genderScope, 30);
+function MasjidAttendance({ genderScope, period }: { genderScope: GenderScope; period: DashPeriod }) {
+  const { data, isLoading } = useAttendanceByMasjid(genderScope, period.days, period.end);
   const excused = (data ?? []).reduce((s, m) => s + m.excused, 0);
 
   return (
-    <NdCard title="الحضور حسب المسجد (آخر ٣٠ يوماً)" icon="ti-building-mosque">
+    <NdCard title={`الحضور حسب المسجد — ${period.label}`} icon="ti-building-mosque">
       {isLoading ? (
         <NdSkeleton className="h-64 w-full" />
       ) : !data?.length ? (

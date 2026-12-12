@@ -1,8 +1,7 @@
-import { useState } from "react";
 import { isOpenPlan, type QuranPlan } from "../../../api/quran-plans";
 import { IndividualPlanPanel } from "../../../components/common/IndividualPlanPanel";
 import { OpenWardLog } from "../../../components/common/OpenWardLog";
-import { NdBadge, NdButton, NdCard, NdEmpty, NdProgress } from "@/redesign/components";
+import { NdBadge, NdCard, NdEmpty, NdProgress } from "@/redesign/components";
 import { toAr } from "@/lib/format";
 
 /** Composes the existing per-student plan panels — nothing here writes on its
@@ -18,7 +17,6 @@ function PlanCard({
   studentName: string;
   readOnly: boolean;
 }) {
-  const [open, setOpen] = useState(false);
   const openWard = isOpenPlan(plan);
   const percent = plan.progress?.percent ?? 0;
   const canExpand = openWard || !readOnly;
@@ -54,18 +52,8 @@ function PlanCard({
             <NdProgress pct={percent} variant={percent >= 100 ? "success" : "brand"} />
           </div>
         )}
-        {canExpand && (
-          <NdButton
-            variant="outline"
-            size="sm"
-            icon={open ? "ti-chevron-up" : "ti-chevron-down"}
-            className="h-11 self-start"
-            onClick={() => setOpen((v) => !v)}
-          >
-            {open ? "إخفاء التفاصيل" : openWard ? "سجل الورد" : "الجدول الفردي"}
-          </NdButton>
-        )}
-        {open &&
+        {/* Details always shown — no show/hide step. */}
+        {canExpand &&
           (openWard ? (
             <OpenWardLog planId={plan._id} studentId={studentId} />
           ) : plan.segments.length > 1 ? (

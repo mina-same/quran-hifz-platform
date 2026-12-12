@@ -12,17 +12,23 @@ import {
   Ti,
 } from "@/redesign/components";
 
-/** 30-day trend (2×2) · today's tasks · KPI goal ring. */
+/** Daily trend (2×2) · today's tasks · KPI goal ring. */
 export function OverviewBento({
   trend,
   trendLoading,
+  trendLabel,
   alerts,
+  homework,
   kpis,
   onOpen,
 }: {
   trend: AttendanceDay[];
   trendLoading: boolean;
+  /** e.g. «آخر ٣٠ يوماً» — the window the trend line covers. */
+  trendLabel: string;
   alerts?: DashboardAlerts;
+  /** Homework waiting for review, and how many of them are late. */
+  homework?: { pending: number; late: number };
   kpis?: Kpi[];
   onOpen: (page: string) => void;
 }) {
@@ -37,7 +43,7 @@ export function OverviewBento({
 
   return (
     <NdBentoGrid>
-      <NdBentoTile span="2" tall label="الحضور آخر ٣٠ يوماً" icon="ti-chart-area-line">
+      <NdBentoTile span="2" tall label={`الحضور اليومي — ${trendLabel}`} icon="ti-chart-area-line">
         {trendLoading ? (
           <NdSkeleton className="h-60 w-full" />
         ) : trendData.length < 2 ? (
@@ -56,7 +62,7 @@ export function OverviewBento({
       </NdBentoTile>
 
       <NdBentoTile tall label="مهام اليوم" icon="ti-checklist">
-        <TaskList alerts={alerts} onOpen={onOpen} />
+        <TaskList alerts={alerts} homework={homework} onOpen={onOpen} />
       </NdBentoTile>
 
       <NdBentoTile tall label="مؤشرات الأداء — هذا الشهر" icon="ti-target">
@@ -68,9 +74,11 @@ export function OverviewBento({
 
 function TaskList({
   alerts,
+  homework,
   onOpen,
 }: {
   alerts?: DashboardAlerts;
+  homework?: { pending: number; late: number };
   onOpen: (page: string) => void;
 }) {
   if (!alerts) {
@@ -82,7 +90,7 @@ function TaskList({
       </div>
     );
   }
-  const tasks = [
+  const tasks: { page?: string; icon: string; label: string; count: number; tone: "danger" | "info" | "warning" }[] = [
     {
       page: "dailyreports",
       icon: "ti-report",
@@ -104,6 +112,13 @@ function TaskList({
       count: alerts.nearCapacity.length,
       tone: "warning" as const,
     },
+    {
+      // No admin homework page: shown as information only.
+      icon: "ti-microphone",
+      label: homework?.late ? `واجبات للمراجعة (${toAr(homework.late)} متأخرة)` : "واجبات للمراجعة",
+      count: homework?.pending ?? 0,
+      tone: homework?.late ? ("danger" as const) : ("info" as const),
+    },
   ].filter((t) => t.count > 0);
 
   if (tasks.length === 0)
@@ -111,22 +126,34 @@ function TaskList({
 
   return (
     <ul className="-mx-2 flex flex-col">
-      {tasks.map((t) => (
-        <li key={t.page}>
-          <button
-            type="button"
-            onClick={() => onOpen(t.page)}
-            className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-start text-sm font-bold transition-colors hover:bg-surface-2"
-          >
+      {tasks.map((t) => {
+        const body = (
+          <>
             <Ti name={t.icon} className="shrink-0 text-lg text-gold-ink" />
             <span className="min-w-0 flex-1">{t.label}</span>
             <NdBadge tone={t.tone} dot={false}>
               {toAr(t.count)}
             </NdBadge>
-            <Ti name="ti-chevron-left" className="shrink-0 text-muted-foreground" />
-          </button>
-        </li>
-      ))}
+          </>
+        );
+        const page = t.page;
+        return (
+          <li key={t.label}>
+            {page ? (
+              <button
+                type="button"
+                onClick={() => onOpen(page)}
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-start text-sm font-bold transition-colors hover:bg-surface-2"
+              >
+                {body}
+                <Ti name="ti-chevron-left" className="shrink-0 text-muted-foreground" />
+              </button>
+            ) : (
+              <div className="flex min-h-12 w-full items-center gap-3 px-2 text-sm font-bold">{body}</div>
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -135,11 +162,12 @@ function KpiRing({ kpis, onOpen }: { kpis?: Kpi[]; onOpen: () => void }) {
   if (!kpis) return <NdSkeleton className="mx-auto size-40 rounded-full" />;
   if (kpis.length === 0) return <NdEmpty icon="ti-target">لا توجد مؤشرات</NdEmpty>;
   const count = (s: string) => kpis.filter((k) => k.status === s).length;
+  const scored = kpis.length - count("info");
   return (
     <div className="flex flex-1 flex-col items-center justify-between gap-3">
       <NdGoalRing
         value={count("achieved")}
-        target={kpis.length}
+        target={scored}
         label="مؤشر"
         sub="مؤشر محقق"
         size={160}
