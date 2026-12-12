@@ -16,6 +16,8 @@ export type JuzStatus = "مكتمل" | "قيد الحفظ" | "غير مخصص";
 export function computeJuzRows(
   plans: { segments?: PlanSegment[] }[],
   openSpans: [number, number][] = [],
+  /** Ranges still to come (count as «قيد الحفظ», never «مكتمل»). */
+  upcomingSpans: [number, number][] = [],
 ) {
   // A juz' is covered when ANY segment spans it. Each segment carries its own
   // range and its own progress — حفظ and مراجعة cover different stretches of
@@ -33,6 +35,7 @@ export function computeJuzRows(
         percent: seg.progress?.percent ?? 0,
       })),
     ...openSpans.map(([start, end]) => ({ start, end, percent: 100 })),
+    ...upcomingSpans.map(([start, end]) => ({ start, end, percent: 0 })),
   ];
 
   return Array.from({ length: 30 }, (_, i) => {

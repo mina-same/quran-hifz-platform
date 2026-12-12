@@ -1,9 +1,11 @@
 import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { usePortal } from "../../../context/PortalContext";
-import { useStudent } from "../../../api/students";
+import { useStudent, useStudentTransfers } from "../../../api/students";
 import { useEvaluations } from "../../../api/evaluations";
-import { useQuranPlans } from "../../../api/quran-plans";
+import { useQuranPlans, type QuranPlan } from "../../../api/quran-plans";
+import { get } from "../../../../lib/api";
+import { todayKey } from "../../../lib/dailyReport";
 import { useTracks } from "../../../api/tracks";
 import { useRankings } from "../../../api/rankings";
 import { useStudentParent } from "../../../api/admin-parents";
@@ -13,6 +15,7 @@ import { coveredFlatRanges } from "../../../lib/quranRange";
 import { planCoversStudent } from "../../../components/common/IndividualPlanPanel";
 import { computeJuzRows } from "../../../lib/studentReport";
 import { summarizeEvaluations } from "./profileStats";
+import { countedTrackIds, mergeSpans, trackWindows, windowedClassSpans } from "./trackHistory";
 
 /** Everything the profile page reads — existing hooks only; the server scopes
  * each list to what the signed-in role may see. */
@@ -21,6 +24,8 @@ export function useStudentProfileData(id: string | null) {
   const role = user?.role;
   // GET /admin/students/:id/parent and GET /rankings are admin/supervisor only.
   const canAdminRead = role === "admin" || role === "supervisor";
+  // GET /students/:id/transfers is staff only.
+  const canReadTransfers = canAdminRead || role === "teacher";
   const teacherId = role === "teacher" ? (user?.profileId as string | undefined) : undefined;
   const sid = id ?? undefined;
 
@@ -28,6 +33,19 @@ export function useStudentProfileData(id: string | null) {
   const student = studentQ.data;
   const track = student?.track && typeof student.track === "object" ? student.track : null;
   const trackId = track?._id ?? (typeof student?.track === "string" ? student.track : undefined);
+
+  const { data: transfers = [] } = useStudentTransfers(canReadTransfers ? sid : undefined);
+  const moved = transfers.length > 0;
+  const windows = useMemo(() => (moved ? trackWindows(trackId, transfers) : []), [moved, trackId, transfers]);
+  // Class plans of every track the student was in (same cache keys as useQuranPlans).
+  const historyIds = useMemo(() => Array.from(new Set(windows.map((w) => w.trackId))), [windows]);
+  const historyPlans = useQueries({
+    queries: historyIds.map((tid) => ({
+      queryKey: ["quran-plans", "", tid, ""],
+      queryFn: () => get<{ data: QuranPlan[] }>(`/quran-plans?track=${tid}`).then((r) => r.data),
+    })),
+  });
+  const historyKey = historyPlans.map((q) => q.dataUpdatedAt).join(",");
 
   const evalsQ = useEvaluations(sid ? { student: sid } : undefined);
   const { data: studentPlans = [] } = useQuranPlans({ student: sid ?? "__none__" });
@@ -62,13 +80,34 @@ export function useStudentProfileData(id: string | null) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [openKey],
   );
-  const juzRows = useMemo(() => computeJuzRows(plans, openSpans), [plans, openSpans]);
+  // No transfers: the plans as they are. After a transfer, a class plan only
+  // counts for the days the student was actually in that track.
+  const juzRows = useMemo(() => {
+    if (!moved) return computeJuzRows(plans, openSpans);
+    const byTrack = new Map(historyIds.map((tid, n) => [tid, historyPlans[n]?.data ?? []]));
+    const { done, upcoming } = windowedClassSpans(byTrack, windows, todayKey());
+    const ownPlans = plans.filter((p) => p.targetType === "students");
+    return computeJuzRows(ownPlans, mergeSpans([...openSpans, ...done]), upcoming);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moved, plans, openSpans, windows, historyIds, historyKey]);
 
   const evaluations = useMemo(
     () => [...(evalsQ.data ?? [])].sort((a, b) => a.date.localeCompare(b.date)),
     [evalsQ.data],
   );
   const stats = useMemo(() => summarizeEvaluations(evaluations), [evaluations]);
+  // Points that count now (same chain as the rankings) vs. since the beginning.
+  const pointsNow = useMemo(() => {
+    if (!moved) return stats.points;
+    const counted = countedTrackIds(trackId, transfers);
+    const sum = evaluations
+      .filter((e) => {
+        const t = typeof e.track === "object" ? e.track?._id : e.track;
+        return !!t && counted.has(t);
+      })
+      .reduce((n, e) => n + e.total, 0);
+    return Math.round(sum * 100) / 100;
+  }, [moved, stats.points, trackId, transfers, evaluations]);
 
   const teacherNames = useMemo(() => {
     const t = tracks.find((x) => x._id === trackId);
@@ -100,6 +139,7 @@ export function useStudentProfileData(id: string | null) {
     evaluations,
     evalsLoading: evalsQ.isLoading,
     stats,
+    pointsNow,
     plans,
     juzRows,
     teacherNames,

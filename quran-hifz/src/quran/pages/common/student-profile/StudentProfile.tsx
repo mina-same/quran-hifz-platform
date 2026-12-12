@@ -105,7 +105,14 @@ export function StudentProfile() {
       icon: "ti-star",
       variant: "gold",
     },
-    { num: num(stats.points), label: "النقاط", icon: "ti-trophy", variant: "info" },
+    {
+      num: num(d.pointsNow),
+      label: "النقاط",
+      icon: "ti-trophy",
+      variant: "info",
+      // After a move «من جديد», old points no longer count — show the lifetime total too.
+      trend: d.pointsNow !== stats.points ? { text: `${num(stats.points)} منذ البداية`, up: true } : undefined,
+    },
   ];
   if (d.rank) {
     kpis.push({
