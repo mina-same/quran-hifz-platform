@@ -99,8 +99,8 @@ html.dark:has(.nd-root) {
   --nd-info-soft: #232d3a;
 
   --nd-deep: #262626;
-  --nd-deeper: #181818; /* sidebar/hero in dark: darker than the charcoal content panel so the panel and active tab read against it */
-  --nd-deep-glow: #333333;
+  --nd-deeper: #2e1419; /* sidebar: same burgundy as light mode, against the charcoal content */
+  --nd-deep-glow: #582c36;
 
   --nd-series-1: #d06781;
   --nd-series-2: #c4922c;
