@@ -34,7 +34,7 @@ html.dark:has(.nd-root) {
   --surface: var(--card);
   --text: var(--foreground);
   --text2: var(--muted-foreground);
-  --text3: #8f7a73;
+  --text3: #9c8781; /* ≥4.5:1 on cards */
   --border2: #4d363d;
 }
 html:has(.nd-root) body {

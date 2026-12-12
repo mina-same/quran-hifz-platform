@@ -65,11 +65,11 @@ html:has(.nd-root) {
 
 /* ── Dark: wine-black — burgundy mixed into black, gold accents ── */
 html.dark:has(.nd-root) {
-  --background: #1b1013;
+  --background: #180e11; /* a touch deeper so cards lift off the page */
   --foreground: #f2efe9;
-  --card: #26171b;
+  --card: #2a191e;
   --card-foreground: #f2efe9;
-  --popover: #2d1b20;
+  --popover: #311e23;
   --popover-foreground: #f2efe9;
   --primary: #c9b183;
   --primary-foreground: #1b1013;
@@ -81,14 +81,14 @@ html.dark:has(.nd-root) {
   --accent-foreground: #f2efe9;
   --destructive: #e58b91;
   --destructive-foreground: #1b1013;
-  --border: #3e2a30;
-  --input: #4d363d;
+  --border: #453036;
+  --input: #80636a; /* field outlines ≈3:1 against cards (WCAG non-text contrast) */
   --ring: #c9b183;
 
   --nd-brand: #dac8a3;
   --nd-brand-soft: #3a2229;
   --nd-gold-ink: #dac8a3;
-  --nd-surface-2: #301e23;
+  --nd-surface-2: #342127;
   --nd-success: #8dbb98;
   --nd-success-soft: #22302a;
   --nd-warning: #e0ad5c;
