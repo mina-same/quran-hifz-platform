@@ -7,6 +7,7 @@ import { Student } from '../models/Student.model';
 import { Teacher } from '../models/Teacher.model';
 import { User } from '../models/User.model';
 import { Evaluation } from '../models/Evaluation.model';
+import { TrackTransfer } from '../models/TrackTransfer.model';
 import { supervisorGenderOf } from '../lib/supervisorScope';
 import { computeSection, periodStart, rankOf, type Period, type Section } from '../lib/rankings';
 
@@ -53,30 +54,60 @@ async function loadScope(gender: MasjidGender | null, from: string | null, to: s
   const [students, teachers, evals] = await Promise.all([
     Student.find({ track: { $in: trackIds } }).select('name track').lean(),
     Teacher.find({ _id: { $in: tracks.flatMap((t) => t.teachers) } }).select('name').lean(),
-    Evaluation.aggregate<{ _id: { student: unknown; track: unknown; status: string }; total: number; totalMax: number; count: number }>([
-      { $match: { track: { $in: trackIds }, date: from ? { $gte: new Date(from), $lt: end } : { $lt: end } } },
-      {
-        $group: {
-          _id: { student: '$student', track: '$track', status: '$attendanceStatus' },
-          total: { $sum: { $ifNull: ['$total', 0] } },
-          totalMax: { $sum: { $ifNull: ['$totalMax', 10] } },
-          count: { $sum: 1 },
-        },
-      },
-    ]),
+    aggregateEvals({ track: { $in: trackIds } }, from, end),
   ]);
   const genderOf = new Map(masajid.map((m) => [String(m._id), m.gender]));
+
+  // Which tracks count toward each student's own row: their current track,
+  // plus the tracks they left via transfers that carried scores (walked
+  // newest-first; the first transfer without carry ends the chain).
+  const counted = new Map(students.map((s) => [String(s._id), new Set([String(s.track)])]));
+  const transfers = await TrackTransfer.find({ student: { $in: students.map((s) => s._id) } })
+    .sort({ createdAt: -1 }).select('student fromTrack carryScores').lean();
+  const chainDone = new Set<string>();
+  for (const t of transfers) {
+    const id = String(t.student);
+    if (chainDone.has(id)) continue;
+    if (!t.carryScores) { chainDone.add(id); continue; }
+    counted.get(id)?.add(String(t.fromTrack));
+  }
+  // Carried scores from tracks outside this scope (other masjid, filtered out, archived).
+  const inScope = new Set(trackIds.map(String));
+  const outside = [...counted.entries()].flatMap(([student, set]) =>
+    [...set].filter((tr) => !inScope.has(tr)).map((tr) => ({ student: new Types.ObjectId(student), track: new Types.ObjectId(tr) })));
+  const extra = outside.length ? await aggregateEvals({ $or: outside }, from, end) : [];
+  const toRow = (e: EvalAgg) => ({
+    student: String(e._id.student), track: String(e._id.track), attendanceStatus: e._id.status,
+    total: e.total, totalMax: e.totalMax, count: e.count,
+  });
+  const studentEvals = [...evals, ...extra].map(toRow)
+    .filter((e) => counted.get(e.student)?.has(e.track));
   return {
     tracks: tracks.map((t) => ({
       id: String(t._id), title: t.title, teacherIds: t.teachers.map(String), gender: genderOf.get(String(t.masjid)),
     })),
     teachers: teachers.map((t) => ({ id: String(t._id), name: t.name })),
     students: students.map((s) => ({ id: String(s._id), name: s.name, trackId: String(s.track) })),
-    evals: evals.map((e) => ({
-      student: String(e._id.student), track: String(e._id.track), attendanceStatus: e._id.status,
-      total: e.total, totalMax: e.totalMax, count: e.count,
-    })),
+    evals: evals.map(toRow),
+    studentEvals,
   };
+}
+
+type EvalAgg = { _id: { student: unknown; track: unknown; status: string }; total: number; totalMax: number; count: number };
+
+/** Evaluations matching `match` in [from, end), summed per student/track/status. */
+function aggregateEvals(match: Record<string, unknown>, from: string | null, end: Date) {
+  return Evaluation.aggregate<EvalAgg>([
+    { $match: { ...match, date: from ? { $gte: new Date(from), $lt: end } : { $lt: end } } },
+    {
+      $group: {
+        _id: { student: '$student', track: '$track', status: '$attendanceStatus' },
+        total: { $sum: { $ifNull: ['$total', 0] } },
+        totalMax: { $sum: { $ifNull: ['$totalMax', 10] } },
+        count: { $sum: 1 },
+      },
+    },
+  ]);
 }
 
 /** One section's leaderboards out of a loaded scope; `gender` null = both («الكل»). */
@@ -89,6 +120,7 @@ function sectionOf(scope: Scope, gender: MasjidGender | null): Section {
     teachers: scope.teachers.filter((t) => teacherIds.has(t.id)),
     students: scope.students.filter((s) => ids.has(s.trackId)),
     evals: scope.evals.filter((e) => ids.has(e.track)),
+    studentEvals: scope.studentEvals,
     minEvals: MIN_EVALS,
   });
 }

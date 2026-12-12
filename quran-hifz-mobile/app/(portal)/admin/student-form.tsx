@@ -33,6 +33,8 @@ export default function AdminStudentForm() {
 
   const [name, setName] = useState('');
   const [track, setTrack] = useState('');
+  /** Only sent when the track changes: do the old track's scores follow the student. */
+  const [carryScores, setCarryScores] = useState(false);
   const [guardianPhone, setGuardianPhone] = useState('');
   const [phone, setPhone] = useState('');
   const [nationalId, setNationalId] = useState('');
@@ -54,6 +56,8 @@ export default function AdminStudentForm() {
     setEmail(existing.email ?? '');
   }, [existing?._id]);
 
+  const trackChanged = !!existing && !!track && track !== getId(existing.track);
+
   async function handleSubmit() {
     if (!id) return;
     if (!name.trim()) { setError('الاسم مطلوب'); return; }
@@ -67,6 +71,7 @@ export default function AdminStudentForm() {
         id,
         name: name.trim(),
         track: track || undefined,
+        ...(trackChanged && { carryScores }),
         guardianPhone: guardianPhone.trim(),
         phone: phone.trim(),
         nationalId: nationalId.trim() || undefined,
@@ -106,6 +111,21 @@ export default function AdminStudentForm() {
         placeholder="اختر المسار"
         title="المسار"
       />
+
+      {trackChanged && (
+        <>
+          <Text style={s.label}>درجات الطالب عند النقل</Text>
+          <FormSelect
+            value={carryScores ? 'carry' : 'reset'}
+            onChange={(v) => setCarryScores(v === 'carry')}
+            options={[
+              { value: 'carry', label: 'نقل مع الدرجات' },
+              { value: 'reset', label: 'نقل بدون الدرجات (يبدأ من صفر)' },
+            ]}
+            title="درجات الطالب عند النقل"
+          />
+        </>
+      )}
 
       <Text style={s.label}>جوال ولي الأمر</Text>
       <FormInput

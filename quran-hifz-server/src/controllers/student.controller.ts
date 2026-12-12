@@ -4,6 +4,7 @@ import { Student, NATIONAL_ID_RE } from '../models/Student.model';
 import { User } from '../models/User.model';
 import { Track } from '../models/Track.model';
 import { ParentStudent } from '../models/ParentStudent.model';
+import { TrackTransfer } from '../models/TrackTransfer.model';
 import { AppError } from '../middleware/error';
 import { supervisorGenderOf, trackIdsForGender, restrictTrackFilter } from '../lib/supervisorScope';
 
@@ -140,8 +141,19 @@ export async function createStudent(req: Request, res: Response, next: NextFunct
 export async function updateStudent(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { email, password, ...studentData } = studentSchema.partial().parse(req.body);
+    // Only read on a track change: whether the old track's scores follow the student.
+    const carryScores = req.body?.carryScores === true;
+    const before = await Student.findById(req.params.id).select('track');
+    if (!before) throw new AppError('الطالب غير موجود', 404);
     const student = await Student.findByIdAndUpdate(req.params.id, studentData, { new: true, runValidators: true });
     if (!student) throw new AppError('الطالب غير موجود', 404);
+
+    if (studentData.track && String(before.track) !== String(student.track)) {
+      await TrackTransfer.create({
+        student: student._id, fromTrack: before.track, toTrack: student.track, carryScores,
+        by: req.user?.id, byName: req.user?.name,
+      });
+    }
 
     if (email || password) {
       const userDoc = await User.findOne({ role: 'student', profileId: student._id });
@@ -162,6 +174,20 @@ export async function updateStudent(req: Request, res: Response, next: NextFunct
 
     const userDoc = await User.findOne({ role: 'student', profileId: student._id }).select('email');
     res.json({ success: true, data: { ...student.toObject(), email: userDoc?.email ?? null } });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/** GET /students/:id/transfers — the student's track moves, newest first. */
+export async function getStudentTransfers(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const transfers = await TrackTransfer.find({ student: req.params.id })
+      .sort({ createdAt: -1 })
+      .populate('fromTrack', 'title')
+      .populate('toTrack', 'title')
+      .lean();
+    res.json({ success: true, data: transfers });
   } catch (err) {
     next(err);
   }

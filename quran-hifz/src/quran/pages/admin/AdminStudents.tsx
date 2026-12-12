@@ -11,7 +11,7 @@ import { matchesGenderScope } from "../../lib/genderScope";
 import { Pagination } from "../../components/common/Pagination";
 import { SortTh, TableToolbar, TableFilter } from "../../components/common/TableTools";
 import { useTableControls } from "../../lib/useTableControls";
-import { NdLoader, NdField, NdInput, NdSelect, NdCombobox, NdModal, NdButton } from "@/redesign/components";
+import { NdLoader, NdField, NdInput, NdSelect, NdCombobox, NdModal, NdButton, NdAlert, NdRadioCards } from "@/redesign/components";
 import { FormSheet } from "../../components/common/FormSheet";
 import { StudentNameLink } from "../common/student-profile/StudentNameLink";
 
@@ -54,7 +54,14 @@ type EditFormFields = {
   status: "active" | "inactive" | "new";
   email: string;
   password: string;
+  /** Only sent when the track changes: do the old track's scores follow the student. */
+  carryScores: boolean;
 };
+
+const CARRY_OPTIONS = [
+  { value: "reset", label: "يبدأ من جديد", desc: "يبدأ ترتيبه من صفر في المسار الجديد، وتبقى درجاته السابقة محفوظة في سجله.", icon: "ti-refresh" },
+  { value: "carry", label: "ينقل درجاته معه", desc: "تُحسب درجاته السابقة ضمن ترتيبه في المسار الجديد.", icon: "ti-transfer" },
+];
 
 export function AdminStudents() {
   const { showPage, genderScope, readOnly } = usePortal();
@@ -70,7 +77,7 @@ export function AdminStudents() {
 
   const [editItem, setEditItem] = useState<Student | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [form, setForm] = useState<EditFormFields>({ name: "", track: "", guardianPhone: "", phone: "", nationalId: "", status: "active", email: "", password: "" });
+  const [form, setForm] = useState<EditFormFields>({ name: "", track: "", guardianPhone: "", phone: "", nationalId: "", status: "active", email: "", password: "", carryScores: false });
   const [formError, setFormError] = useState("");
   const [selectedParentId, setSelectedParentId] = useState<string>("");
 
@@ -86,6 +93,7 @@ export function AdminStudents() {
       status:        s.status,
       email:         s.email ?? "",
       password:      "",
+      carryScores:   false,
     });
     setSelectedParentId("");
     setFormError("");
@@ -95,6 +103,9 @@ export function AdminStudents() {
   function setField<K extends keyof EditFormFields>(key: K, value: EditFormFields[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
+
+  const trackChanged = !!editItem && !!form.track && form.track !== getObjId(editItem.track);
+  const newTrackTitle = tracks.find((t) => t._id === form.track)?.title ?? "";
 
   async function handleUpdate() {
     if (!form.name.trim()) { setFormError("الاسم مطلوب"); return; }
@@ -108,6 +119,7 @@ export function AdminStudents() {
         id:            editItem!._id,
         name:          form.name.trim(),
         track:         form.track || undefined,
+        ...(trackChanged && { carryScores: form.carryScores }),
         guardianPhone: form.guardianPhone.trim(),
         phone:         form.phone.trim(),
         // Blank clears the field rather than failing the 10-digit check.
@@ -370,6 +382,23 @@ export function AdminStudents() {
             />
           )}
         </NdField>
+
+        {trackChanged && (
+          <>
+            <NdAlert tone="info" icon="ti-arrows-exchange" title="نقل الطالب إلى مسار آخر">
+              سيُنقل الطالب من «{getObjName(editItem!.track) || "مساره الحالي"}» إلى «{newTrackTitle}». سجلاته في المسار القديم تبقى كما هي.
+            </NdAlert>
+            <NdField label="درجات الطالب في المسار الجديد">
+              {() => (
+                <NdRadioCards
+                  options={CARRY_OPTIONS}
+                  value={form.carryScores ? "carry" : "reset"}
+                  onChange={(v) => setField("carryScores", v === "carry")}
+                />
+              )}
+            </NdField>
+          </>
+        )}
 
         <NdField label="جوال ولي الأمر">
           {(id) => <NdInput id={id} type="tel" ltr placeholder="05XXXXXXXX" value={form.guardianPhone} onChange={(e) => setField("guardianPhone", e.target.value)} />}
