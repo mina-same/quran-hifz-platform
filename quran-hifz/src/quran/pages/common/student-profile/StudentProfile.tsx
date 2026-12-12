@@ -18,6 +18,7 @@ import { HifzTab } from "./HifzTab";
 import { AttendanceTab } from "./AttendanceTab";
 import { EvaluationsTab } from "./EvaluationsTab";
 import { HomeworkTab } from "./HomeworkTab";
+import { TransfersTab } from "./TransfersTab";
 import { num } from "./profileStats";
 
 const TABS = [
@@ -27,6 +28,9 @@ const TABS = [
   { value: "evaluations", label: "التقييمات", icon: "ti-clipboard-list" },
   { value: "homework", label: "الواجبات", icon: "ti-checklist" },
 ];
+/** «سجل المسارات» is served to staff only (admin / supervisor / teacher). */
+const TRANSFERS_TAB = { value: "transfers", label: "سجل المسارات", icon: "ti-arrows-exchange" };
+const STAFF = ["admin", "supervisor", "teacher"];
 
 function readProfileId(): string | null {
   if (typeof window === "undefined") return null;
@@ -127,7 +131,7 @@ export function StudentProfile() {
         <NdStatsRow items={kpis} />
       </div>
       <div className="mb-4 max-w-full overflow-x-auto">
-        <NdSegmented options={TABS} value={tab} onChange={setTab} />
+        <NdSegmented options={STAFF.includes(user?.role ?? "") ? [...TABS, TRANSFERS_TAB] : TABS} value={tab} onChange={setTab} />
       </div>
       {d.evalsLoading && ["overview", "attendance", "evaluations"].includes(tab) ? (
         <div className="grid place-items-center py-10">
@@ -148,6 +152,7 @@ export function StudentProfile() {
       {!d.evalsLoading && tab === "attendance" && <AttendanceTab evaluations={d.evaluations} />}
       {!d.evalsLoading && tab === "evaluations" && <EvaluationsTab evaluations={d.evaluations} />}
       {tab === "homework" && <HomeworkTab studentId={student._id} />}
+      {tab === "transfers" && <TransfersTab studentId={student._id} />}
     </div>
   );
 }

@@ -74,6 +74,25 @@ export function useStudent(id: string | undefined) {
   });
 }
 
+/** One move between tracks (مسارات), newest first. */
+export type StudentTransfer = {
+  _id: string;
+  fromTrack: { _id: string; title: string } | null;
+  toTrack: { _id: string; title: string } | null;
+  /** true = the student's points came along; false = started from zero. */
+  carryScores: boolean;
+  byName?: string;
+  createdAt: string;
+};
+
+export function useStudentTransfers(id: string | undefined) {
+  return useQuery({
+    queryKey: ["students", id, "transfers"],
+    queryFn: () => get<{ data: StudentTransfer[] }>(`/students/${id}/transfers`).then((r) => r.data),
+    enabled: !!id,
+  });
+}
+
 export function useCreateStudent() {
   const qc = useQueryClient();
   return useMutation({
