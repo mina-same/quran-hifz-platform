@@ -28,10 +28,16 @@ export function useTableControls<T>(
   } = {},
 ) {
   const { search, sorters, filters, pageSize = 15, initialSort } = opts;
-  const [query, setQuery] = useState("");
+  const [query, setQueryState] = useState("");
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
-  const [sort, setSort] = useState<{ key: string; dir: SortDir } | null>(initialSort ?? null);
+  const [sort, setSortState] = useState<{ key: string; dir: SortDir } | null>(initialSort ?? null);
   const [page, setPage] = useState(1);
+
+  // Back to page 1 whenever the result set changes shape. Done in the setters
+  // (batched into the same render) rather than a useEffect, which would render
+  // the table once on the old page and then again on page 1.
+  const setQuery = (q: string) => { setQueryState(q); setPage(1); };
+  const setSort = (s: { key: string; dir: SortDir } | null) => { setSortState(s); setPage(1); };
 
   // Recomputed every render on purpose: callers pass inline callbacks that may
   // read data outside `rows` (e.g. evaluations joined by date), so memoizing on
@@ -58,8 +64,6 @@ export function useTableControls<T>(
   })();
 
   const pages = Math.max(1, Math.ceil(sorted.length / pageSize));
-  // Back to page 1 whenever the result set changes shape.
-  useEffect(() => { setPage(1); }, [query, filterValues, sort]);
   useEffect(() => { if (page > pages) setPage(pages); }, [page, pages]);
 
   const pageRows = sorted.slice((page - 1) * pageSize, page * pageSize);
@@ -67,13 +71,15 @@ export function useTableControls<T>(
   return {
     query, setQuery,
     filterValues,
-    setFilter: (key: string, value: string) => setFilterValues((f) => ({ ...f, [key]: value })),
+    setFilter: (key: string, value: string) => { setFilterValues((f) => ({ ...f, [key]: value })); setPage(1); },
     clearAll: () => { setQuery(""); setFilterValues({}); },
     active: !!query.trim() || Object.values(filterValues).some(Boolean),
     sort,
     setSort,
-    toggleSort: (key: string) =>
-      setSort((s) => (s?.key !== key ? { key, dir: "asc" } : s.dir === "asc" ? { key, dir: "desc" } : null)),
+    toggleSort: (key: string) => {
+      setSortState((s) => (s?.key !== key ? { key, dir: "asc" } : s.dir === "asc" ? { key, dir: "desc" } : null));
+      setPage(1);
+    },
     page, setPage, pageSize,
     total: sorted.length,
     all: rows.length,

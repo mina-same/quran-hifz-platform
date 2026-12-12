@@ -9,6 +9,8 @@ import { User } from '../models/User.model';
 import { Evaluation } from '../models/Evaluation.model';
 import { TrackTransfer } from '../models/TrackTransfer.model';
 import { supervisorGenderOf } from '../lib/supervisorScope';
+import { cached } from '../lib/cache';
+import { getScope } from '../lib/scope';
 import { computeSection, periodStart, rankOf, type Period, type Section } from '../lib/rankings';
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -37,26 +39,38 @@ function parsePeriod(req: Request): { period: Period; from: string | null; to: s
 
 type Scope = Awaited<ReturnType<typeof loadScope>>;
 
+/** loadScope through the shared read cache (see lib/cache.ts). */
+function cachedScope(...args: Parameters<typeof loadScope>): Promise<Scope> {
+  return cached(`rankings:${JSON.stringify(args)}`, () => loadScope(...args));
+}
+
 /**
  * Everything the leaderboards need for [from, to], loaded once (archived
  * halqas excluded). Evaluations are summed in the database per
  * student/halqa/status, so only a few hundred rows cross the wire.
  */
 async function loadScope(gender: MasjidGender | null, from: string | null, to: string, masjid?: string, track?: string) {
-  const masjidFilter: Record<string, unknown> = gender ? { gender, deletedAt: null } : { deletedAt: null };
   // `masjid` / `track` may list several ids, comma-separated.
   const idList = (v?: string) => String(v ?? '').split(',').filter((x) => Types.ObjectId.isValid(x));
-  if (idList(masjid).length) masjidFilter._id = { $in: idList(masjid) };
-  const masajid = await Masjid.find(masjidFilter).select('gender name').lean();
-  const trackFilter: Record<string, unknown> = { masjid: { $in: masajid.map((m) => m._id) }, deletedAt: null };
-  if (idList(track).length) trackFilter._id = { $in: idList(track) };
-  const tracks = await Track.find(trackFilter).select('title teachers masjid').lean();
+  const masjidIds = idList(masjid);
+  const trackIds0 = idList(track);
+  // Live masajid (of the gender / listed ids) and their live tracks — cached scope.
+  const scopeData = await getScope();
+  const masajid = scopeData.masajid.filter((m) => m.deletedAt === null && (!gender || m.gender === gender)
+    && (!masjidIds.length || masjidIds.includes(String(m._id))));
+  const masjidIdSet = new Set(masajid.map((m) => String(m._id)));
+  const tracks = scopeData.tracks.filter((t) => t.deletedAt === null && masjidIdSet.has(String(t.masjid))
+    && (!trackIds0.length || trackIds0.includes(String(t._id))));
   const trackIds = tracks.map((t) => t._id);
   const end = new Date(new Date(to).getTime() + 86_400_000);
-  const [students, teachers, evals] = await Promise.all([
-    Student.find({ track: { $in: trackIds }, deletedAt: null }).select('name track nationalId').lean(),
+  // Round trip 1 (+1 chained for transfers, which need the student ids).
+  const studentsP = Student.find({ track: { $in: trackIds }, deletedAt: null }).select('name track nationalId').lean().exec();
+  const [students, teachers, evals, transfers] = await Promise.all([
+    studentsP,
     Teacher.find({ _id: { $in: tracks.flatMap((t) => t.teachers) } }).select('name').lean(),
     aggregateEvals({ track: { $in: trackIds } }, from, end),
+    studentsP.then((ss) => TrackTransfer.find({ student: { $in: ss.map((s) => s._id) } })
+      .sort({ createdAt: -1 }).select('student fromTrack carryScores').lean()),
   ]);
   const genderOf = new Map(masajid.map((m) => [String(m._id), m.gender]));
   const masjidNameOf = new Map(masajid.map((m) => [String(m._id), m.name]));
@@ -66,8 +80,6 @@ async function loadScope(gender: MasjidGender | null, from: string | null, to: s
   // plus the tracks they left via transfers that carried scores (walked
   // newest-first; the first transfer without carry ends the chain).
   const counted = new Map(students.map((s) => [String(s._id), new Set([String(s.track)])]));
-  const transfers = await TrackTransfer.find({ student: { $in: students.map((s) => s._id) } })
-    .sort({ createdAt: -1 }).select('student fromTrack carryScores').lean();
   const chainDone = new Set<string>();
   for (const t of transfers) {
     const id = String(t.student);
@@ -139,7 +151,7 @@ export async function getRankings(req: Request, res: Response, next: NextFunctio
     const masjid = typeof req.query.masjid === 'string' ? req.query.masjid : undefined;
     const track = typeof req.query.track === 'string' ? req.query.track : undefined;
     const own = supervisorGenderOf(req);
-    const scope = await loadScope(own ?? null, from, to, masjid, track);
+    const scope = await cachedScope(own ?? null, from, to, masjid, track);
     const genders: MasjidGender[] = own ? [own] : ['male', 'female'];
     const sections: Record<string, Section> = Object.fromEntries(genders.map((g) => [g, sectionOf(scope, g)]));
     // «الكل» — both sections in one report (admin only; asked for on demand).
@@ -165,7 +177,7 @@ export async function getMyRanking(req: Request, res: Response, next: NextFuncti
     const masjid = track ? await Masjid.findById(track.masjid).select('gender').lean() : null;
     if (!track || !masjid) throw new AppError('لست مسجلاً في حلقة حالياً', 404);
 
-    const section = sectionOf(await loadScope(masjid.gender, from, to), masjid.gender);
+    const section = sectionOf(await cachedScope(masjid.gender, from, to, undefined, undefined), masjid.gender);
     const myId = String(student._id);
     const mine = section.students.find((s) => s.id === myId);
     const inTrack = section.students.filter((s) => s.trackId === String(track._id));

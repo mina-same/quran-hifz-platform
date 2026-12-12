@@ -2,14 +2,13 @@ import { Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { KPI } from '../models/KPI.model';
 import { AppError } from '../middleware/error';
-import { Masjid, type MasjidGender } from '../models/Masjid.model';
-import { Track } from '../models/Track.model';
+import type { MasjidGender } from '../models/Masjid.model';
 import { Evaluation } from '../models/Evaluation.model';
 import { Attendance } from '../models/Attendance.model';
 import { DailyReport } from '../models/DailyReport.model';
-import { Homework } from '../models/Homework.model';
 import { supervisorGenderOf } from '../lib/supervisorScope';
-import { computeKpis } from '../lib/kpis';
+import { liveTracksWhere } from '../lib/scope';
+import { computeKpis, type KpiStudent } from '../lib/kpis';
 
 const kpiSchema = z.object({
   indicator: z.string().min(1),
@@ -39,26 +38,46 @@ export async function getKPIs(req: Request, res: Response, next: NextFunction): 
     const from = new Date(monthStart);
     const to = new Date(new Date(today).getTime() + 86_400_000);
 
-    const masjidIds = (await Masjid.find(gender ? { gender, deletedAt: null } : { deletedAt: null }).select('_id').lean()).map((m) => m._id);
-    const trackIds = (await Track.find({ masjid: { $in: masjidIds }, deletedAt: null }).select('_id').lean()).map((x) => x._id);
+    const trackIds = (await liveTracksWhere((m) => m.deletedAt === null && (!gender || m.gender === gender))).map((x) => x._id);
 
-    const [evals, attendance, reports, homework] = await Promise.all([
-      Evaluation.find({ track: { $in: trackIds }, date: { $gte: from, $lt: to } })
-        .select('student track date total totalMax attendanceStatus').lean(),
-      Attendance.find({ track: { $in: trackIds }, date: { $gte: from, $lt: to } }).select('status').lean(),
-      DailyReport.find({ track: { $in: trackIds }, date: { $gte: monthStart, $lte: today } }).select('struggling').lean(),
-      Homework.find({ track: { $in: trackIds }, dueDate: { $gte: from, $lt: to } }).select('status').lean(),
+    // Summed in the database — only a row per student crosses the wire, not every record.
+    const status = (v: string) => ({ $eq: ['$attendanceStatus', v] });
+    const counts = { $and: [{ $not: [status('مستأذن')] }, { $not: [status('غائب')] }] }; // present/late days
+    const total = { $ifNull: ['$total', 0] };
+    // `totalMax || 10`: missing, null and 0 all count as 10.
+    const max = { $let: { vars: { m: { $ifNull: ['$totalMax', 10] } }, in: { $cond: [{ $eq: ['$$m', 0] }, 10, '$$m'] } } };
+    const [students, [attendance], [reports]] = await Promise.all([
+      Evaluation.aggregate<KpiStudent>([
+        { $match: { track: { $in: trackIds }, date: { $gte: from, $lt: to } } },
+        { $group: {
+          _id: '$student',
+          days: { $sum: { $cond: [status('مستأذن'), 0, 1] } },
+          absent: { $sum: { $cond: [status('غائب'), 1, 0] } },
+          presentDays: { $sum: { $cond: [counts, 1, 0] } },
+          score: { $sum: { $cond: [counts, total, 0] } },
+          max: { $sum: { $cond: [counts, max, 0] } },
+          presentScore: { $sum: { $cond: [status('حاضر'), total, 0] } },
+          presentMax: { $sum: { $cond: [status('حاضر'), max, 0] } },
+        } },
+      ]),
+      Attendance.aggregate<{ counted: number; present: number }>([
+        { $match: { track: { $in: trackIds }, date: { $gte: from, $lt: to } } },
+        { $group: {
+          _id: null,
+          counted: { $sum: { $cond: [{ $eq: ['$status', 'مستأذن'] }, 0, 1] } },
+          present: { $sum: { $cond: [{ $eq: ['$status', 'حاضر'] }, 1, 0] } },
+        } },
+      ]),
+      DailyReport.aggregate<{ n: number }>([
+        { $match: { track: { $in: trackIds }, date: { $gte: monthStart, $lte: today } } },
+        { $group: { _id: null, n: { $sum: { $size: { $ifNull: ['$struggling', []] } } } } },
+      ]),
     ]);
 
     const data = computeKpis({
-      evals: evals.map((e) => ({
-        student: String(e.student), track: String(e.track),
-        date: new Date(e.date).toISOString().slice(0, 10),
-        total: e.total ?? 0, totalMax: e.totalMax ?? 10, attendanceStatus: e.attendanceStatus,
-      })),
-      attendance: attendance.map((a) => ({ status: a.status })),
-      strugglingMarks: reports.reduce((n, r) => n + (r.struggling?.length ?? 0), 0),
-      homework: homework.map((h) => ({ status: h.status })),
+      students,
+      attendance: attendance ?? { counted: 0, present: 0 },
+      strugglingMarks: reports?.n ?? 0,
     });
     res.json({ success: true, count: data.length, period: { from: monthStart, to: today }, data });
   } catch (err) {

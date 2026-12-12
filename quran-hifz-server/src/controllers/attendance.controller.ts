@@ -81,7 +81,8 @@ export async function getAttendance(req: Request, res: Response, next: NextFunct
     const records = await Attendance.find(filter)
       .populate('student', 'name')
       .populate('track', 'title')
-      .sort({ date: -1 });
+      .sort({ date: -1 })
+      .lean(); // thousands of rows; same JSON as hydrated documents
 
     res.json({ success: true, count: records.length, data: records });
   } catch (err) {

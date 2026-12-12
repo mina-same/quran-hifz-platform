@@ -11,7 +11,7 @@ import { notifyParents, SYSTEM_SENDER } from '../lib/notify';
 
 /** Pseudo user id of the read-only «مدير النظام» notices thread. */
 const SYSTEM_THREAD = 'system';
-import { contactsFor, linkingStudent } from '../lib/teacherParent';
+import { contactsFor, linkingStudent, linkedWith } from '../lib/teacherParent';
 import { Types } from 'mongoose';
 
 const toParentsSchema = z.object({
@@ -141,25 +141,33 @@ export async function getContacts(req: Request, res: Response, next: NextFunctio
 export async function getConversations(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const me = new Types.ObjectId(req.user!.id);
-    const rows = await Message.aggregate<{
-      _id: Types.ObjectId; body: string; createdAt: Date; fromMe: boolean; unread: number;
-    }>([
-      // Person-to-person only; automatic notices live in the «مدير النظام» thread.
-      { $match: { system: { $ne: true }, $or: [{ sender: me }, { recipient: me }] } },
-      { $sort: { createdAt: -1 } },
-      { $group: {
-        _id: { $cond: [{ $eq: ['$sender', me] }, '$recipient', '$sender'] },
-        body: { $first: '$body' },
-        createdAt: { $first: '$createdAt' },
-        fromMe: { $first: { $eq: ['$sender', me] } },
-        unread: { $sum: { $cond: [{ $and: [{ $eq: ['$recipient', me] }, { $not: ['$readAt'] }] }, 1, 0] } },
-      } },
-      { $sort: { createdAt: -1 } },
-      { $limit: 200 },
+    // Everything below depends only on me — one round trip, not four in a row.
+    const [rows, canReplyTo, [lastSystem], systemUnread] = await Promise.all([
+      Message.aggregate<{
+        _id: Types.ObjectId; body: string; createdAt: Date; fromMe: boolean; unread: number;
+      }>([
+        // Person-to-person only; automatic notices live in the «مدير النظام» thread.
+        { $match: { system: { $ne: true }, $or: [{ sender: me }, { recipient: me }] } },
+        { $sort: { createdAt: -1 } },
+        { $group: {
+          _id: { $cond: [{ $eq: ['$sender', me] }, '$recipient', '$sender'] },
+          body: { $first: '$body' },
+          createdAt: { $first: '$createdAt' },
+          fromMe: { $first: { $eq: ['$sender', me] } },
+          unread: { $sum: { $cond: [{ $and: [{ $eq: ['$recipient', me] }, { $not: ['$readAt'] }] }, 1, 0] } },
+        } },
+        { $sort: { createdAt: -1 } },
+        { $limit: 200 },
+      ]),
+      // Who I may reply to, decided once for all rows (not a pairLink per row).
+      linkedWith(req.user!.id, req.user!.role),
+      // One read-only «مدير النظام» thread for automatic notices sent to me.
+      Message.find({ system: true, recipient: me }).sort({ createdAt: -1 }).limit(1).lean(),
+      Message.countDocuments({ system: true, recipient: me, readAt: null }),
     ]);
-    const users = await User.find({ _id: { $in: rows.map((r) => r._id) } }).select('name role').lean();
+    const users = await User.find({ _id: { $in: rows.map((r) => r._id) } }).select('name role profileId').lean();
     const byId = new Map(users.map((u) => [String(u._id), u]));
-    const data = await Promise.all(rows.map(async (r) => {
+    const data = rows.map((r) => {
       const u = byId.get(String(r._id));
       return {
         userId: String(r._id),
@@ -167,18 +175,15 @@ export async function getConversations(req: Request, res: Response, next: NextFu
         role: u?.role ?? '',
         last: { body: r.body, createdAt: r.createdAt, fromMe: r.fromMe },
         unread: r.unread,
-        canReply: Boolean(await pairLink(req.user!, String(r._id))),
+        canReply: u ? canReplyTo(u) : false,
       };
-    }));
+    });
 
-    // One read-only «مدير النظام» thread for automatic notices sent to me.
-    const [lastSystem] = await Message.find({ system: true, recipient: me }).sort({ createdAt: -1 }).limit(1).lean();
     if (lastSystem) {
-      const unread = await Message.countDocuments({ system: true, recipient: me, readAt: null });
       const row = {
         userId: SYSTEM_THREAD, name: SYSTEM_SENDER.name, role: 'system',
         last: { body: lastSystem.body, createdAt: lastSystem.createdAt, fromMe: false },
-        unread, canReply: false,
+        unread: systemUnread, canReply: false,
       };
       const at = data.findIndex((d) => new Date(d.last.createdAt) < new Date(lastSystem.createdAt));
       data.splice(at === -1 ? data.length : at, 0, row);

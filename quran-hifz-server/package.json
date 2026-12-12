@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "seed": "ts-node src/seeds/seed.ts",
     "ensure-admin": "ts-node src/seeds/ensure-admin.ts",
+    "sync-indexes": "ts-node src/seeds/sync-indexes.ts",
     "rename-email-domain": "ts-node src/seeds/rename-email-domain.ts",
     "regenerate-emails": "ts-node src/seeds/regenerate-emails-from-names.ts",
     "create-parent-accounts": "ts-node src/seeds/create-parent-accounts.ts",

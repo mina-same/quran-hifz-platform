@@ -26,6 +26,31 @@ export async function linkingStudent(teacherUserId: string, parentUserId: string
   return child ? String(child._id) : null;
 }
 
+/**
+ * linkingStudent() for one user against many at once: a predicate telling
+ * whether `other` may talk with me (same rules — a live child of the parent in
+ * one of the teacher's live halqas). Costs 3–4 queries in total, not per user.
+ */
+export async function linkedWith(meId: string, role: string): Promise<(other: { _id: unknown; role: string; profileId?: unknown }) => boolean> {
+  if (role === 'teacher') {
+    const trackIds = await teacherTrackIds(meId);
+    if (!trackIds.length) return () => false;
+    const students = await Student.find({ track: { $in: trackIds }, deletedAt: null }).select('_id').lean();
+    const parents = new Set((await ParentStudent.find({ student: { $in: students.map((s) => s._id) } }).select('parent').lean())
+      .map((l) => String(l.parent)));
+    return (o) => o.role === 'parent' && parents.has(String(o._id));
+  }
+  if (role === 'parent') {
+    const childIds = (await ParentStudent.find({ parent: meId }).select('student').lean()).map((l) => l.student);
+    if (!childIds.length) return () => false;
+    const kids = await Student.find({ _id: { $in: childIds }, deletedAt: null }).select('track').lean();
+    const tracks = await Track.find({ _id: { $in: kids.map((k) => k.track) }, deletedAt: null }).select('teachers').lean();
+    const profiles = new Set(tracks.flatMap((t) => t.teachers.map(String)));
+    return (o) => o.role === 'teacher' && !!o.profileId && profiles.has(String(o.profileId));
+  }
+  return () => false;
+}
+
 export type Contact = { userId: string; name: string; role: 'teacher' | 'parent'; subtitle: string };
 
 /** Teacher → parents of their students; parent → teachers of their children. */

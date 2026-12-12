@@ -1219,3 +1219,6 @@
 - `quran-hifz/src/quran/lib/sessions.ts` — upcomingSessions(plans,n), nextSessionDate, relativeDay «اليوم/غداً/بعد غد», inDays «بعد ٥ أيام», activeDays. Used by StudentDashboard/StudentSchedule. (~500 tok)
 - `quran-hifz/src/quran/components/common/HifzJourney.tsx` — hero (goal/today ward), plan segment cards, detailed juz map for one student; `self` toggles first/third person. Used by StudentHifz, ParentTimeline. (~1.5k tok)
 - `quran-hifz/src/quran/components/common/AttendanceStrip.tsx` — last 30 sessions as coloured tiles + current streak. Used by StudentAttendance, ParentAttendance. (~500 tok)
+- `quran-hifz-server/src/lib/cache.ts` — in-memory TTL read cache (cached(), cacheJson middleware, clearCache() called from app.ts on writes) (~400 tok)
+- `quran-hifz-server/src/lib/scope.ts` — cached masajid+tracks snapshot: getScope(), liveTracksWhere(); backs trackIdsForGender/deletedTrackIds (~350 tok)
+- `quran-hifz-server/src/seeds/sync-indexes.ts` — npm run sync-indexes: createIndexes for every model (prod has autoIndex off) (~250 tok)

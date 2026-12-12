@@ -1,7 +1,6 @@
 import { Request } from 'express';
 import { Types } from 'mongoose';
-import { Masjid } from '../models/Masjid.model';
-import { Track } from '../models/Track.model';
+import { liveTracksWhere } from './scope';
 
 /** The supervisor's fixed gender assignment, or null for every other role.
  *  Never trust a client-supplied gender/track/masjid param for a supervisor —
@@ -13,9 +12,7 @@ export function supervisorGenderOf(req: Request): 'male' | 'female' | null {
 /** Every track id under a masjid of the given gender — the scope boundary a
  *  supervisor's queries are restricted to. */
 export async function trackIdsForGender(gender: 'male' | 'female'): Promise<Types.ObjectId[]> {
-  const masajid = await Masjid.find({ gender, deletedAt: null }).select('_id').lean();
-  const masjidIds = masajid.map((m) => m._id);
-  const tracks = await Track.find({ masjid: { $in: masjidIds }, deletedAt: null }).select('_id').lean();
+  const tracks = await liveTracksWhere((m) => m.gender === gender && m.deletedAt === null);
   return tracks.map((t) => t._id);
 }
 

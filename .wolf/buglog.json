@@ -7233,5 +7233,76 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-11-20T16:25:38"
+  },
+  {
+    "id": "bug-425",
+    "timestamp": "2026-12-03T16:50:00Z",
+    "error_message": "iOS sim first launch SIGABRT: Reanimated assert uiManager_ != nullptr in ReanimatedModuleProxy::commitUpdates",
+    "file": "quran-hifz-mobile (native, Reanimated 4.3.1 / RN 0.85.3)",
+    "root_cause": "Unresolved: animation flushed before Reanimated bound to Fabric UIManager on the dev-client's first JS load; did not reproduce on relaunch — recurs on the first launch after Metro serves a fresh bundle; relaunch works",
+    "fix": "none yet — relaunch works; investigate if it recurs",
+    "tags": [
+      "ios",
+      "reanimated",
+      "crash",
+      "dev-client"
+    ],
+    "related_bugs": [],
+    "occurrences": 2,
+    "last_seen": "2026-12-03T17:15:19Z"
+  },
+  {
+    "id": "bug-426",
+    "timestamp": "2026-12-03T17:14:00Z",
+    "error_message": "Mobile login spinner hangs forever (iOS sim)",
+    "file": "quran-hifz-mobile/.env.local",
+    "root_cause": "EXPO_PUBLIC_API_URL pointed at stale LAN IP 192.168.0.77; SDK 56 inlines .env.local via a virtual env module, so a shell EXPO_PUBLIC_API_URL override does NOT win",
+    "fix": "set .env.local to current Mac IP 192.168.0.42 and restart Metro with --clear",
+    "tags": [
+      "expo",
+      "env",
+      "login",
+      "network"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-03T17:14:00Z"
+  },
+  {
+    "id": "bug-427",
+    "timestamp": "2026-12-04T14:07:00Z",
+    "error_message": "iOS: admin list rows stack vertically (avatar/name/pill/chevron in a column)",
+    "file": "quran-hifz-mobile/components/ui/list/ListRow.tsx",
+    "root_cause": "style={({ pressed }) => ...} on Pressable — NativeWind JSX interop drops function styles on native (already in cerebrum Do-Not-Repeat; not checked before writing)",
+    "fix": "plain style array + onPressIn/onPressOut pressed state; added components/ui/noFunctionStyle.test.ts source guard",
+    "tags": [
+      "nativewind",
+      "pressable",
+      "ios",
+      "layout",
+      "repeat"
+    ],
+    "related_bugs": [
+      "bug-360"
+    ],
+    "occurrences": 1,
+    "last_seen": "2026-12-04T14:07:00Z"
+  },
+  {
+    "id": "bug-428",
+    "timestamp": "2026-12-12T00:00:00Z",
+    "error_message": "Dashboard: «لا توجد بيانات حضور كافية» / «لا توجد سجلات حضور خلال الفترة»; API logged 404 on /stats/attendance-trend and /stats/attendance-by-masjid",
+    "file": "quran-hifz-server (running process)",
+    "root_cause": "Local API server was started on main and kept main's code in memory after switching to new-design; those endpoints exist only on new-design",
+    "fix": "Restarted the API server after the branch switch (with the no-autoindex preload when pointed at production)",
+    "tags": [
+      "dashboard",
+      "404",
+      "branch-switch",
+      "server-restart"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-12T00:00:00Z"
   }
 ]

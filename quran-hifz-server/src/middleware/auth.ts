@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { ENV } from '../config/env';
+import { cached } from '../lib/cache';
 import { User } from '../models/User.model';
 
 interface JwtPayload {
@@ -28,8 +29,11 @@ export async function authenticate(req: Request, res: Response, next: NextFuncti
   }
 
   try {
-    // A deleted account (draft center) loses access at once, not when its token expires.
-    if (!(await User.exists({ _id: payload.id, deletedAt: null }))) {
+    // A deleted account (draft center) loses access when its token expires or,
+    // sooner, once this check's cache entry goes (lib/cache.ts: any successful
+    // write on this instance, else ≤ 2 min on other instances).
+    const alive = await cached(`auth:${payload.id}`, async () => Boolean(await User.exists({ _id: payload.id, deletedAt: null })));
+    if (!alive) {
       res.status(401).json({ success: false, message: 'تم حذف هذا الحساب' });
       return;
     }

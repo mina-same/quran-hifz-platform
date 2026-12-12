@@ -8,6 +8,7 @@ import { Homework } from '../models/Homework.model';
 import { Track } from '../models/Track.model';
 import { supervisorGenderOf } from '../lib/supervisorScope';
 import { deletedTrackIds } from '../lib/deletedTracks';
+import { getScope, liveTracksWhere, type ScopeMasjid } from '../lib/scope';
 import { Evaluation } from '../models/Evaluation.model';
 import { DailyReport } from '../models/DailyReport.model';
 import { EvaluationChange } from '../models/EvaluationChange.model';
@@ -30,10 +31,8 @@ export async function getDashboardStats(req: Request, res: Response, next: NextF
     let teacherIds: Types.ObjectId[] | undefined;
     let masjidCountFilter: Record<string, unknown> = { deletedAt: null };
     if (gender) {
-      const masajidInScope = await Masjid.find({ gender, deletedAt: null }).select('_id').lean();
-      const masjidIds = masajidInScope.map((m) => m._id);
       masjidCountFilter = { gender, deletedAt: null };
-      const tracksInScope = await Track.find({ masjid: { $in: masjidIds }, deletedAt: null }).select('teachers').lean();
+      const tracksInScope = await liveTracksWhere((m) => m.gender === gender && m.deletedAt === null);
       trackIds = tracksInScope.map((t) => t._id);
       const teacherIdSet = new Set(
         tracksInScope.flatMap((t) => t.teachers.map((id) => id.toString())),
@@ -48,6 +47,13 @@ export async function getDashboardStats(req: Request, res: Response, next: NextF
     const archived = trackIds ? [] : await deletedTrackIds();
     const homeworkFilter = (status: string) => (trackIds ? { track: { $in: trackIds }, status } : { track: { $nin: archived }, status });
 
+    // Average attendance, scoped to tracks in scope when a gender filter is active
+    // Excused (مستأذن) sessions are excluded entirely.
+    const attendanceMatch = trackIds
+      ? { track: { $in: trackIds }, status: { $ne: 'مستأذن' } }
+      : { track: { $nin: archived }, status: { $ne: 'مستأذن' } };
+
+    // All counts and both averages are independent — one round trip.
     const [
       totalStudents,
       activeStudents,
@@ -56,6 +62,8 @@ export async function getDashboardStats(req: Request, res: Response, next: NextF
       totalMasajid,
       pendingHomework,
       lateHomework,
+      attendanceAgg,
+      progressAgg,
     ] = await Promise.all([
       Student.countDocuments(studentFilter),
       Student.countDocuments({ ...studentFilter, status: 'active' }),
@@ -64,26 +72,19 @@ export async function getDashboardStats(req: Request, res: Response, next: NextF
       Masjid.countDocuments(masjidCountFilter),
       Homework.countDocuments(homeworkFilter('معلق')),
       Homework.countDocuments(homeworkFilter('متأخر')),
-    ]);
-
-    // Average attendance, scoped to tracks in scope when a gender filter is active
-    // Excused (مستأذن) sessions are excluded entirely.
-    const attendanceMatch = trackIds
-      ? { track: { $in: trackIds }, status: { $ne: 'مستأذن' } }
-      : { track: { $nin: archived }, status: { $ne: 'مستأذن' } };
-    const attendanceAgg = await Attendance.aggregate([
-      { $match: attendanceMatch },
-      { $group: { _id: null, avg: { $avg: { $cond: [{ $eq: ['$status', 'حاضر'] }, 1, 0] } } } },
+      Attendance.aggregate([
+        { $match: attendanceMatch },
+        { $group: { _id: null, avg: { $avg: { $cond: [{ $eq: ['$status', 'حاضر'] }, 1, 0] } } } },
+      ]),
+      // Average hifz progress, same scoping
+      Student.aggregate([
+        { $match: studentFilter },
+        { $group: { _id: null, avg: { $avg: '$progressPct' } } },
+      ]),
     ]);
     const avgAttendancePct = attendanceAgg[0]
       ? Math.round(attendanceAgg[0].avg * 100)
       : 0;
-
-    // Average hifz progress, same scoping
-    const progressAgg = await Student.aggregate([
-      { $match: studentFilter },
-      { $group: { _id: null, avg: { $avg: '$progressPct' } } },
-    ]);
     const avgProgressPct = progressAgg[0] ? Math.round(progressAgg[0].avg) : 0;
 
     res.json({
@@ -126,24 +127,44 @@ export async function getDashboardAlerts(req: Request, res: Response, next: Next
     const todayParam = String(req.query.today ?? '');
     const today = /^\d{4}-\d{2}-\d{2}$/.test(todayParam) ? todayParam : new Date().toISOString().slice(0, 10);
 
-    const masjidFilter = gender ? { gender, deletedAt: null } : { deletedAt: null };
-    const masjidIds = (await Masjid.find(masjidFilter).select('_id').lean()).map((m) => m._id);
-    const tracks = await Track.find({ masjid: { $in: masjidIds }, deletedAt: null }).select('title maxStudents').lean();
+    const monthStart = new Date(`${today.slice(0, 7)}-01`);
+    const todayStart = new Date(today);
+    const dayEnd = new Date(todayStart.getTime() + 86_400_000);
+
+    // Live tracks under live masajid (of the gender, if any) — cached scope.
+    const tracks = await liveTracksWhere((m) => m.deletedAt === null && (!gender || m.gender === gender));
     const trackIds = tracks.map((t) => t._id);
-    const students = await Student.find({ track: { $in: trackIds }, deletedAt: null }).select('name track').lean();
+
+    // Round trip 1: everything that only needs the track ids.
+    const [students, recordedToday, sentToday, editsToday] = await Promise.all([
+      Student.find({ track: { $in: trackIds }, deletedAt: null }).select('name track').lean(),
+      Evaluation.distinct('track', { track: { $in: trackIds }, date: { $gte: todayStart, $lt: dayEnd } }),
+      DailyReport.find({ date: today, track: { $in: trackIds } }).select('track updatedAt').lean(),
+      EvaluationChange.find({ track: { $in: trackIds }, date: { $gte: todayStart, $lt: dayEnd } }).select('track createdAt').lean(),
+    ]);
     const studentIds = students.map((s) => s._id);
     const nameOf = new Map(students.map((s) => [String(s._id), s.name]));
+    const trackOfStudent = new Map(students.map((s) => [String(s._id), String(s.track)]));
+    const titleOf = new Map(tracks.map((t) => [String(t._id), t.title]));
 
-    // 1. Frequent absence (excused sessions don't count either way).
-    const att = await Attendance.aggregate<{ _id: Types.ObjectId; total: number; absent: number }>([
-      { $match: { student: { $in: studentIds }, status: { $ne: 'مستأذن' } } },
-      { $group: { _id: '$student', total: { $sum: 1 }, absent: { $sum: { $cond: [{ $eq: ['$status', 'غائب'] }, 1, 0] } } } },
+    // Round trip 2: per-student aggregates.
+    const [att, evals] = await Promise.all([
+      // 1. Frequent absence (excused sessions don't count either way).
+      Attendance.aggregate<{ _id: Types.ObjectId; total: number; absent: number }>([
+        { $match: { student: { $in: studentIds }, status: { $ne: 'مستأذن' } } },
+        { $group: { _id: '$student', total: { $sum: 1 }, absent: { $sum: { $cond: [{ $eq: ['$status', 'غائب'] }, 1, 0] } } } },
+      ]),
+      // 3. Excellent students this month (present days only).
+      Evaluation.aggregate<{ _id: Types.ObjectId; days: number; score: number; max: number }>([
+        { $match: { student: { $in: studentIds }, date: { $gte: monthStart, $lt: dayEnd }, attendanceStatus: 'حاضر' } },
+        { $group: { _id: '$student', days: { $sum: 1 }, score: { $sum: '$total' }, max: { $sum: '$totalMax' } } },
+      ]),
     ]);
     const absent = att
       .filter((a) => a.total >= ALERT_MIN_SESSIONS && a.absent / a.total > ALERT_ABSENCE_RATE)
       .sort((a, b) => b.absent / b.total - a.absent / a.total)
       .map((a) => {
-        const trackId = String(students.find((s) => String(s._id) === String(a._id))?.track ?? '');
+        const trackId = trackOfStudent.get(String(a._id)) ?? '';
         return {
           id: String(a._id),
           name: nameOf.get(String(a._id)) ?? '—',
@@ -151,7 +172,7 @@ export async function getDashboardAlerts(req: Request, res: Response, next: Next
           absent: a.absent,
           total: a.total,
           trackId,
-          trackTitle: tracks.find((t) => String(t._id) === trackId)?.title ?? '',
+          trackTitle: titleOf.get(trackId) ?? '',
         };
       });
 
@@ -162,29 +183,17 @@ export async function getDashboardAlerts(req: Request, res: Response, next: Next
       .filter((t) => t.maxStudents > 0 && (perTrack.get(String(t._id)) ?? 0) / t.maxStudents >= ALERT_CAPACITY)
       .map((t) => ({ title: t.title, pct: Math.round(((perTrack.get(String(t._id)) ?? 0) / t.maxStudents) * 100) }));
 
-    // 3. Excellent students this month (present days only).
-    const monthStart = new Date(`${today.slice(0, 7)}-01`);
-    const dayEnd = new Date(new Date(today).getTime() + 86_400_000);
-    const evals = await Evaluation.aggregate<{ _id: Types.ObjectId; days: number; score: number; max: number }>([
-      { $match: { student: { $in: studentIds }, date: { $gte: monthStart, $lt: dayEnd }, attendanceStatus: 'حاضر' } },
-      { $group: { _id: '$student', days: { $sum: 1 }, score: { $sum: '$total' }, max: { $sum: '$totalMax' } } },
-    ]);
+    // 3. Excellent students this month (evals loaded above).
     const excellent = evals
       .filter((e) => e.days >= ALERT_EXCELLENT_DAYS && e.max > 0 && e.score / e.max >= ALERT_EXCELLENT_AVG)
       .map((e) => nameOf.get(String(e._id)) ?? '—');
 
-    // 4. Recorded today but the daily report wasn't sent.
-    const todayStart = new Date(today);
-    const recordedToday = await Evaluation.distinct('track', { track: { $in: trackIds }, date: { $gte: todayStart, $lt: dayEnd } });
-    const sent = new Set((await DailyReport.find({ date: today, track: { $in: recordedToday } }).select('track').lean()).map((r) => String(r.track)));
-    const titleOf = new Map(tracks.map((t) => [String(t._id), t.title]));
+    // 4. Recorded today but the daily report wasn't sent (recordedToday ⊆ trackIds,
+    // so today's reports for trackIds already cover it).
+    const sent = new Set(sentToday.map((r) => String(r.track)));
     const reportMissing = recordedToday.filter((t) => !sent.has(String(t))).map((t) => titleOf.get(String(t)) ?? '—');
 
     // 5. Today's edits made after the halqa's daily report was sent.
-    const [sentToday, editsToday] = await Promise.all([
-      DailyReport.find({ date: today, track: { $in: trackIds } }).select('track updatedAt').lean(),
-      EvaluationChange.find({ track: { $in: trackIds }, date: { $gte: todayStart, $lt: dayEnd } }).select('track createdAt').lean(),
-    ]);
     const sentAt = new Map(sentToday.map((r) => [String(r.track), r.updatedAt]));
     const gradeEdits = editsToday.filter((e) => {
       const at = sentAt.get(String(e.track));
@@ -217,9 +226,8 @@ export async function getAttendanceTrend(req: Request, res: Response, next: Next
 
     let track: Record<string, unknown>;
     if (gender) {
-      const masjidIds = (await Masjid.find({ gender }).select('_id').lean()).map((m) => m._id);
-      const ids = (await Track.find({ masjid: { $in: masjidIds }, deletedAt: null }).select('_id').lean()).map((x) => x._id);
-      track = { $in: ids };
+      // Masajid of the gender, archived masajid included (as before).
+      track = { $in: (await liveTracksWhere((m) => m.gender === gender)).map((x) => x._id) };
     } else {
       track = { $nin: await deletedTrackIds() };
     }
@@ -261,10 +269,10 @@ export async function getAttendanceByMasjid(req: Request, res: Response, next: N
     const end = new Date(new Date(today).getTime() + 86_400_000);
     const start = new Date(end.getTime() - days * 86_400_000);
 
-    const masajid = await Masjid.find(gender ? { gender } : {}).select('_id name').lean();
-    const tracks = await Track.find({ masjid: { $in: masajid.map((m) => m._id) }, deletedAt: null })
-      .select('_id masjid')
-      .lean();
+    // Masajid of the gender (or all), archived masajid included (as before).
+    const keep = (m: ScopeMasjid) => !gender || m.gender === gender;
+    const masajid = (await getScope()).masajid.filter(keep);
+    const tracks = await liveTracksWhere(keep);
     const masjidOfTrack = new Map(tracks.map((x) => [String(x._id), String(x.masjid)]));
 
     const rows = await Attendance.aggregate<{ _id: { track: Types.ObjectId; status: string }; n: number }>([

@@ -135,11 +135,18 @@ export async function getEvaluations(req: Request, res: Response, next: NextFunc
       filter.student = childIds.includes(requested) ? requested : { $in: childIds };
     }
 
-    const records = await Evaluation.find(filter)
+    // lean: thousands of rows, so skip hydrating full documents. The hydrated
+    // JSON also carried the populated teacher's `id` virtual — kept as-is.
+    const records = (await Evaluation.find(filter)
       .populate('student', 'name')
       .populate('teacher', 'name')
       .populate('track', 'title')
-      .sort({ date: -1 });
+      .sort({ date: -1 })
+      .lean())
+      .map((r) => {
+        const t = r.teacher as unknown as { _id?: unknown } | null;
+        return t && typeof t === 'object' && t._id ? { ...r, teacher: { ...t, id: String(t._id) } } : r;
+      });
 
     res.json({ success: true, count: records.length, data: records });
   } catch (err) {

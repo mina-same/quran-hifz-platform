@@ -27,6 +27,8 @@ import quranPlanRoutes       from './routes/quran-plan.routes';
 import adminRoutes           from './routes/admin.routes';
 import dailyReportRoutes     from './routes/daily-report.routes';
 
+import { clearCache } from './lib/cache';
+
 const app = express();
 
 // ── Security & utilities ──────────────────────────────────────────────────────
@@ -47,6 +49,15 @@ if (ENV.NODE_ENV !== 'test') {
 // ── Health check ──────────────────────────────────────────────────────────────
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', env: ENV.NODE_ENV, timestamp: new Date().toISOString() });
+});
+
+// Any successful write may change evaluations, students, tracks or transfers —
+// drop cached reads (rankings, stats) so the next read reloads them.
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
+    res.on('finish', () => { if (res.statusCode < 400) clearCache(); });
+  }
+  next();
 });
 
 // ── API routes ────────────────────────────────────────────────────────────────

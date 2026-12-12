@@ -1,6 +1,7 @@
 /**
  * «مؤشرات الأداء» computed from real records (they used to be hand-typed seed
- * rows nobody updated). Pure — the controller loads one period's records.
+ * rows nobody updated). Pure — the controller sums one period's records in
+ * the database (kpi.controller.ts) and passes the totals.
  */
 
 /** `info`: a plain count with no target (e.g. struggling marks). */
@@ -21,7 +22,14 @@ export type KpiRow = {
   rating: 'ممتاز' | 'جيد' | 'مقبول' | 'ضعيف';
 };
 
-type EvalIn = { student: string; track: string; date: string; total: number; totalMax: number; attendanceStatus: string };
+/** One student's evaluations in the period (excused days not counted in days/absent/presentDays/score/max). */
+export type KpiStudent = {
+  days: number; absent: number; presentDays: number;
+  /** Sums over non-absent, non-excused days (total, totalMax || 10). */
+  score: number; max: number;
+  /** Sums over حاضر days only — for the average daily grade. */
+  presentScore: number; presentMax: number;
+};
 
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const ar = (n: number) => String(n).replace(/\d/g, (d) => AR[Number(d)]).replace('.', '٫');
@@ -53,36 +61,25 @@ function row(
 }
 
 export function computeKpis(input: {
-  evals: EvalIn[];
-  attendance: { status: string }[];
+  students: KpiStudent[];
+  /** Non-excused attendance sessions, and how many of them were حاضر. */
+  attendance: { counted: number; present: number };
   /** "trackId|YYYY-MM-DD" for every daily report sent in the period. */
   /** Struggling lines teachers wrote in daily reports during the period. */
   strugglingMarks: number;
-  homework: { status: string }[];
 }): KpiRow[] {
-  const { evals, attendance, strugglingMarks } = input;
+  const { students, attendance, strugglingMarks } = input;
 
   // 1. Attendance (excused days count neither way).
-  const counted = attendance.filter((a) => a.status !== 'مستأذن');
-  const attendancePct = counted.length
-    ? Math.round((counted.filter((a) => a.status === 'حاضر').length / counted.length) * 100) : null;
+  const attendancePct = attendance.counted
+    ? Math.round((attendance.present / attendance.counted) * 100) : null;
 
   // 2. Average daily grade over present days.
-  const present = evals.filter((e) => e.attendanceStatus === 'حاضر');
-  const maxSum = present.reduce((n, e) => n + (e.totalMax || 10), 0);
-  const avgEval = maxSum ? round1((present.reduce((n, e) => n + e.total, 0) / maxSum) * 10) : null;
+  const maxSum = students.reduce((n, s) => n + s.presentMax, 0);
+  const avgEval = maxSum ? round1((students.reduce((n, s) => n + s.presentScore, 0) / maxSum) * 10) : null;
 
-  // 3–4. Per student.
-  const per = new Map<string, { days: number; absent: number; score: number; max: number; presentDays: number }>();
-  for (const e of evals) {
-    if (e.attendanceStatus === 'مستأذن') continue;
-    const a = per.get(e.student) ?? { days: 0, absent: 0, score: 0, max: 0, presentDays: 0 };
-    a.days += 1;
-    if (e.attendanceStatus === 'غائب') a.absent += 1;
-    else { a.presentDays += 1; a.score += e.total; a.max += e.totalMax || 10; }
-    per.set(e.student, a);
-  }
-  const rows = [...per.values()];
+  // 3–4. Per student — only those with at least one non-excused day.
+  const rows = students.filter((s) => s.days > 0);
   // Excellent: any student present in the chosen period averaging 9/10+ (no minimum days).
   const eligibleEx = rows.filter((a) => a.presentDays > 0);
   const excellentPct = eligibleEx.length
