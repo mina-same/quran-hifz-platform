@@ -4,11 +4,6 @@ import { Track } from '../models/Track.model';
 import { Student } from '../models/Student.model';
 import { Teacher } from '../models/Teacher.model';
 import { User } from '../models/User.model';
-import { Attendance } from '../models/Attendance.model';
-import { Evaluation } from '../models/Evaluation.model';
-import { Homework } from '../models/Homework.model';
-import { GroupHomework } from '../models/GroupHomework.model';
-import { LessonRecording } from '../models/LessonRecording.model';
 import { QuranPlan } from '../models/QuranPlan.model';
 import { AppError } from '../middleware/error';
 import { supervisorGenderOf, trackIdsForGender, restrictTrackFilter } from '../lib/supervisorScope';
@@ -76,7 +71,7 @@ export async function getTrack(req: Request, res: Response, next: NextFunction):
       throw new AppError('المسار غير موجود', 404);
     }
 
-    const students = await Student.find({ track: track._id }).select('name status progressPct attendancePct');
+    const students = await Student.find({ track: track._id, deletedAt: null }).select('name status progressPct attendancePct');
     res.json({ success: true, data: { ...track.toObject(), students } });
   } catch (err) {
     next(err);
@@ -172,36 +167,16 @@ export async function addTeacher(req: Request, res: Response, next: NextFunction
 
 export async function deleteTrack(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const remainingStudents = await Student.countDocuments({ track: req.params.id });
+    const remainingStudents = await Student.countDocuments({ track: req.params.id, deletedAt: null });
     if (remainingStudents > 0) {
       throw new AppError('لا يمكن حذف مسار به طلاب — انقل الطلاب إلى مسار آخر أولاً', 400);
     }
-    // Historical records (attendance, evaluations, homework, recordings, plans)
-    // reference the track too — deleting it would leave them dangling.
-    const [attendance, evaluations, homework, groupHomework, recordings, plans] = await Promise.all([
-      Attendance.countDocuments({ track: req.params.id }),
-      Evaluation.countDocuments({ track: req.params.id }),
-      Homework.countDocuments({ track: req.params.id }),
-      GroupHomework.countDocuments({ track: req.params.id }),
-      LessonRecording.countDocuments({ track: req.params.id }),
-      QuranPlan.countDocuments({ track: req.params.id }),
-    ]);
-    const hasHistory = attendance + evaluations + homework + groupHomework + recordings + plans > 0;
-    if (hasHistory && req.query.archive !== 'true') {
-      throw new AppError('لا يمكن حذف مسار به سجلات تاريخية مرتبطة به', 400);
-    }
-    if (hasHistory) {
-      // Can't actually delete without orphaning the history above, so hide it
-      // instead: every listing query excludes deletedAt, but a direct lookup
-      // by id (an old attendance/plan record's populate) still resolves.
-      const track = await Track.findByIdAndUpdate(req.params.id, { deletedAt: new Date() });
-      if (!track) throw new AppError('المسار غير موجود', 404);
-      res.json({ success: true, message: 'تمت أرشفة المسار' });
-      return;
-    }
-    const track = await Track.findByIdAndDelete(req.params.id);
+    // Never removed: the track goes to the draft center. Listing queries
+    // exclude deletedAt, but a direct lookup by id (an old attendance/plan
+    // record's populate) still resolves.
+    const track = await Track.findOneAndUpdate({ _id: req.params.id, deletedAt: null }, { deletedAt: new Date() });
     if (!track) throw new AppError('المسار غير موجود', 404);
-    res.json({ success: true, message: 'تم الحذف بنجاح' });
+    res.json({ success: true, message: 'تم حذف المسار ونقله إلى المسودات' });
   } catch (err) {
     next(err);
   }

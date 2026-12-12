@@ -43,7 +43,7 @@ type Scope = Awaited<ReturnType<typeof loadScope>>;
  * student/halqa/status, so only a few hundred rows cross the wire.
  */
 async function loadScope(gender: MasjidGender | null, from: string | null, to: string, masjid?: string, track?: string) {
-  const masjidFilter: Record<string, unknown> = gender ? { gender } : {};
+  const masjidFilter: Record<string, unknown> = gender ? { gender, deletedAt: null } : { deletedAt: null };
   if (masjid && Types.ObjectId.isValid(masjid)) masjidFilter._id = masjid;
   const masajid = await Masjid.find(masjidFilter).select('gender').lean();
   const trackFilter: Record<string, unknown> = { masjid: { $in: masajid.map((m) => m._id) }, deletedAt: null };
@@ -52,7 +52,7 @@ async function loadScope(gender: MasjidGender | null, from: string | null, to: s
   const trackIds = tracks.map((t) => t._id);
   const end = new Date(new Date(to).getTime() + 86_400_000);
   const [students, teachers, evals] = await Promise.all([
-    Student.find({ track: { $in: trackIds } }).select('name track').lean(),
+    Student.find({ track: { $in: trackIds }, deletedAt: null }).select('name track').lean(),
     Teacher.find({ _id: { $in: tracks.flatMap((t) => t.teachers) } }).select('name').lean(),
     aggregateEvals({ track: { $in: trackIds } }, from, end),
   ]);

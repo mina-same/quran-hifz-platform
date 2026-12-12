@@ -331,7 +331,7 @@ export function AdminTracks() {
             )}
           >
             {!needsArchive ? (
-              <p className="m-0 text-sm text-muted-foreground">سيُحذف المسار نهائياً ولا يمكن التراجع.</p>
+              <p className="m-0 text-sm text-muted-foreground">سيُحذف المسار وينتقل إلى المسودات، ولا يمكن استرجاعه من التطبيق.</p>
             ) : (
               <>
                 <p className="m-0 mb-2.5 text-sm leading-relaxed text-muted-foreground">

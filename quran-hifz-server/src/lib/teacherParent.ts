@@ -22,7 +22,7 @@ export async function linkingStudent(teacherUserId: string, parentUserId: string
   if (!trackIds.length) return null;
   const childIds = (await ParentStudent.find({ parent: parentUserId }).select('student').lean()).map((l) => l.student);
   if (!childIds.length) return null;
-  const child = await Student.findOne({ _id: { $in: childIds }, track: { $in: trackIds } }).select('_id').lean();
+  const child = await Student.findOne({ _id: { $in: childIds }, track: { $in: trackIds }, deletedAt: null }).select('_id').lean();
   return child ? String(child._id) : null;
 }
 
@@ -32,7 +32,7 @@ export type Contact = { userId: string; name: string; role: 'teacher' | 'parent'
 export async function contactsFor(userId: string, role: string): Promise<Contact[]> {
   if (role === 'teacher') {
     const trackIds = await teacherTrackIds(userId);
-    const students = await Student.find({ track: { $in: trackIds } }).select('name').lean();
+    const students = await Student.find({ track: { $in: trackIds }, deletedAt: null }).select('name').lean();
     const links = await ParentStudent.find({ student: { $in: students.map((s) => s._id) } }).lean();
     const parents = await User.find({ _id: { $in: links.map((l) => l.parent) } }).select('name').lean();
     const studentName = new Map(students.map((s) => [String(s._id), s.name]));

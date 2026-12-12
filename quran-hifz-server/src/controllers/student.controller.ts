@@ -33,7 +33,7 @@ const studentSchema = z.object({
 export async function getStudents(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { track, masjid, status, search } = req.query;
-    const filter: Record<string, unknown> = {};
+    const filter: Record<string, unknown> = { deletedAt: null };
 
     if (track) {
       const ids = String(track).split(',').filter(Boolean);
@@ -198,13 +198,13 @@ export async function deleteStudent(req: Request, res: Response, next: NextFunct
     const studentId = req.params.id;
     const links = await ParentStudent.find({ student: studentId });
 
-    const student = await Student.findByIdAndDelete(studentId);
+    const now = new Date();
+    const student = await Student.findOneAndUpdate({ _id: studentId, deletedAt: null }, { deletedAt: now });
     if (!student) throw new AppError('الطالب غير موجود', 404);
 
-    // The student's own login and any ParentStudent link are always cleaned up —
-    // leaving either behind orphans a User with a dead profileId, or a link whose
-    // populated `student` silently comes back null wherever it's read.
-    await User.findOneAndDelete({ role: 'student', profileId: studentId });
+    // The student goes to the draft center; their login is closed and their
+    // parent links removed so parents no longer see them.
+    await User.updateMany({ role: 'student', profileId: studentId }, { deletedAt: now, isActive: false, $unset: { pushToken: 1 } });
     await ParentStudent.deleteMany({ student: studentId });
 
     // Deleting the parent account itself is opt-in (?withParent=true): a parent
@@ -213,7 +213,9 @@ export async function deleteStudent(req: Request, res: Response, next: NextFunct
     if (req.query.withParent === 'true') {
       for (const link of links) {
         const remaining = await ParentStudent.countDocuments({ parent: link.parent });
-        if (remaining === 0) await User.findOneAndDelete({ _id: link.parent, role: 'parent' });
+        if (remaining === 0) {
+          await User.updateOne({ _id: link.parent, role: 'parent' }, { deletedAt: now, isActive: false, $unset: { pushToken: 1 } });
+        }
       }
     }
 

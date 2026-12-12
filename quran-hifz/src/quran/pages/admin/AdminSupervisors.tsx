@@ -264,7 +264,7 @@ export function AdminSupervisors() {
               onClick={handleDelete}
               disabled={deleteSupervisor.isPending}
             >
-              {deleteSupervisor.isPending ? "جارٍ الحذف..." : "حذف نهائياً"}
+              {deleteSupervisor.isPending ? "جارٍ الحذف..." : "حذف"}
             </NdButton>
             <NdButton variant="outline" className="h-11" onClick={() => setDeleteItem(null)}>
               إلغاء
@@ -276,7 +276,7 @@ export function AdminSupervisors() {
           <i className="ti ti-alert-triangle block text-[40px] text-danger" />
           <h3 className="mt-3 mb-1.5 text-base font-bold">حذف المشرف</h3>
           <p className="m-0 text-[13px] text-muted-foreground">
-            سيتم حذف حساب المشرف "{deleteItem?.name}" نهائياً. هذا الإجراء لا يمكن التراجع عنه.
+            سيتم حذف حساب المشرف "{deleteItem?.name}" ونقله إلى المسودات، ولا يمكن استرجاعه من التطبيق.
           </p>
         </div>
       </NdModal>

@@ -76,7 +76,7 @@ export async function getDraft(req: Request, res: Response, next: NextFunction):
     const saved = await DailyReport.findOne({ track, date }).lean();
     const [trackDoc, students, attendance, evaluations] = await Promise.all([
       Track.findById(track).select('title masjid').lean(),
-      Student.find({ track }).select('name').sort({ name: 1 }).lean(),
+      Student.find({ track, deletedAt: null }).select('name').sort({ name: 1 }).lean(),
       Attendance.find({ track, date: dayRange(date) }).lean(),
       Evaluation.find({ track, date: dayRange(date) }).lean(),
     ]);
@@ -195,7 +195,7 @@ export async function listReports(req: Request, res: Response, next: NextFunctio
     if (date && DATE_RE.test(date) && reports.length) {
       const trackIds = reports.map((r) => r.track);
       const [students, attendance, evaluations, edits] = await Promise.all([
-        Student.find({ track: { $in: trackIds } }).select('name track').lean(),
+        Student.find({ track: { $in: trackIds }, deletedAt: null }).select('name track').lean(),
         Attendance.find({ track: { $in: trackIds }, date: dayRange(date) }).lean(),
         Evaluation.find({ track: { $in: trackIds }, date: dayRange(date) }).lean(),
         EvaluationChange.find({ track: { $in: trackIds }, date: dayRange(date) }).sort({ createdAt: 1 }).lean(),

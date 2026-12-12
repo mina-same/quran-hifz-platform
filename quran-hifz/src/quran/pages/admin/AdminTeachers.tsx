@@ -422,7 +422,7 @@ export function AdminTeachers() {
               onClick={handleDelete}
               disabled={deleteTeacher.isPending}
             >
-              {deleteTeacher.isPending ? "جارٍ الحذف..." : "حذف نهائياً"}
+              {deleteTeacher.isPending ? "جارٍ الحذف..." : "حذف"}
             </NdButton>
             <NdButton variant="outline" className="h-11" onClick={() => setDeleteId(null)}>
               إلغاء
@@ -434,7 +434,7 @@ export function AdminTeachers() {
           <i className="ti ti-alert-triangle block text-[40px] text-danger" />
           <h3 className="mt-3 mb-1.5 text-base font-bold">حذف المعلم</h3>
           <p className="m-0 text-[13px] text-muted-foreground">
-            سيتم حذف المعلم نهائياً. هذا الإجراء لا يمكن التراجع عنه.
+            سيتم حذف المعلم ونقله إلى المسودات، ولا يمكن استرجاعه من التطبيق.
           </p>
         </div>
       </NdModal>

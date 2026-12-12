@@ -13,7 +13,7 @@ export async function getPlanStudentIds(plan: IQuranPlan): Promise<Types.ObjectI
   // student (Mongoose drops the undefined key, casting the filter to `{}`).
   // A `targetType: 'track'` plan with no `track` set covers no one.
   if (!plan.track) return [];
-  const students = await Student.find({ track: plan.track }, '_id');
+  const students = await Student.find({ track: plan.track, deletedAt: null }, '_id');
   return students.map((s) => s._id as Types.ObjectId);
 }
 

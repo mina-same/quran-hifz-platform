@@ -488,7 +488,7 @@ export function AdminStudents() {
                   onClick={() => handleDelete(false)}
                   disabled={deleteStudent.isPending}
                 >
-                  {deleteStudent.isPending ? "جارٍ الحذف..." : linkedParent ? "حذف الطالب فقط (الإبقاء على ولي الأمر)" : "حذف نهائياً"}
+                  {deleteStudent.isPending ? "جارٍ الحذف..." : linkedParent ? "حذف الطالب فقط (الإبقاء على ولي الأمر)" : "حذف"}
                 </NdButton>
                 {linkedParent && (
                   <NdButton
@@ -511,7 +511,7 @@ export function AdminStudents() {
               <i className="ti ti-alert-triangle block text-[40px] text-danger" />
               <h3 className="mt-3 mb-1.5 text-base font-bold">حذف الطالب</h3>
               <p className="m-0 text-[13px] text-muted-foreground">
-                سيتم حذف الطالب نهائياً. هذا الإجراء لا يمكن التراجع عنه.
+                سيتم حذف الطالب ونقله إلى المسودات، ولا يمكن استرجاعه من التطبيق.
               </p>
               {linkedParent && (
                 <p className="mt-2.5 mb-0 rounded-xl border border-warning/40 bg-warning-soft px-2.5 py-2 text-xs text-warning">

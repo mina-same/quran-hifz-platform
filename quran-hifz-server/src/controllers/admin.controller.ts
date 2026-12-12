@@ -3,6 +3,9 @@ import { z } from 'zod';
 import { User } from '../models/User.model';
 import { Student } from '../models/Student.model';
 import { ParentStudent } from '../models/ParentStudent.model';
+import { Teacher } from '../models/Teacher.model';
+import { Track } from '../models/Track.model';
+import { Masjid } from '../models/Masjid.model';
 import { AppError } from '../middleware/error';
 import { supervisorGenderOf, trackIdsForGender } from '../lib/supervisorScope';
 
@@ -31,11 +34,11 @@ export async function getParents(req: Request, res: Response, next: NextFunction
     // A supervisor is scoped to one gender's masajid — restrict to parents
     // with at least one child in a track under that scope, same boundary
     // student.controller.ts/track.controller.ts already enforce.
-    const parentFilter: Record<string, unknown> = { role: 'parent' };
+    const parentFilter: Record<string, unknown> = { role: 'parent', deletedAt: null };
     const supervisorGender = supervisorGenderOf(req);
     if (supervisorGender) {
       const allowedTrackIds = await trackIdsForGender(supervisorGender);
-      const scopedStudentIds = await Student.find({ track: { $in: allowedTrackIds } }).select('_id');
+      const scopedStudentIds = await Student.find({ track: { $in: allowedTrackIds }, deletedAt: null }).select('_id');
       const scopedParentIds = await ParentStudent.find({ student: { $in: scopedStudentIds.map((s) => s._id) } }).distinct('parent');
       parentFilter._id = { $in: scopedParentIds };
     }
@@ -86,7 +89,7 @@ export async function createParent(req: Request, res: Response, next: NextFuncti
 
 export async function getSupervisors(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const supervisors = await User.find({ role: 'supervisor' }).sort({ name: 1 });
+    const supervisors = await User.find({ role: 'supervisor', deletedAt: null }).sort({ name: 1 });
     res.json({
       success: true,
       count: supervisors.length,
@@ -120,7 +123,10 @@ export async function createSupervisor(req: Request, res: Response, next: NextFu
 
 export async function deleteSupervisor(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const supervisor = await User.findOneAndDelete({ _id: req.params.supervisorId, role: 'supervisor' });
+    const supervisor = await User.findOneAndUpdate(
+      { _id: req.params.supervisorId, role: 'supervisor', deletedAt: null },
+      { deletedAt: new Date(), isActive: false, $unset: { pushToken: 1 } },
+    );
     if (!supervisor) throw new AppError('المشرف غير موجود', 404);
     res.json({ success: true, message: 'تم حذف حساب المشرف بنجاح' });
   } catch (err) {
@@ -205,6 +211,37 @@ export async function setStudentParent(req: Request, res: Response, next: NextFu
     }
 
     res.json({ success: true, message: 'تم تحديث ولي الأمر' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * GET /admin/drafts — everything deleted from the UI, newest first, grouped by
+ * type. View only: restoring is done by a developer, not from the app.
+ */
+export async function getDrafts(_req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const deleted = { deletedAt: { $ne: null } };
+    const newest = { deletedAt: -1 as const };
+    const [tracks, masajid, students, teachers, users] = await Promise.all([
+      Track.find(deleted).sort(newest).select('title masjid deletedAt').populate('masjid', 'name').lean(),
+      Masjid.find(deleted).sort(newest).select('name location gender deletedAt').lean(),
+      Student.find(deleted).sort(newest).select('name track deletedAt').populate('track', 'title').lean(),
+      Teacher.find(deleted).sort(newest).select('name deletedAt').lean(),
+      User.find({ ...deleted, role: { $in: ['parent', 'supervisor'] } }).sort(newest).select('name email role deletedAt').lean(),
+    ]);
+    res.json({
+      success: true,
+      data: {
+        tracks,
+        masajid,
+        students,
+        teachers,
+        parents: users.filter((u) => u.role === 'parent'),
+        supervisors: users.filter((u) => u.role === 'supervisor'),
+      },
+    });
   } catch (err) {
     next(err);
   }
