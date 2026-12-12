@@ -75,6 +75,24 @@
     from { box-shadow: 0 0 0 0 transparent; }
     to { box-shadow: 0 0 0 2px var(--color-primary), 0 8px 20px -8px var(--color-primary); }
   }
+  /* Intro: the arch rises once and stays; the intro layer closes like a curtain
+   * onto the dashboard; the ending throws a few gold sparks. */
+  --animate-tour-rise: nd-tour-rise 1.1s var(--ease-brand) both;
+  @keyframes nd-tour-rise {
+    from { clip-path: inset(100% 0 0 0); opacity: 0; transform: translateY(18px); }
+    30% { opacity: 1; }
+    to { clip-path: inset(0 0 0 0); opacity: 1; transform: translateY(0); }
+  }
+  --animate-tour-curtain: nd-tour-curtain 0.8s cubic-bezier(0.7, 0, 0.3, 1) both;
+  @keyframes nd-tour-curtain {
+    from { clip-path: circle(150% at 50% 45%); }
+    to { clip-path: circle(0% at 50% 45%); }
+  }
+  --animate-tour-spark: nd-tour-spark 0.9s ease-out both;
+  @keyframes nd-tour-spark {
+    from { transform: translate(0, 0) scale(0.4); opacity: 1; }
+    to { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
+  }
   --animate-tour-sheen: nd-tour-sheen 1.1s ease-in-out both;
   @keyframes nd-tour-sheen {
     from { transform: translateX(140%); }
