@@ -9,6 +9,7 @@ import { NdInput, NdSegmented, NdSkeleton, NdSparkStat } from "@/redesign/compon
 import { OverviewBento } from "./dashboard/OverviewBento";
 import { FollowUpStudents } from "./dashboard/FollowUpStudents";
 import { BottomRow, type DashPeriod } from "./dashboard/BottomRow";
+import { WhatsNewTour, shouldShowWhatsNew } from "./dashboard/WhatsNewTour";
 
 /** Attendance period for the dashboard; «اليوم» by default. */
 type Preset = "today" | "7" | "30" | "custom";
@@ -45,6 +46,8 @@ export function AdminDashboard() {
   const { data: stats, isLoading: statsLoading } = useStats(genderScope);
   const { data: kpis } = useKpis(genderScope);
   const { data: alerts } = useDashboardAlerts(genderScope);
+  // «ما الجديد»: opens by itself once per user, and from the topbar button.
+  const [tourOpen, setTourOpen] = useState(() => shouldShowWhatsNew(user?.id));
   const today = todayKey();
   const [preset, setPreset] = useState<Preset>("today");
   const [from, setFrom] = useState(shiftDay(today, -6));
@@ -67,6 +70,9 @@ export function AdminDashboard() {
     "ti-layout-dashboard",
     "لوحة التحكم الرئيسية",
     <>
+      <button className="topbar-btn btn-ghost" onClick={() => setTourOpen(true)}>
+        <i className="ti ti-sparkles" /> ما الجديد
+      </button>
       {!readOnly && (
         <button className="topbar-btn btn-primary" onClick={() => showPage("register")}>
           <i className="ti ti-user-plus" /> طالب جديد
@@ -181,6 +187,9 @@ export function AdminDashboard() {
       />
       <FollowUpStudents alerts={alerts} onOpen={showPage} />
       <BottomRow genderScope={genderScope} period={period} />
+      {user && (
+        <WhatsNewTour userId={user.id} readOnly={readOnly} open={tourOpen} onOpenChange={setTourOpen} />
+      )}
     </>
   );
 }
